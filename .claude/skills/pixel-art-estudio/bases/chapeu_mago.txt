@@ -1,0 +1,24 @@
+SPRITE chapeu_mago
+TAMANHO 20x13
+ENCAIXE 1 -7
+CORES
+a 48288c chapeu sombra
+b 7444c4 chapeu meio
+c b080ec chapeu luz
+d c88c30 faixa meio
+e f0c860 faixa luz
+DESENHO
+01: 4. 4K 12. = 20
+02: 3. 1K 1b 3c 2K 10. = 20
+03: 3. 2K 1a 2b 2c 2K 8. = 20
+04: 5. 1K 1a 3b 2c 1K 7. = 20
+05: 5. 1K 2a 3b 1c 1K 7. = 20
+06: 5. 1K 2a 3b 2c 1K 6. = 20
+07: 4. 1K 3a 4b 1c 1K 6. = 20
+08: 4. 1K 3a 4b 2c 1K 5. = 20
+09: 3. 1K 4a 5b 1c 1K 5. = 20
+10: 3. 1K 7d 3e 2K 4. = 20
+11: 3K 3a 7b 3c 3K 1. = 20
+12: 1K 4a 10b 3c 1K 1. = 20
+13: 1. 17K 2. = 20
+FIM

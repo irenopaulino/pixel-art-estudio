@@ -1,0 +1,20 @@
+SPRITE escudo
+TAMANHO 9x10
+ENCAIXE 14 14
+CORES
+r 7c4c28 escudo sombra
+s b88040 escudo meio
+t e8c478 escudo luz
+u 98a8bc aro
+DESENHO
+01: 1. 7K 1. = 9
+02: 1K 7u 1K = 9
+03: 1K 1u 1r 3s 1t 1u 1K = 9
+04: 1K 1u 1r 3s 1t 1u 1K = 9
+05: 1K 1u 1r 1s 1u 1s 1t 1u 1K = 9
+06: 1K 1u 1r 3s 1t 1u 1K = 9
+07: 1K 1u 1r 3s 1t 1u 1K = 9
+08: 1. 1K 1u 1r 1s 1t 1u 1K 1. = 9
+09: 2. 1K 3u 1K 2. = 9
+10: 3. 3K 3. = 9
+FIM

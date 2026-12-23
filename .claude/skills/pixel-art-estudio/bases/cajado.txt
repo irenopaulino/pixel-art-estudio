@@ -1,0 +1,33 @@
+SPRITE cajado
+TAMANHO 7x22
+ENCAIXE 16 3
+CORES
+v 6c4028 cajado sombra
+w a86c3c cajado meio
+x 2c84c4 joia sombra
+y 5cd8f4 joia meio
+z e4ffff joia luz
+DESENHO
+01: 2. 3K 2. = 7
+02: 1. 1K 1y 2z 1K 1. = 7
+03: 1K 1x 2y 1z 1y 1K = 7
+04: 1K 2x 3y 1K = 7
+05: 1. 1K 2x 1y 1K 1. = 7
+06: 1. 1K 1w 1K 1w 1K 1. = 7
+07: 2. 1K 1w 1K 2. = 7
+08: 2. 1K 1v 1K 2. = 7
+09: 2. 1K 1w 1K 2. = 7
+10: 2. 1K 1w 1K 2. = 7
+11: 2. 1K 1v 1K 2. = 7
+12: 2. 1K 1w 1K 2. = 7
+13: 2. 1K 1w 1K 2. = 7
+14: 2. 1K 1v 1K 2. = 7
+15: 2. 1K 1w 1K 2. = 7
+16: 1. 2B 1C 1K 2. = 7
+17: 2. 1K 1v 1K 2. = 7
+18: 2. 1K 1w 1K 2. = 7
+19: 2. 1K 1w 1K 2. = 7
+20: 2. 1K 1v 1K 2. = 7
+21: 2. 1K 1w 1K 2. = 7
+22: 2. 3K 2. = 7
+FIM

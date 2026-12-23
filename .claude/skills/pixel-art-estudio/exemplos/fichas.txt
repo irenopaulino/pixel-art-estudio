@@ -1,0 +1,29 @@
+PERSONAGEM rei_mau
+BASE heroi
+COR roupa 7c2840
+COR calca preto
+COR cabelo cinza
+JUNTA capa
+JUNTA coroa
+JUNTA espada_mao
+COR capa roxo
+FIM
+PERSONAGEM cavaleiro
+BASE heroi
+COR roupa prata
+JUNTA elmo
+JUNTA escudo
+JUNTA espada_mao
+FIM
+PERSONAGEM gata
+BASE heroi
+COR cabelo laranja
+COR roupa verde
+JUNTA cabelo_longo
+JUNTA orelhas
+FIM
+PERSONAGEM gosma_rei
+BASE gosma
+COR gosma laranja
+JUNTA coroa
+FIM

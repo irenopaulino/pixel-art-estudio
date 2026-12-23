@@ -1,0 +1,20 @@
+SPRITE capa
+TAMANHO 9x11
+ENCAIXE -1 14 ATRAS
+CORES
+o 74203c capa sombra
+p b83448 capa meio
+q e86c5c capa luz
+DESENHO
+01: 6. 3K = 9
+02: 4. 2K 3p = 9
+03: 3. 1K 1o 4p = 9
+04: 3. 1K 1o 4p = 9
+05: 2. 1K 2o 2p 1q 1p = 9
+06: 2. 1K 2o 2p 1q 1p = 9
+07: 1. 1K 3o 2p 1q 1p = 9
+08: 1. 1K 3o 4p = 9
+09: 1K 4o 4p = 9
+10: 2K 1o 1K 2o 3p = 9
+11: 2. 1K 1. 5K = 9
+FIM

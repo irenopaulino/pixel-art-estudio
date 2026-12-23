@@ -1,0 +1,60 @@
+SPRITE heroi
+TAMANHO 20x24
+LUZ direita
+CINTURA 18
+CORPO 20
+DESENHO
+01: 6. 7K 7. = 20
+02: 4. 2K 4E 3F 2K 5. = 20
+03: 3. 1K 1D 5E 5F 1K 4. = 20
+04: 2. 1K 2D 6E 5F 1K 3. = 20
+05: 2. 1K 2D 7E 2F 2E 1K 3. = 20
+06: 2. 1K 2D 3E 1D 3E 1D 3E 1K 3. = 20
+07: 2. 1K 2D 2E 1D 1B 1D 1E 1D 2B 1E 1C 1K 3. = 20
+08: 2. 1K 4D 1A 6B 2C 1K 3. = 20
+09: 2. 1K 2D 2A 2B 1X 3B 1X 2C 1K 3. = 20
+10: 3. 1K 1D 1A 3B 1X 3B 1X 1C 1K 4. = 20
+11: 3. 2K 2A 6B 2C 1K 4. = 20
+12: 4. 2K 2A 4B 1C 2K 5. = 20
+13: 5. 3K 3A 3K 6. = 20
+14: 4. 1K 1G 2H 3K 1H 1J 1K 6. = 20
+15: 3. 1K 2G 6H 2J 1K 5. = 20
+16: 3. 1K 1G 1H 1K 1G 4H 1J 1K 1J 1K 4. = 20
+17: 2. 1K 1G 2H 1K 1G 4H 1J 1K 1H 1J 1K 3. = 20
+18: 2. 1K 1G 1H 1K 2G 3H 2J 2K 1H 1K 3. = 20
+19: 2. 1K 1A 1B 1K 2S 3T 2U 1K 1B 1C 1K 3. = 20
+20: 2. 4K 2G 4H 2J 2K 4. = 20
+21: 4. 1K 2L 2M 1K 1L 2M 1N 1K 5. = 20
+22: 4. 1K 2L 1M 3K 1L 1M 1N 1K 5. = 20
+23: 4. 1K 1S 2T 1U 2K 1S 2T 1U 1K 4. = 20
+24: 4. 12K 4. = 20
+FIM
+
+COPIA heroi COMO heroi_passo1
+21: 3. 1K 2L 2M 1K 1. 1K 1L 2M 1N 1K 4. = 20
+22: 2. 1K 2S 1T 1K 3. 1K 1L 1M 1N 1K 5. = 20
+23: 2. 1K 1S 1T 1U 1K 4. 1K 1S 2T 1U 1K 3. = 20
+24: 2. 5K 4. 6K 3. = 20
+FIM
+COPIA heroi COMO heroi_passo2
+DESCE 1
+MOVE 1-20 baixo 1
+22: 5. 1K 1L 1K 2M 1N 1K 8. = 20
+23: 5. 1K 1S 2T 1U 1K 9. = 20
+24: 5. 6K 9. = 20
+FIM
+COPIA heroi COMO heroi_passo3
+21: 4. 1K 1L 2M 1K 1. 1K 1L 1M 1N 1K 5. = 20
+22: 3. 1K 1L 2M 1K 3. 1K 1L 1K 1U 1K 4. = 20
+23: 3. 1K 1S 1T 1U 1K 4. 1K 1S 1T 1U 1K 3. = 20
+24: 3. 5K 4. 5K 3. = 20
+FIM
+ANIMA heroi_andar
+heroi_passo1 120
+heroi_passo2 120
+heroi_passo3 120
+heroi_passo2 120
+FIM
+PRONTA respirar heroi COMO heroi_parado
+PRONTA pular heroi COMO heroi_pulo
+PRONTA dano heroi COMO heroi_dano

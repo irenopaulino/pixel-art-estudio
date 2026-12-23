@@ -1,0 +1,32 @@
+SPRITE cogumelo
+TAMANHO 16x16
+ESPELHO sim
+LUZ cima
+CORES
+G 283c7c chapeu sombra
+H 4478c4 chapeu meio
+J 80bce8 chapeu luz
+A c49070 corpo sombra
+B f0d0a4 corpo meio
+C fff0d0 corpo luz
+DESENHO
+01: 5. 3K = 8
+02: 3. 2K 3J = 8
+03: 2. 1K 3J 2H = 8
+04: 1. 1K 1J 2C 3H = 8
+05: 1K 2H 2C 3H = 8
+06: 1K 5H 2C = 8
+07: 1K 5H 2C = 8
+08: 1K 2G 5H = 8
+09: 1. 2K 5G = 8
+10: 3. 5K = 8
+11: 3. 1K 4C = 8
+12: 3. 1K 2B 1X 1B = 8
+13: 3. 1K 2B 1X 1B = 8
+14: 3. 1K 4B = 8
+15: 3. 1K 4A = 8
+16: 4. 4K = 8
+FIM
+PRONTA respirar cogumelo COMO cogumelo_parado
+PRONTA pular cogumelo COMO cogumelo_pulo
+PRONTA dano cogumelo COMO cogumelo_dano

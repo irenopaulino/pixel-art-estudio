@@ -1,0 +1,43 @@
+SPRITE morcego
+TAMANHO 24x12
+ESPELHO sim
+LUZ cima
+CINTURA 11
+CORPO 1
+CORES
+G 4c2c78 asa sombra
+H 7c4cb4 asa meio
+J b484e4 asa luz
+X ffd84c olho
+DESENHO
+01: 9. 1K 2. = 12
+02: 2. 3K 3. 1K 1J 1K 1. = 12
+03: 1. 1K 3J 1K 2. 1K 1H 1J 1K = 12
+04: 1K 1J 3H 1J 1K 1. 1K 2H 1J = 12
+05: 1K 6H 2K 3H = 12
+06: 1K 1H 1G 5H 1K 2X 1H = 12
+07: 1K 1G 1K 1G 2H 1G 1H 1K 1H 1X 1H = 12
+08: 2K 1. 1K 1G 1H 1K 1G 4H = 12
+09: 1K 3. 1K 1G 1K 1. 1K 1H 1W 1K = 12
+10: 5. 1K 2. 1K 1G 2H = 12
+11: 9. 1K 2G = 12
+12: 10. 2K = 12
+FIM
+COPIA morcego COMO morcego_baixo
+02: 8. 1K 1J 1K 1. = 12
+03: 8. 1K 1H 1J 1K = 12
+04: 8. 1K 2H 1J = 12
+05: 2. 6K 1K 3H = 12
+06: 1. 1K 4J 1H 1K 1K 2X 1H = 12
+07: 1K 1J 5H 1H 1K 1H 1X 1H = 12
+08: 1K 1H 1G 4H 1K 4H = 12
+09: 1K 1G 1K 1G 1H 1G 2K 1H 1K 1W 1H = 12
+10: 1K 1G 1K 1K 1G 1K 1. 1K 1G 3H = 12
+11: 2K 2. 1K 4. 1K 2G = 12
+12: 1K 9. 2K = 12
+FIM
+ANIMA morcego_voar
+morcego 110
+morcego_baixo 110 sobe 2
+FIM
+PRONTA dano morcego COMO morcego_dano

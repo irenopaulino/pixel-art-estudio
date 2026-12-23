@@ -1,0 +1,23 @@
+SPRITE pocao
+TAMANHO 12x14
+LUZ direita
+CORES
+G 8c2048 liquido sombra
+H d0406c liquido meio
+J ff8ca4 liquido luz
+DESENHO
+01: 4. 4K 4. = 12
+02: 4. 1K 1T 1U 1K 4. = 12
+03: 3. 6K 3. = 12
+04: 4. 1K 1Q 1R 1K 4. = 12
+05: 4. 1K 1P 1R 1K 4. = 12
+06: 3. 1K 1P 2Q 1R 1K 3. = 12
+07: 2. 1K 1P 4Q 1R 1K 2. = 12
+08: 1. 1K 1P 1G 3H 2J 1R 1K 1. = 12
+09: 1. 1K 2G 4H 1W 1J 1K 1. = 12
+10: 1. 1K 2G 4H 1W 1J 1K 1. = 12
+11: 1. 1K 3G 4H 1J 1K 1. = 12
+12: 1. 1K 4G 4H 1K 1. = 12
+13: 2. 2K 4G 2K 2. = 12
+14: 4. 4K 4. = 12
+FIM

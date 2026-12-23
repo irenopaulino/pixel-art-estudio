@@ -1,0 +1,11 @@
+SPRITE oculos
+TAMANHO 9x3
+ENCAIXE 7 9
+CORES
+g 3c4460 oculos sombra
+h 7cc4e4 oculos luz
+DESENHO
+01: 9g = 9
+02: 1. 1g 1h 4g 1h 1g = 9
+03: 1. 4g 1. 3g = 9
+FIM

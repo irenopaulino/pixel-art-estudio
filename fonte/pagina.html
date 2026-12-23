@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de Pixel Art</title>
+<style>
+:root{--f:#171a2b;--p:#20243a;--l:#383f60;--t:#eceef8;--s:#a9b0cc;--a:#f0b848;--ok:#6cd08c;--e:#ff8c84}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.5 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.1rem;margin:0 0 8px}h3{font-size:1rem;margin:18px 0 6px}
+p{margin:0 0 12px;color:var(--s)}section{border-top:1px solid var(--l);padding:20px 0}
+textarea,select{width:100%;background:var(--p);color:var(--t);border:1px solid var(--l);border-radius:8px;padding:12px;font:16px/1.45 system-ui,sans-serif}
+textarea{min-height:92px;resize:vertical}#resp,#proj{font-family:ui-monospace,monospace;font-size:16px}
+label{display:block;margin:0 0 6px}small{font-weight:400;color:var(--s)}input[type=file]{width:100%;font:16px system-ui,sans-serif;color:var(--t)}input::file-selector-button{min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--l);background:var(--a);color:#241a04;font:600 16px system-ui,sans-serif;margin-right:10px}#orig{touch-action:none;border-radius:8px;cursor:crosshair;image-rendering:auto}.b select{width:auto}.b label{margin:0}#cores i{display:inline-block;width:18px;height:18px;margin:0 2px -3px 0;border:1px solid var(--l)}.b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{min-height:46px;padding:10px 16px;border-radius:8px;border:1px solid var(--l);background:var(--p);color:var(--t);font:600 16px system-ui,sans-serif;cursor:pointer}
+button.f{background:var(--a);border-color:var(--a);color:#241a04}button:disabled{opacity:.45}:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+#av{min-height:1.5em;margin:10px 0 0;color:var(--ok)}.no{color:var(--e)!important}
+.d{border:1px solid var(--l);border-radius:10px;margin-bottom:16px;overflow:hidden}.d>div{padding:12px 14px}.d h3{margin:0 0 6px;font-size:1rem}
+.t{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;background:#191d30}.t.claro{background:#c6bac8}.t figure{margin:0;text-align:center}
+.t figcaption{font-size:.85rem;color:var(--s)}.t.claro figcaption{color:#33283c}canvas{image-rendering:pixelated;display:block;margin:0 auto;max-width:100%}
+#minis button{padding:4px;line-height:0}#minis button[aria-pressed=true]{border-color:var(--a);outline:2px solid var(--a)}#minis img{height:84px;max-width:140px;object-fit:contain;image-rendering:auto}.d ul{margin:0;padding-left:20px;color:var(--s)}.d li.er{color:var(--e)}summary{cursor:pointer;min-height:44px;padding:10px 0}#vazio{color:var(--s)}
+</style></head><body><main>
+<h1>Gerador de Pixel Art</h1>
+<p>Cria sprites novos, pixel por pixel, e já entrega animados. A IA inventa o desenho, esta página monta. Funciona com qualquer IA de conversa e sem internet.</p>
+<section><h2>1. O que você quer criar?</h2>
+<label for="ped">Descreva o personagem, inimigo, item ou bloco de cenário.</label>
+<textarea id="ped" placeholder="Ex.: um espião realista, de jaqueta, com pistola"></textarea>
+<div class="b" style="margin-top:12px"><label>Roupa <select id="epoca"><option value="hoje">de hoje</option><option value="antiga">medieval ou de fantasia</option></select></label></div>
+<h3>Travar um estilo <small>(opcional)</small></h3>
+<p style="margin:0 0 6px">Estilos prontos. Toque para travar:</p><div class="b" id="prontos" style="margin:0 0 16px"></div>
+<label for="refs">Ou use as suas imagens. Mande de 1 a 5 imagens de pixel art que você gosta. A página lê luz, cores e tamanho do pixel. Tudo que você pedir depois sai nesse estilo.</label>
+<input type="file" id="refs" accept="image/*" multiple><p class="no semArq" role="status" hidden style="margin-top:10px">A galeria não abriu. O visualizador onde esta página está aberta não deixa escolher arquivo. Baixe o oficina.html e abra pelo Chrome, ou use um estilo pronto acima.</p>
+<div id="travabox" hidden><p id="travaTxt" role="status" style="margin-top:12px"></p>
+<p style="margin:0 0 6px">Qual delas manda na cor? Toque nela.</p><div class="b" id="minis"></div>
+<ul id="comum" style="color:var(--s);padding-left:20px"></ul>
+<div class="b"><button class="f" id="travar">Travar este estilo</button></div></div>
+<div id="ligado" hidden><p style="margin-top:12px">Estilo travado: <span id="cores"></span></p><button id="desl">Destravar</button></div>
+<details><summary>Traduzir uma imagem, ou usar só um personagem dela</summary>
+<label for="arq">Qualquer PNG ou JPG serve. Com pixel art fica melhor.</label>
+<input type="file" id="arq" accept="image/*"><p class="no semArq" role="status" hidden style="margin-top:10px">A galeria não abriu. O visualizador onde esta página está aberta não deixa escolher arquivo. Baixe o oficina.html e abra pelo Chrome, ou use um estilo pronto acima.</p>
+<div id="refbox" hidden><p style="margin-top:12px">Arraste o dedo em volta de <strong>um personagem só</strong> para recortar.</p>
+<canvas id="orig" tabindex="0" aria-label="Imagem de referência. Arraste para recortar."></canvas>
+<div class="b"><label>Altura <select id="alt"><option value="0">automática</option><option>16</option><option>24</option><option>32</option><option>48</option><option>64</option><option>96</option></select></label>
+<label>Cores <select id="ncor"><option value="0">automático</option><option>8</option><option>12</option><option>16</option><option>24</option><option>32</option></select></label>
+<button id="todo">Imagem inteira</button></div>
+<p id="lido" role="status" style="margin-top:12px"></p>
+<div class="t" style="padding:12px;border-radius:8px"><canvas id="lida" aria-label="Como a página leu. Toque numa mancha para apagar."></canvas></div>
+<p style="margin-top:8px">Sobrou fundo? Toque na mancha para apagar.</p>
+<div class="b"><button class="f" id="usaDes">Traduzir em pixel art</button><button id="usaEst">Criar outro neste estilo</button></div>
+<p style="margin-top:10px"><strong>Traduzir</strong> refaz a figura em pixel art, para mudar e animar. Use imagem sua ou com licença.<br><strong>Criar outro</strong> aprende o jeito da figura para gerar personagens novos, como "um arqueiro neste estilo".</p></div>
+</details>
+<div class="b"><button class="f" id="cpPed">Copiar pedido para a IA</button></div>
+<p id="avPed" role="status" style="margin-top:10px;color:var(--ok)"></p>
+<p style="margin-top:10px">Esta página não tem IA dentro. Cole o pedido no ChatGPT, DeepSeek ou outra IA. O manual já vai junto.</p></section>
+<section><h2>2. Cole a resposta da IA</h2>
+<label for="resp">Aqui entra o que a IA respondeu, não o pedido. Pode colar com conversa no meio.</label>
+<textarea id="resp"></textarea>
+<div class="b"><button class="f" id="des">Desenhar</button><button id="colar">Colar e desenhar</button><button id="ex">Ver um exemplo</button></div>
+<p id="av" role="status"></p></section>
+<section><h2>3. Veja e melhore</h2><p id="vazio">Os desenhos aparecem aqui.</p><div id="lista"></div>
+<div class="b"><button id="fundo">Trocar fundo</button><button id="moderna">Tirar roupa medieval</button><button id="desfaz">Desfazer última resposta</button></div></section>
+<section><h2>4. Leve para o jogo</h2>
+<div class="b"><button id="png">Baixar folha PNG</button><button id="json">Baixar dados JSON</button><button id="txt">Baixar projeto em texto</button><button id="zera">Começar do zero</button></div>
+<details><summary>Ver o texto do projeto</summary><textarea id="proj" readonly rows="10" aria-label="Texto do projeto"></textarea></details></section>
+</main>
+<script id="nucleo">
+/*DADOS*/
+/*NUCLEO*/
+</script>
+<script>
+const $ = i => document.getElementById(i), B = le(BASES_TXT), CH = "oficina-pixel-art";
+let passos = [], R = null, claro = false, lacos = [];
+try { passos = JSON.parse(localStorage.getItem(CH)||"[]"); } catch(e){}
+passos = passos.map(p=>semManual(p)).filter(p=>p.trim());
+const guarda = () => { try { localStorage.setItem(CH,JSON.stringify(passos)); } catch(e){} };
+const aviso = (t,ruim) => { $("avPed").textContent = t.startsWith("Pedido")||t.startsWith("Escreva primeiro")?t:""; $("av").textContent = t; $("av").className = ruim?"no":""; };
+async function copiar(t,ok){
+  let foi = false;
+  try { await navigator.clipboard.writeText(t); foi = true; } catch(e){
+    const a = document.createElement("textarea"); a.value = t; a.style.cssText = "position:fixed;top:0;opacity:0"; document.body.append(a); a.focus(); a.select(); a.setSelectionRange(0,t.length);
+    try { foi = document.execCommand("copy"); } catch(e){} a.remove(); }
+  aviso(foi?ok:"O navegador não deixou copiar. Abra o arquivo COLE-NA-IA.txt e copie de lá.",!foi); return foi;
+}
+function baixar(nome,blob){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),20000); }
+const novos = () => R ? Object.values(R.S).filter(s=>s.nova) : [];
+const anims = () => R ? Object.entries(R.A).filter(([,a])=>a.nova&&a.q.length) : [];
+const PX = new WeakMap(), pix = s => { if (!PX.has(s)) PX.set(s,pixels(s)); return PX.get(s); };
+function pinta(g,s,x,y,k){ pix(s).forEach((l,j)=>l.forEach((c,i)=>{ if (c){ g.fillStyle = "#"+c; g.fillRect(x+i*k,y+j*k,k,k); } })); }
+function tela(w,h){ const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
+function caixa(q){ const I = q.map(([n,ms,dx,dy])=>{ const s = R.S[n]; return {s,ms,x:dx-div(s.w,2),y:-dy-s.L.length}; });
+  const x0 = Math.min(...I.map(i=>i.x)), y0 = Math.min(...I.map(i=>i.y));
+  return {I,x0,y0,w:Math.max(...I.map(i=>i.x+i.s.w))-x0+4,h:Math.max(...I.map(i=>i.y+i.s.L.length))-y0+4}; }
+function figura(c,nome,extra){ const f = document.createElement("figure"), l = document.createElement("figcaption"); l.textContent = nome; f.append(c,l); if (extra) f.append(extra); return f; }
+function el(t,txt,cls){ const e = document.createElement(t); if (txt) e.textContent = txt; if (cls) e.className = cls; return e; }
+function mostra(){
+  lacos.forEach(clearTimeout); lacos = []; const cx = $("lista"); cx.textContent = "";
+  R = passos.length ? le(passos.join("\nFIM\n")+"\nFIM",B) : null;
+  const donos = novos().filter(s=>s.fam===s.nome&&!s.pronta);
+  $("vazio").hidden = donos.length>0; $("proj").value = passos.join("\n\n");
+  for (const b of ["png","json"]) $(b).disabled = !novos().length; for (const b of ["txt","desfaz","zera"]) $(b).disabled = !passos.length;
+  for (const s of donos.reverse()){
+    const d = el("div","","d"), t = el("div","","t"+(claro?" claro":"")), k = Math.max(2,Math.min(9,Math.floor(230/Math.max(s.w,s.L.length))));
+    if (s.clima && s.clima.ar.length && !claro){ t.style.background = "#"+s.clima.ar[Math.max(0,s.clima.ar.length-2)]; t.style.textShadow = "0 1px 3px #000,0 0 2px #000"; }
+    else if (!claro){ const P = pix(s).flat().filter(Boolean); if (P.length && P.length<s.w*s.L.length && P.reduce((a,x)=>a+brilho(x),0)/P.length<85) t.style.background = "#6c7288"; }
+    const c = tela(s.w*k,s.L.length*k); pinta(c.getContext("2d"),s,0,0,k); t.append(figura(c,s.nome));
+    const p = tela(s.w*2,s.L.length*2); pinta(p.getContext("2d"),s,0,0,2); t.append(figura(p,"no jogo"));
+    for (const [n,a] of anims()) if (a.fam===s.nome || (!a.fam&&a.q[0][0].startsWith(s.nome))){
+      const q = caixa(a.q), z = Math.max(2,Math.min(4,k)), v = tela(q.w*z,q.h*z), g = v.getContext("2d"); let i = 0;
+      const roda = () => { const f = q.I[i++%q.I.length]; g.clearRect(0,0,v.width,v.height); pinta(g,f.s,(f.x-q.x0+2)*z,(f.y-q.y0+2)*z,z); lacos.push(setTimeout(roda,f.ms)); }; roda();
+      const b = el("button","GIF"); b.setAttribute("aria-label","Baixar GIF de "+n); b.onclick = () => baixar(n+".gif",new Blob([gif(a.q,s.fundo)],{type:"image/gif"})); t.append(figura(v,n.startsWith(s.nome+"_")?n.slice(s.nome.length+1):n,b)); }
+    const [nota,E,W] = laudo(s), i = el("div"), u = el("ul"); i.append(el("h3",`${s.nome}: nota técnica ${nota} de 100`));
+    E.forEach(e=>u.append(el("li",e,"er"))); W.forEach(w=>u.append(el("li",w))); if (!E.length&&!W.length) u.append(el("li","Técnica em ordem."));
+    const b = el("div","","b"), y = el("button","Copiar laudo para a IA"), m = el("textarea"); m.placeholder = "Quer mudar algo? Escreva aqui antes de copiar"; m.setAttribute("aria-label","Mudança em "+s.nome); m.style.marginTop = "10px";
+    y.onclick = () => copiar("Você está desenhando pixel art em texto para a Oficina. Responda SÓ com um bloco MUDA "+s.nome+" ... FIM, seguindo o CAMINHO 2 do manual.\n"+(m.value.trim()?"\nO QUE EU QUERO MUDAR: "+m.value.trim()+"\n":"")+"\n"+textoLaudo(s),"Laudo copiado. Cole na mesma conversa com a IA."); b.append(y); i.append(u,m,b); d.append(t,i); cx.append(d);
+  }
+}
+/* o pedido copiado leva o manual, que tem exemplos: se ele vier colado aqui, so vale o que vier depois */
+function semManual(t){ const ini = t.search(/Voc[êe] vai desenhar pixel art para jogo escrevendo TEXTO/i), lau = t.search(/Voc[êe] est[áa] desenhando pixel art em texto para a Oficina/i);
+  if (ini>=0){ const f = "Responda agora só com o bloco.", k = t.lastIndexOf(f); return t.slice(0,ini)+(k>ini?t.slice(k+f.length):""); }
+  if (lau>=0){ const r = t.slice(lau), k = r.search(/\n\s*(MUDA|SPRITE|PERSONAGEM|CLIMA|PALETA)\s+\w/); return t.slice(0,lau)+(k>=0?r.slice(k):""); }
+  return t; }
+/* roupa de hoje: se a IA vestir capa ou tunica mesmo assim, a pagina troca */
+const TROCA = {tunica:"jaqueta",casaco:"jaqueta",chapeu:"bone",capuz:"cabelo_curto",capa:"",aljava:"",arco:"",espada:"",cajado:""};
+const PECA = /^\W*JUNTA\s*:?\s*(capa|coroa|elmo|chapeu_mago|espada_mao|cajado|escudo)\b/i;
+function moderniza(t){ let pega = false;
+  return desgruda(t).split("\n").map(l=>{ const m = l.match(/^(\W*VESTE\s*:?\s+)(.*)$/i);
+    if (m){ const n = (m[2].toLowerCase().match(/\w+/g)||[]), v = []; for (const x of n){ const y = x in TROCA?TROCA[x]:x; if (x in TROCA) pega = true; if (y&&!v.includes(y)) v.push(y); }
+      if (v.some(x=>["bone","capacete","mascara"].includes(x))) v.splice(0,v.length,...v.filter(x=>x!=="cabelo_curto")); return v.length?m[1]+v.join(" "):""; }
+    if (PECA.test(l)){ pega = true; return ""; }
+    if (/^\W*JUNTA\s*:?\s*(homem|magro|forte|mulher)_arco\b/i.test(l)) return l.replace(/_arco/i,"_guarda");
+    return /^\W*COR\s*:?\s*(capa|coroa|elmo|arco|lamina|espada_mao|cajado|escudo|chapeu_mago)\b/i.test(l)?"":l; }).join("\n"); }
+const FANTASIA = /medieval|fantasia|\bmag[oa]s?\b|brux|feiticeir|cavaleir|\brei\b|rainha|princ[ei]|\bcapa\b|capuz|t[úu]nica|arqueir|\barco\b|espad|cajado|viking|samurai|ninja|elf|\borc|an[ãa]o|guerreir|b[áa]rbar|gladiador|pirata|druida|paladin|coroa|escudo|armadura|castelo|antig|s[ée]culo|\bchap[ée]u/i;
+const medieval = t => !/modern|atual|de hoje|s[ée]culo (xx|21|20)|contempor/i.test(t) && FANTASIA.test(t.replace(/(^|[\s,.;])(sem|n[ãa]o|nada|nem|nunca|tir[ae]r?)\s[^,.;\n]*/gi," "));
+let mexeu = false;
+$("epoca").onchange = () => { mexeu = true; lembra(); };
+$("ped").oninput = () => { if (!mexeu) $("epoca").value = medieval($("ped").value)?"antiga":"hoje"; if (!$("ped").value) mexeu = false; lembra(); };
+function lembra(){ try { localStorage.setItem(CH+"-pedido",JSON.stringify([$("ped").value,$("epoca").value,mexeu])); } catch(e){} }
+try { const p = JSON.parse(localStorage.getItem(CH+"-pedido")||"null"); if (p){ $("ped").value = p[0]; $("epoca").value = p[1]; mexeu = p[2]; } } catch(e){}
+$("moderna").onclick = () => { const n = passos.map(moderniza); if (JSON.stringify(n)===JSON.stringify(passos.map(desgruda))) return aviso("Não achei roupa medieval nos desenhos."); passos = n; $("epoca").value = "hoje"; mexeu = true; lembra(); guarda(); mostra(); aviso("Pronto! Troquei a roupa medieval por roupa de hoje."); };
+function desenha(t){
+  const todo = t; t = desgruda(semManual(t));
+  if (t!==todo && !/^\W*(SPRITE|PERSONAGEM|MUDA|COPIA)\s+\w/im.test(t)) return aviso("Esse é o pedido, não a resposta. Falta uma etapa: abra o ChatGPT, DeepSeek ou outra IA, cole lá, espere ela responder e copie a resposta DELA para cá.",true);
+  if ($("epoca").value==="hoje") t = moderniza(t);
+  if (!t.trim()) return aviso("Cole primeiro a resposta da IA.",true);
+  const r = le([...passos,t].join("\nFIM\n")+"\nFIM",B), antes = JSON.stringify(R?[novos(),anims()]:[]);
+  const S = Object.values(r.S).filter(s=>s.nova), agora = JSON.stringify([S,Object.entries(r.A).filter(([,a])=>a.nova&&a.q.length)]);
+  const meus = le(t+"\nFIM",R||B).E;
+  if (S.length && antes===agora && !meus.length && passos.some(p=>p.trim()===t.trim())) { $("lista").scrollIntoView({behavior:"smooth",block:"start"}); return aviso("Esse desenho já está no passo 3. Se quer outro, peça uma mudança para a IA."); }
+  if (!S.length || antes===agora) return aviso(meus.length?meus.join(" "):"Não achei desenho nesse texto. Peça para a IA responder só com o bloco, começando por PERSONAGEM, SPRITE ou MUDA.",true);
+  passos.push(t); guarda(); mostra(); $("resp").value = "";
+  const er = novos().some(s=>s.fam===s.nome&&!s.pronta&&s.erros.length);
+  aviso(meus.length?"Desenhei, mas teve problema: "+meus.join(" "):er?"Desenhei, mas a IA errou alguma linha. Copie o laudo e cole na conversa: ela conserta.":"Pronto! Veja no passo 3.",er||meus.length>0); $("lista").scrollIntoView({behavior:"smooth",block:"start"});
+}
+/* GIF: tabela de cores unica e compressao LZW */
+function gif(q,fundo){
+  const K = 8, {I,x0,y0,w,h} = caixa(q), cores = [fundo], W = w*K, H = h*K, o = [], b2 = n => o.push(n&255,n>>8);
+  const quad = I.map(f=>{ const g = new Uint8Array(w*h); pix(f.s).forEach((l,j)=>l.forEach((x,i)=>{ if (!x) return; let n = cores.indexOf(x); if (n<0) n = cores.push(x)-1; g[(f.y-y0+2+j)*w+f.x-x0+2+i] = n; })); return g; });
+  let bits = 2; while (1<<bits < cores.length) bits++;
+  o.push(...[..."GIF89a"].map(c=>c.charCodeAt(0))); b2(W); b2(H); o.push(0xf0|bits-1,0,0);
+  for (let i=0;i<1<<bits;i++) o.push(...rgb(cores[i]||"000000"));
+  o.push(0x21,0xff,11,...[..."NETSCAPE2.0"].map(c=>c.charCodeAt(0)),3,1,0,0,0);
+  quad.forEach((g,n)=>{ o.push(0x21,0xf9,4,4); b2(Math.round(I[n].ms/10)); o.push(0,0,0x2c); b2(0); b2(0); b2(W); b2(H); o.push(0,bits);
+    const lim = 1<<bits, saida = []; let D = new Map(), prox = lim+2, tam = bits+1, ac = 0, na = 0, ant = -1;
+    const poe = c => { ac |= c<<na; na += tam; while (na>=8){ saida.push(ac&255); ac >>= 8; na -= 8; } };
+    poe(lim);
+    for (let y=0;y<H;y++) for (let x=0;x<W;x++){ const c = g[div(y,K)*w+div(x,K)]; if (ant<0){ ant = c; continue; }
+      const k = ant*256+c; if (D.has(k)){ ant = D.get(k); continue; }
+      poe(ant); if (prox<4096){ D.set(k,prox); if (prox===1<<tam && tam<12) tam++; prox++; } else { poe(lim); D = new Map(); prox = lim+2; tam = bits+1; } ant = c; }
+    poe(ant); poe(lim+1); if (na) saida.push(ac&255);
+    for (let i=0;i<saida.length;i+=255){ const p = saida.slice(i,i+255); o.push(p.length,...p); } o.push(0); });
+  o.push(0x3b); return new Uint8Array(o);
+}
+function folha(){
+  const S = novos(), w = Math.max(...S.map(s=>s.w)), h = Math.max(...S.map(s=>s.L.length)), n = Math.min(8,S.length), c = tela(w*n,h*Math.ceil(S.length/n)), M = {};
+  S.forEach((s,i)=>{ const x = i%n*w, y = div(i,n)*h; pinta(c.getContext("2d"),s,x,y,1); M[s.nome] = {x,y,w:s.w,h:s.L.length,pe:[div(s.w,2),s.L.length]}; });
+  return [c,{sprites:M,animacoes:Object.fromEntries(anims().map(([k,a])=>[k,a.q.map(([sprite,ms,dx,sobe])=>({sprite,ms,dx,sobe}))]))}];
+}
+$("cpPed").onclick = () => { const p = $("ped").value.trim(); if (!p) return aviso("Escreva primeiro o que você quer.",true); const hoje = $("epoca").value==="hoje"; copiar((hoje?REGRAS.replace(/\n +Antigas, só se o pedido[^\n]*/,"").replace(/\n +arco só na pose arco[^\n]*/,""):REGRAS)+(est?"\n\n==================== REFERENCIA ====================\n"+est.texto:"")+"\n\n==================== PEDIDO ====================\n"+p+(hoje?"\nRoupa: de HOJE. Nada medieval: sem capa, capuz, túnica, chapéu, bota alta, espada ou arco.":"\nRoupa: medieval ou de fantasia.")+"\n\nResponda agora só com o bloco.","Pedido copiado! Agora saia daqui, abra o ChatGPT, DeepSeek ou outra IA e cole lá. Depois copie a resposta dela e volte."); };
+$("des").onclick = () => desenha($("resp").value);
+$("colar").onclick = async () => { try { const t = await navigator.clipboard.readText(); $("resp").value = t; desenha(t); } catch(e){ aviso("O navegador não deixou colar sozinho. Segure o dedo no campo e escolha Colar.",true); $("resp").focus(); } };
+$("ex").onclick = () => desenha("SPRITE espiao\nTAMANHO 84x96\nCONTORNO nao\nJUNTA homem_guarda COLUNA 16 LINHA 16\nVESTE jaqueta cabelo_curto oculos pistola\nCOR roupa 4c6450\nCOR calca 505868\nFIM");
+$("fundo").onclick = () => { claro = !claro; document.querySelectorAll(".t").forEach(t=>t.classList.toggle("claro",claro)); };
+$("desfaz").onclick = () => { const p = passos.pop(); if (p&&/^(PALETA|CLIMA)/.test(p)){ est = null; mostraEst(); } guarda(); mostra(); aviso("Última resposta desfeita."); };
+$("zera").onclick = () => { if (confirm("Apagar todos os desenhos desta página?")){ passos = []; est = null; guarda(); mostraEst(); mostra(); aviso(""); } };
+$("png").onclick = () => folha()[0].toBlob(b=>baixar("folha.png",b));
+$("json").onclick = () => baixar("folha.json",new Blob([JSON.stringify(folha()[1],null,1)],{type:"application/json"}));
+$("txt").onclick = () => baixar("projeto.txt",new Blob([passos.join("\n\n")],{type:"text/plain"}));
+/* ---------- referencia ---------- */
+let img = null, corte = null, lida = null, est = null, ini = null, espera = 0;
+try { est = JSON.parse(localStorage.getItem(CH+"-estilo")||"null"); } catch(e){}
+const orig = $("orig"), go = orig.getContext("2d");
+function mostraOrig(){ go.clearRect(0,0,orig.width,orig.height); go.drawImage(img,0,0,orig.width,orig.height);
+  if (corte){ const k = orig.width/img.naturalWidth, [x,y,w,h] = corte.map(v=>v*k); go.fillStyle = "#0009"; go.fillRect(0,0,orig.width,y); go.fillRect(0,y+h,orig.width,orig.height); go.fillRect(0,y,x,h); go.fillRect(x+w,y,orig.width,h); go.strokeStyle = "#f0b848"; go.lineWidth = 3; go.strokeRect(x,y,w,h); } }
+function le1(){ $("lido").textContent = "Lendo..."; clearTimeout(espera); espera = setTimeout(()=>{
+  const [x,y,w,h] = corte||[0,0,img.naturalWidth,img.naturalHeight], c = tela(w,h), g = c.getContext("2d",{willReadFrequently:true}); g.drawImage(img,x,y,w,h,0,0,w,h);
+  const d = g.getImageData(0,0,w,h).data, px = []; for (let i=0;i<d.length;i+=4) px.push([d[i],d[i+1],d[i+2],d[i+3]]);
+  const e = encolhe(px,w,h,1400), a = +$("alt").value, n = +$("ncor").value; lida = importa(...e,nomeLivre(),a,n); if (!lida.grade && !a && est && est.altura) lida = importa(...e,nomeLivre(),est.altura,n); mostraLida(true); },30); }
+const nomeLivre = () => { let i = 1; while (R&&R.S["ref"+i]) i++; return "ref"+i; };
+function mostraLida(avisa){  const c = $("lida"); if (!lida.texto){ $("lido").textContent = lida.aviso; c.width = c.height = 1; return; }
+  const s = Object.values(le(lida.texto).S)[0], k = Math.max(2,Math.min(9,Math.floor(300/Math.max(s.w,s.L.length)))); c.width = s.w*k; c.height = s.L.length*k; pinta(c.getContext("2d"),est?Object.values(le(est.linhas+"\n"+lida.texto).S)[0]:s,0,0,k); lida.s = s; lida.k = k;
+  if (avisa) $("lido").textContent = (lida.grade?`Pixel art. Tamanho real: ${lida.w}x${lida.h}.`:`Imagem comum. Traduzi para pixel art em ${lida.w}x${lida.h}.`)+" "+lida.aviso; }
+$("arq").onchange = () => { const f = $("arq").files[0]; if (!f) return; const m = new Image(); m.onload = () => { img = m; corte = null; $("refbox").hidden = false; const k = Math.min(1,1000/Math.max(m.naturalWidth,m.naturalHeight)); orig.width = Math.max(1,Math.round(m.naturalWidth*k)); orig.height = Math.max(1,Math.round(m.naturalHeight*k)); mostraOrig(); le1(); };
+  m.onerror = () => aviso("Não consegui abrir essa imagem.",true); m.src = URL.createObjectURL(f); };
+const ponto = e => { const b = orig.getBoundingClientRect(), k = img.naturalWidth/b.width; return [Math.max(0,Math.min(img.naturalWidth,(e.clientX-b.left)*k)),Math.max(0,Math.min(img.naturalHeight,(e.clientY-b.top)*k))]; };
+orig.onpointerdown = e => { ini = ponto(e); orig.setPointerCapture(e.pointerId); };
+orig.onpointermove = e => { if (!ini) return; const p = ponto(e); corte = [Math.min(p[0],ini[0]),Math.min(p[1],ini[1]),Math.abs(p[0]-ini[0]),Math.abs(p[1]-ini[1])].map(Math.round); mostraOrig(); };
+orig.onpointerup = orig.onpointercancel = () => { if (!ini) return; ini = null; if (!corte||corte[2]<8||corte[3]<8) corte = null; mostraOrig(); le1(); };
+$("todo").onclick = () => { corte = null; mostraOrig(); le1(); }; $("alt").onchange = $("ncor").onchange = () => img&&le1();
+$("lida").onclick = e => { if (!lida||!lida.s) return; const b = $("lida").getBoundingClientRect(), s = lida.s, X = Math.floor((e.clientX-b.left)/b.width*s.w), Y = Math.floor((e.clientY-b.top)/b.height*s.L.length), G = s.L.map(l=>[...l]), c = G[Y]&&G[Y][X]; if (!c||c===".") return;
+  const f = [[X,Y]]; G[Y][X] = "."; while (f.length){ const [x,y] = f.pop(); for (const [a,q] of V4) if (G[y+q]&&G[y+q][x+a]===c){ G[y+q][x+a] = "."; f.push([x+a,y+q]); } }
+  const t = lida.texto.split("\nDESENHO\n")[0]; lida.texto = t+"\nDESENHO\n"+G.map((l,i)=>`${d2(i+1)}: ${rle(l.join(""))} = ${s.w}`).join("\n")+"\nFIM"; mostraLida(false); };
+function mostraEst(){ $("ligado").hidden = !est; if (est) $("cores").innerHTML = est.cores.map(c=>`<i style="background:#${c}"></i>`).join(""); try { localStorage.setItem(CH+"-estilo",JSON.stringify(est)); } catch(e){} }
+$("usaEst").onclick = () => { if (!lida||!lida.s) return; const e = {...lida.estilo}, usa = new Set(lida.s.L.join("")), viva = new Set(Object.entries(lida.s.cores).filter(([c])=>usa.has(c)).map(([,q])=>q.hex));
+  e.cores = e.cores.filter(c=>viva.has(c)); e.larguras = lida.s.L.map(l=>l.replace(/\./g,"").length); const t = textoEstilo(e,lida.s.w<=80?mapa(lida.s):"",lida.s); est = {altura:lida.s.L.length,cores:e.cores,texto:t,linhas:SOLTA+"\n"+t.match(/^PALETA .*\nESTILO .*$/m)[0]}; mostraEst(); mostraLida(false);
+  passos.push(est.linhas); guarda(); mostra(); aviso("Estilo ligado. Descreva o que quer criar e copie o pedido. Outra imagem que você abrir também sai neste estilo."); $("ped").focus(); };
+$("desl").onclick = () => { est = null; passos.push(SOLTA); guarda(); mostraEst(); mostra(); if (lida) mostraLida(false); aviso("Estilo desligado."); };
+$("usaDes").onclick = () => { if (!lida||!lida.s) return; const n = nomeLivre(); desenha(lida.texto.replace(/^SPRITE \S+/,"SPRITE "+n)+`\nPRONTA respirar ${n} COMO ${n}_parado\nPRONTA pular ${n} COMO ${n}_pulo\nPRONTA dano ${n} COMO ${n}_dano`); };
+/* ---------- trava: varias referencias ---------- */
+const SOLTA = "CLIMA nao\nPALETA livre\nESTILO contorno normal tons 58"; let refs = [], manda = 0;
+function mostraTrava(){ const [,,igual,muda] = textoTrava(refs.map(r=>r.e),manda), u = $("comum"); u.textContent = ""; for (const t of [...igual,...muda]) u.append(el("li",t));
+  $("minis").querySelectorAll("button").forEach((b,i)=>b.setAttribute("aria-pressed",i===manda)); }
+$("refs").onchange = async () => { const F = [...$("refs").files].slice(0,5); if (!F.length) return; $("travabox").hidden = false; $("travaTxt").className = ""; $("travaTxt").textContent = "Lendo as imagens..."; $("minis").textContent = $("comum").textContent = ""; $("travar").disabled = true; refs = []; manda = 0; let ruim = 0;
+  for (const f of F){ await new Promise(r=>setTimeout(r,30)); const u = URL.createObjectURL(f);
+    try { const m = await new Promise((ok,no)=>{ const m = new Image(); m.onload = () => ok(m); m.onerror = no; m.src = u; }), w = m.naturalWidth, h = m.naturalHeight, c = tela(w,h), g = c.getContext("2d",{willReadFrequently:true}); g.drawImage(m,0,0);
+      const d = g.getImageData(0,0,w,h).data, px = []; for (let i=0;i<d.length;i+=4) px.push([d[i],d[i+1],d[i+2],d[i+3]]); const e = leEstilo(...encolhe(px,w,h,1400),"ref"+(refs.length+1)); if (e) refs.push({e,u}); else ruim++; } catch(x){ ruim++; } }
+  if (!refs.length){ $("travaTxt").className = "no"; $("travaTxt").textContent = "Não consegui ler essas imagens. Tente outra, de preferência em PNG."; return; }
+  $("travaTxt").textContent = `Li ${refs.length} ${refs.length===1?"imagem":"imagens"}.`+(ruim?` ${ruim} não deu para ler.`:"");
+  refs.forEach((r,i)=>{ const b = el("button"), g = document.createElement("img"); g.src = r.u; g.alt = "Imagem "+(i+1); b.append(g); b.onclick = () => { manda = i; mostraTrava(); }; $("minis").append(b); }); $("travar").disabled = false; mostraTrava(); };
+function trava(linhas,texto,cores){ est = {altura:0,cores:cores.filter((x,i,L)=>L.indexOf(x)===i),texto,linhas:SOLTA+"\n"+linhas}; mostraEst(); passos.push(est.linhas); guarda(); mostra(); aviso("Estilo travado. Agora descreva o que quer criar e copie o pedido."); }
+for (const p of PRONTOS){ const c = p.linhas.match(/\b[0-9a-f]{6}\b/g), b = el("button",p.nome+" "); for (const x of c.slice(0,5)){ const i = el("i"); i.style.cssText = `display:inline-block;width:14px;height:18px;vertical-align:-3px;background:#${x}`; b.append(i); }
+  b.onclick = () => { trava(p.linhas,p.texto,c); $("ligado").scrollIntoView({behavior:"smooth",block:"center"}); }; $("prontos").append(b); }
+/* visualizador sem seletor de arquivo: o toque nao faz nada, entao avisa */
+for (const n of ["refs","arq"]){ const i = $(n), a = i.nextElementSibling; let abriu = false; const sim = () => { abriu = true; a.hidden = true; };
+  window.addEventListener("blur",sim); document.addEventListener("visibilitychange",sim); i.addEventListener("change",sim); i.addEventListener("cancel",sim);
+  i.addEventListener("click",()=>{ abriu = false; setTimeout(()=>{ if (!abriu) a.hidden = false; },2000); }); }
+$("travar").onclick = () => { const c = refs[manda].e, [linhas,texto] = textoTrava(refs.map(r=>r.e),manda);
+  trava(linhas,texto,c.massa?[c.massa,...c.ar,...c.luz,...c.fria,...c.aceso]:c.luz); $("ped").focus(); };
+mostraEst(); mostra();
+</script></body></html>

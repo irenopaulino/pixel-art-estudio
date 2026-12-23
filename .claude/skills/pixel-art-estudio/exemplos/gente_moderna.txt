@@ -1,0 +1,27 @@
+SPRITE espiao
+TAMANHO 84x96
+CONTORNO nao
+JUNTA homem_guarda COLUNA 16 LINHA 16
+VESTE sapato jaqueta cabelo_curto visao_noturna pistola
+COR roupa 4c6450
+COR calca 505868
+COR bota 5c5450
+COR aceso 50f070
+FIM
+SPRITE agente
+TAMANHO 84x96
+CONTORNO nao
+JUNTA homem_parado COLUNA 16 LINHA 16
+VESTE sapato terno cabelo_curto oculos
+COR roupa 505468
+COR calca 505468
+COR bota 4c4450
+FIM
+SPRITE soldado
+TAMANHO 84x96
+CONTORNO nao
+JUNTA forte_guarda COLUNA 16 LINHA 16
+VESTE colete cinto capacete fuzil
+COR roupa 6c7458
+COR calca 6c6450
+FIM

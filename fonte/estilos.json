@@ -1,0 +1,17 @@
+[
+ {
+  "nome": "Névoa",
+  "linhas": "CLIMA nevoa MASSA 1b2023 AR 859994 98aea5 a4bbb4 LUZ 323b42 FRIA nao ACESO nao SOMBRA 85",
+  "texto": "ESTILO TRAVADO (vale para tudo: gente, bicho, item, predio, cenario)\n- O programa pinta as cores, a sombra e a luz sozinho. Voce cuida da FORMA e diz o que e sombra, meio e luz.\n- Escreva LUZ cima e CONTORNO nao.\n- Sombra ocupa uns 85% de cada figura. Pinte de sombra tudo que esta de costas para a luz. Use luz so na beirada e em poucos riscos por dentro.\n- A silhueta precisa ser reconhecida toda preta. Faca pontas, vaos e beiradas irregulares.\n- Cena inteira: ate 96 de largura. Pessoa de pe numa cena assim: uns 72 de altura; sprite de jogo: metade disso.\n- Cenario leva ar atras: ar1 longe e escuro, ar2, ar3, ar4 claro, perto da luz. Janela, fogo e magia: aceso. O que esta bem na frente: frente.\n- Comece a resposta com estas linhas, sem mudar nada:\nCLIMA nevoa MASSA 1b2023 AR 859994 98aea5 a4bbb4 LUZ 323b42 FRIA nao ACESO nao SOMBRA 85"
+ },
+ {
+  "nome": "Gruta",
+  "linhas": "CLIMA gruta MASSA 312b2d AR 585253 7d6d71 a19191 cdc4ba LUZ 585253 7d6d71 a19191 cdc4ba FRIA nao ACESO 87ebf1 ddf4f4 SOMBRA 47",
+  "texto": "ESTILO TRAVADO (vale para tudo: gente, bicho, item, predio, cenario)\n- O programa pinta as cores, a sombra e a luz sozinho. Voce cuida da FORMA e diz o que e sombra, meio e luz.\n- Escreva LUZ direita e CONTORNO nao.\n- Sombra ocupa uns 47% de cada figura. Pinte de sombra tudo que esta de costas para a luz. Use luz so na beirada e em poucos riscos por dentro.\n- A silhueta precisa ser reconhecida toda preta. Faca pontas, vaos e beiradas irregulares.\n- Cena inteira: ate 96 de largura. Pessoa de pe numa cena assim: uns 72 de altura; sprite de jogo: metade disso.\n- Cenario leva ar atras: ar1 longe e escuro, ar2, ar3, ar4 claro, perto da luz. Janela, fogo e magia: aceso. O que esta bem na frente: frente.\n- Comece a resposta com estas linhas, sem mudar nada:\nCLIMA gruta MASSA 312b2d AR 585253 7d6d71 a19191 cdc4ba LUZ 585253 7d6d71 a19191 cdc4ba FRIA nao ACESO 87ebf1 ddf4f4 SOMBRA 47"
+ },
+ {
+  "nome": "Vela",
+  "linhas": "CLIMA vela MASSA 040110 AR 0a1321 183845 4c699c LUZ 7b4d2e ba8e84 c2a283 f0d0c1 FRIA 3b4561 4c699c 727992 bdc1d4 ACESO f6e9a4 fcfbe3 SOMBRA 79",
+  "texto": "ESTILO TRAVADO (vale para tudo: gente, bicho, item, predio, cenario)\n- O programa pinta as cores, a sombra e a luz sozinho. Voce cuida da FORMA e diz o que e sombra, meio e luz.\n- Escreva LUZ direita e CONTORNO nao.\n- Sombra ocupa uns 79% de cada figura. Pinte de sombra tudo que esta de costas para a luz. Use luz so na beirada e em poucos riscos por dentro.\n- A silhueta precisa ser reconhecida toda preta. Faca pontas, vaos e beiradas irregulares.\n- Cena inteira: ate 96 de largura. Pessoa de pe numa cena assim: uns 72 de altura; sprite de jogo: metade disso.\n- Cenario leva ar atras: ar1 longe e escuro, ar2, ar3, ar4 claro, perto da luz. Janela, fogo e magia: aceso. O que esta bem na frente: frente.\n- Comece a resposta com estas linhas, sem mudar nada:\nCLIMA vela MASSA 040110 AR 0a1321 183845 4c699c LUZ 7b4d2e ba8e84 c2a283 f0d0c1 FRIA 3b4561 4c699c 727992 bdc1d4 ACESO f6e9a4 fcfbe3 SOMBRA 79"
+ }
+]

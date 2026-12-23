@@ -1,0 +1,28 @@
+SPRITE gosma
+TAMANHO 20x14
+LUZ direita
+CINTURA 9
+CORPO 14
+CORES
+G 2c7a4c gosma sombra
+H 4cb45c gosma meio
+J a4e878 gosma luz
+DESENHO
+01: 7. 6K 7. = 20
+02: 5. 2K 4H 2J 2K 5. = 20
+03: 4. 1K 5H 5J 1K 4. = 20
+04: 3. 1K 1G 6H 1J 2W 2J 1K 3. = 20
+05: 2. 1K 2G 7H 1W 3J 1K 3. = 20
+06: 2. 1K 1G 3H 1X 4H 1X 1H 3J 1K 2. = 20
+07: 1. 1K 2G 3H 1X 4H 1X 2H 2J 1K 2. = 20
+08: 1. 1K 2G 3H 1X 4H 1X 3H 2J 1K 1. = 20
+09: 1. 1K 2G 5H 3K 5H 1J 1K 1. = 20
+10: 1K 3G 13H 2J 1K = 20
+11: 1K 4G 13H 1J 1K = 20
+12: 1K 6G 12H 1K = 20
+13: 1. 2K 10G 4H 2K 1. = 20
+14: 3. 14K 3. = 20
+FIM
+PRONTA respirar gosma COMO gosma_parada
+PRONTA pular gosma COMO gosma_pulo
+PRONTA dano gosma COMO gosma_dano

@@ -1,0 +1,25 @@
+SPRITE espada_mao
+TAMANHO 9x15
+ENCAIXE 17 6
+CORES
+r 5c6c84 lamina sombra
+s a4b8c8 lamina meio
+t f0fcfc lamina luz
+u d8a038 cabo
+DESENHO
+01: 6. 2K 1. = 9
+02: 5. 1K 1s 1t 1K = 9
+03: 4. 1K 1r 1s 1t 1K = 9
+04: 4. 1K 1r 1s 1t 1K = 9
+05: 3. 1K 1r 1s 1t 1K 1. = 9
+06: 3. 1K 1r 1s 1t 1K 1. = 9
+07: 2. 1K 1r 1s 1t 1K 2. = 9
+08: 2. 1K 1r 1s 1t 1K 2. = 9
+09: 1. 1K 1r 1s 1t 1K 3. = 9
+10: 2K 1r 1s 1t 2K 2. = 9
+11: 1K 5u 1K 2. = 9
+12: 1. 2K 1u 2K 3. = 9
+13: 2. 1B 1C 1K 4. = 9
+14: 1. 1K 1u 2K 4. = 9
+15: 2. 1K 6. = 9
+FIM

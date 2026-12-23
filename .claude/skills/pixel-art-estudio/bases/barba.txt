@@ -1,0 +1,16 @@
+SPRITE barba
+TAMANHO 10x7
+ENCAIXE 8 11
+CORES
+l a8a4c0 barba sombra
+m dcdce8 barba meio
+n ffffff barba luz
+DESENHO
+01: 2l 4m 2n 1K 1. = 10
+02: 3l 3m 2n 1K 1. = 10
+03: 1K 3l 2m 2n 1K 1. = 10
+04: 1K 2l 4m 1n 1K 1. = 10
+05: 1. 1K 2l 2m 1n 1K 2. = 10
+06: 2. 1K 1l 2m 1K 3. = 10
+07: 3. 3K 4. = 10
+FIM

@@ -1,0 +1,23 @@
+SPRITE elmo
+TAMANHO 16x13
+ENCAIXE 2 0
+CORES
+h 4c5470 elmo sombra
+i 8c9cb4 elmo meio
+j d8e8f0 elmo luz
+k c03848 pluma
+DESENHO
+01: 3. 2K 4k 7. = 16
+02: 2. 1K 3k 5K 5. = 16
+03: 1. 1K 2k 2K 3i 2j 2K 3. = 16
+04: 1. 1K 1k 1K 1h 5i 3j 1K 2. = 16
+05: 1. 2K 2h 6i 3j 1K 1. = 16
+06: 1. 1K 3h 7i 2j 1K 1. = 16
+07: 1. 1K 3h 7i 2j 1K 1. = 16
+08: 1. 1K 3h 10K 1. = 16
+09: 1. 1K 3h 1K 7. 1K 2. = 16
+10: 1. 1K 3h 1i 1K 9. = 16
+11: 2. 1K 3h 1i 1K 8. = 16
+12: 2. 2K 2h 1i 1K 8. = 16
+13: 4. 4K 8. = 16
+FIM

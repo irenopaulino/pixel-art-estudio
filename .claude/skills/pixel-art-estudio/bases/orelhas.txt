@@ -1,0 +1,16 @@
+SPRITE orelhas
+TAMANHO 12x6
+ENCAIXE 4 -2 ATRAS
+CORES
+D 4a2838 cabelo sombra
+E 7c4238 cabelo meio
+F b87048 cabelo luz
+g e88c9c orelha
+DESENHO
+01: 1. 2K 6. 2K 1. = 12
+02: 1K 2E 1K 4. 1K 2F 1K = 12
+03: 1K 1E 1g 1E 1K 2. 1K 1E 1g 1F 1K = 12
+04: 1K 1D 1g 2E 2K 2E 1g 1F 1K = 12
+05: 1K 2D 6E 2F 1K = 12
+06: 1K 2D 6E 2F 1K = 12
+FIM

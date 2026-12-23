@@ -1,0 +1,16 @@
+SPRITE coroa
+TAMANHO 13x6
+ENCAIXE 4 -2
+CORES
+d b87428 coroa sombra
+e e8b040 coroa meio
+f ffe48c coroa luz
+g d03c5c joia
+DESENHO
+01: 1. 1K 3. 2K 3. 1K 2. = 13
+02: 1K 1f 1K 1. 1K 2f 1K 1. 1K 1f 1K 1. = 13
+03: 1K 2e 1K 2e 2f 1K 1e 1f 1K 1. = 13
+04: 1K 1d 7e 3f 1K = 13
+05: 1K 1d 2e 1g 2e 1g 2e 1g 1f 1K = 13
+06: 13K = 13
+FIM

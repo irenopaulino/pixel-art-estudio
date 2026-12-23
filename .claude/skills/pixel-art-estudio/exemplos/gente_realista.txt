@@ -1,0 +1,34 @@
+SPRITE arqueira
+TAMANHO 84x96
+CONTORNO nao
+JUNTA mulher_arco COLUNA 16 LINHA 20
+VESTE capa aljava tunica cinto capuz arco
+COR roupa 7c7058
+COR capa 4c5c54
+FIM
+SPRITE cavaleiro_velho
+TAMANHO 84x96
+CONTORNO nao
+JUNTA forte_guarda COLUNA 8 LINHA 18
+VESTE capa casaco cinto barba espada
+COR capa vinho
+COR cabelo cinza
+FIM
+SPRITE andarilho
+TAMANHO 60x96
+CONTORNO nao
+JUNTA magro_andar1 COLUNA 6 LINHA 18
+TINTA chapeu a08c50
+VESTE mochila tunica cinto alca chapeu
+COR roupa 5c6c8c
+FIM
+SPRITE sacerdotisa
+TAMANHO 50x96
+CONTORNO nao
+TINTA colar d8a038
+JUNTA mulher_parado COLUNA 10 LINHA 22
+VESTE capa vestido cinto cabelo_longo cajado
+RISCO colar queixo-3,6 queixo,9 ombro_frente-2,1
+COR roupa branco
+COR capa roxo
+FIM

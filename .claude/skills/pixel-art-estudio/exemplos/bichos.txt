@@ -1,0 +1,26 @@
+SPRITE cerbero
+TAMANHO 128x88
+CONTORNO nao
+JUNTA cao_andando COLUNA 6 LINHA 24
+VESTE tres_cabecas coleira costelas chamas
+COR pelo 5c3038
+COR olho f8d070
+FIM
+SPRITE lobo_cinza
+TAMANHO 124x80
+CONTORNO nao
+JUNTA lobo_correndo COLUNA 4 LINHA 14
+FIM
+SPRITE leao
+TAMANHO 124x80
+CONTORNO nao
+JUNTA felino_parado COLUNA 4 LINHA 14
+VESTE juba
+FIM
+SPRITE viajante
+TAMANHO 84x96
+CONTORNO nao
+JUNTA homem_andando COLUNA 16 LINHA 17
+VESTE capa tunica cinto chapeu
+COR roupa 7c7058
+FIM

@@ -1,0 +1,42 @@
+SPRITE estrela
+TAMANHO 7x7
+CONTORNO nao
+LUZ cima
+CORES
+V 2c84c4 magia sombra
+Y 5cd8f4 magia meio
+W ffffff brilho
+DESENHO
+01: 3. 1V 3. = 7
+02: 3. 1Y 3. = 7
+03: 2. 1V 1W 1V 2. = 7
+04: 1V 1Y 3W 1Y 1V = 7
+05: 2. 1V 1W 1V 2. = 7
+06: 3. 1Y 3. = 7
+07: 3. 1V 3. = 7
+FIM
+COPIA estrela COMO estrela_media
+01: 7. = 7
+02: 3. 1Y 3. = 7
+03: 3. 1W 3. = 7
+04: 1. 1Y 3W 1Y 1. = 7
+05: 3. 1W 3. = 7
+06: 3. 1Y 3. = 7
+07: 7. = 7
+FIM
+COPIA estrela COMO estrela_ponto
+01: 7. = 7
+02: 7. = 7
+03: 3. 1Y 3. = 7
+04: 2. 1Y 1W 1Y 2. = 7
+05: 3. 1Y 3. = 7
+06: 7. = 7
+07: 7. = 7
+FIM
+ANIMA estrela_piscar
+estrela_ponto 60
+estrela_media 60
+estrela 90
+estrela_media 60
+estrela_ponto 60
+FIM

@@ -1,0 +1,286 @@
+ROUPA capa ATRAS
+TINTA capa 4c5c54
+FORMA capa sombra ombro_tras-2,0 cintura-9,0 quadril-12,17 quadril-13,28 quadril-11,32 quadril-6,29 quadril-2,33 quadril+2,30 quadril+5,28 quadril+7,0 ombro_frente
+FORMA capa meio cintura-6,-6 cintura-7,4 quadril-11,15 quadril-11,27 quadril-9,28 quadril-7,17 cintura-5,6
+FORMA capa meio quadril+3,8 quadril+0,19 quadril-3,31 quadril+0,29 quadril+3,19
+RISCO capa luz cintura-6,-2 cintura-6,5
+RISCO capa luz quadril-8,19 quadril-8,26
+FIM
+ROUPA capuz
+TINTA capa 4c5c54
+FORMA capa sombra olho+1,-5 olho-3,-7 olho-8,-6 olho-12,-1 olho-13,5 olho-12,10 ombro_tras-1,2 cintura-6,-9 cintura-2,-7 ombro_frente-2,6 ombro_frente+1,2 queixo+0,4 queixo-3,2 olho-3,4 olho-3,-1 olho+1,-3
+FORMA capa meio olho+0,-5 olho-4,-6 olho-7,-3 olho-7,3 olho-5,8 queixo-3,3 olho-4,3 olho-4,-2 olho+0,-4
+FORMA capa meio queixo-4,5 cintura-3,-10 ombro_frente-3,5 ombro_frente,2 queixo-1,5
+RISCO capa luz olho-3,-7 olho+0,-5 olho+1,-3
+RISCO capa sombra olho-6,-3 olho-7,2 olho-5,7
+RISCO capa luz ombro_frente+1,2 ombro_frente-2,6
+RISCO frente olho-2,-2 olho-3,1 olho-3,4 queixo-3,2
+FIM
+ROUPA tunica
+FORMA roupa sombra cintura-6,-1 cintura+6,-1 quadril+7,4 joelho_frente+2,-4 joelho_frente,-1 joelho_frente-3,-4 quadril+1,15 quadril-2,17 joelho_tras+2,-3 joelho_tras-1,0 joelho_tras-3,-5 quadril-7,3
+FORMA roupa meio cintura,0 cintura+5,0 quadril+6,4 joelho_frente+1,-5 joelho_frente-1,-4 quadril+3,12 quadril+1,6
+FORMA roupa luz cintura+4,1 quadril+6,4 joelho_frente+1,-6 joelho_frente-1,-7 quadril+4,5
+RISCO roupa sombra cintura+3,2 quadril+4,6 quadril+4,11
+RISCO roupa meio cintura-3,2 quadril-4,6 quadril-4,12
+FIM
+ROUPA vestido
+FORMA roupa sombra cintura-5,-1 cintura+5,-1 quadril+8,4 joelho_frente+4,4 pe_frente-1,-5 pe_frente-4,-3 pe_frente-8,-6 pe_tras+6,-4 pe_tras+2,-6 pe_tras-2,-4 pe_tras-3,-8 joelho_tras-4,-2 quadril-8,4
+FORMA roupa meio cintura+1,0 cintura+5,0 quadril+7,4 joelho_frente+3,4 pe_frente-2,-6 pe_frente-5,-5 joelho_frente-3,0 quadril+2,6
+FORMA roupa meio cintura-3,2 quadril-4,8 joelho_tras,0 pe_tras+2,-8 joelho_tras+4,2 quadril-1,9
+RISCO roupa luz cintura+5,1 quadril+7,5 joelho_frente+3,3 pe_frente-2,-8
+RISCO roupa sombra cintura+3,2 quadril+4,10 joelho_frente-1,3
+FIM
+ROUPA casaco
+FORMA roupa sombra cintura-6,-2 cintura+2,-2 quadril+3,6 quadril+3,18 quadril,22 quadril-3,20 joelho_tras-1,5 joelho_tras-4,3 quadril-8,6
+FORMA roupa meio cintura-3,-1 cintura+1,-1 quadril+1,7 quadril+1,17 quadril-1,19 quadril-2,10
+FORMA roupa meio cintura-5,1 quadril-6,7 joelho_tras-3,1 joelho_tras-2,3 quadril-4,8
+RISCO roupa luz cintura+2,-1 quadril+3,6 quadril+3,17
+FORMA roupa sombra cintura+3,-1 cintura+6,-2 quadril+8,5 quadril+11,16 quadril+9,20 quadril+7,17 quadril+6,6
+FORMA roupa meio cintura+5,-1 quadril+7,5 quadril+10,15 quadril+9,17 quadril+6,8
+RISCO roupa luz cintura+6,-2 quadril+8,5 quadril+11,15
+RISCO roupa sombra queixo-2,5 cintura+3,-8 cintura+2,-2
+RISCO roupa luz queixo-1,5 cintura+4,-8 cintura+3,-2
+FORMA roupa sombra queixo-7,2 queixo-4,2 queixo-1,6 queixo-3,6 queixo-7,4
+FIM
+ROUPA cinto
+TINTA couro 7c5438
+CAIXA couro sombra cintura-6,1 cintura+6,2
+RISCO couro meio cintura-1,1 cintura+6,1
+RISCO couro luz cintura+3,1 cintura+4,1
+FIM
+ROUPA mochila ATRAS
+TINTA mochila 7c5438
+FORMA mochila sombra ombro_tras-2,-1 ombro_tras-6,-2 ombro_tras-10,1 ombro_tras-11,8 cintura-17,-1 cintura-15,2 cintura-6,2 ombro_tras+1,5
+FORMA mochila meio ombro_tras-3,1 ombro_tras-7,1 ombro_tras-8,8 cintura-12,-2 cintura-6,-2
+RISCO mochila luz ombro_tras-4,0 ombro_tras-7,0
+RISCO mochila sombra ombro_tras-9,7 ombro_tras-2,7
+FIM
+ROUPA alca
+TINTA mochila 7c5438
+RISCO mochila sombra ombro_frente-5,-3 ombro_frente-3,2 ombro_frente-4,8 cintura-1,-6 cintura-6,-4
+RISCO mochila meio ombro_frente-4,-3 ombro_frente-2,2 ombro_frente-3,7
+FIM
+ROUPA aljava ATRAS
+TINTA couro 7c5438
+TINTA pena c4b898
+FORMA couro sombra ombro_tras-6,1 ombro_tras-1,-1 cintura-3,-2 cintura-8,0
+RISCO couro meio ombro_tras-4,2 cintura-6,-2
+RISCO pena ombro_tras-5,0 ombro_tras-9,-8
+RISCO pena ombro_tras-3,-1 ombro_tras-6,-9
+RISCO pena ombro_tras-1,-1 ombro_tras-3,-7
+FIM
+ROUPA chapeu
+TINTA chapeu 6c5038
+FORMA chapeu sombra olho-9,-3 olho-8,-9 olho-5,-11 olho,-10 olho+1,-3
+FORMA chapeu meio olho-5,-4 olho-4,-10 olho,-9 olho+1,-4
+RISCO chapeu luz olho,-9 olho+1,-5
+RISCO chapeu sombra olho-15,0 olho-11,-2 olho+2,-2 olho+7,0
+RISCO chapeu meio olho-12,-2 olho-7,-3 olho+2,-3 olho+6,-1
+FIM
+ROUPA cabelo_longo
+FORMA cabelo sombra olho-2,-6 olho-7,-7 olho-11,-3 olho-12,4 olho-13,11 ombro_tras-1,5 ombro_tras+2,8 ombro_tras+4,3 olho-6,6 olho-4,0
+FORMA cabelo meio olho-3,-6 olho-7,-5 olho-9,1 olho-9,9 ombro_tras+2,4 olho-7,6 olho-5,-1
+RISCO cabelo luz olho-3,-6 olho-6,-6 olho-8,-3
+FIM
+ROUPA barba
+FORMA cabelo sombra olho-6,2 olho-4,2 queixo-3,-3 queixo+1,-2 queixo+2,1 queixo,6 queixo-3,4 queixo-5,0
+FORMA cabelo meio queixo-2,-2 queixo+1,-1 queixo+1,1 queixo-1,4
+RISCO cabelo luz queixo+1,-1 queixo+1,2
+FIM
+ROUPA rosto
+RISCO pele sombra olho-1,-1 olho+0,-1
+RISCO olho olho+0,0
+RISCO pele sombra queixo-1,-3 queixo,-3
+FIM
+ROUPA maos
+BOLA pele meio mao_frente 1,1
+RISCO pele luz mao_frente,-1 mao_frente+1,-1
+RISCO pele sombra mao_frente-1,1 mao_frente+1,1
+FIM
+ROUPA arco
+TINTA arco 8c6444
+TINTA corda b0a48c
+RISCO arco mao_frente-6,-17 mao_frente-2,-14 mao_frente+1,-8 mao_frente+2,-3 mao_frente+1,0 mao_frente+2,4 mao_frente+1,9 mao_frente-2,15 mao_frente-6,18
+RISCO arco luz mao_frente-5,-17 mao_frente-1,-14 mao_frente+2,-8 mao_frente+3,-3 mao_frente+2,0 mao_frente+3,4 mao_frente+2,9 mao_frente-1,15 mao_frente-5,18
+RISCO corda mao_frente-6,-17 mao_tras+5,0
+RISCO corda mao_frente-6,18 mao_tras+5,0
+RISCO corda mao_tras+5,0 mao_frente+5,-1
+RISCO aceso mao_frente+6,-1 mao_frente+8,-1
+FORMA pele meio mao_tras-1,-1 mao_tras+4,-1 mao_tras+4,2 mao_tras-1,2
+RISCO pele luz mao_tras,-1 mao_tras+4,-1
+RISCO pele sombra mao_tras,2 mao_tras+4,2
+VESTE maos
+FIM
+ROUPA espada
+TINTA lamina a4b4c4
+TINTA couro 7c5438
+FORMA lamina meio mao_frente+2,-3 mao_frente+18,-17 mao_frente+19,-19 mao_frente+17,-18 mao_frente,-4
+RISCO lamina sombra mao_frente+3,-3 mao_frente+19,-17
+RISCO lamina luz mao_frente+1,-4 mao_frente+17,-18
+RISCO couro sombra mao_frente-1,-5 mao_frente+3,-1
+RISCO couro mao_frente-3,2 mao_frente,-1
+VESTE maos
+FIM
+ROUPA cajado
+TINTA madeira 7c5c40
+RISCO madeira sombra mao_frente+1,-30 mao_frente,-10 mao_frente,34
+RISCO madeira meio mao_frente+2,-30 mao_frente+1,-10 mao_frente+1,34
+BOLA aceso mao_frente+2,-33 2,2
+VESTE maos
+FIM
+ROUPA luvas
+TINTA couro 7c5438
+BOLA couro meio mao_frente 1,1
+BOLA couro sombra mao_tras 1,1
+FIM
+ROUPA cabecas_de_tras ATRAS
+JUNTA cabeca_alta EM pescoco-7,-16
+FORMA pelo sombra pescoco-16,-1 pescoco-13,-9 pescoco-12,-18 pescoco-10,-22 pescoco-4,-16 pescoco,-3
+FIM
+ROUPA cabeca_da_frente
+JUNTA cabeca_baixa EM pescoco,14
+FORMA pelo sombra pescoco-11,8 pescoco-3,3 pescoco+2,9 pescoco+1,18 pescoco-2,24 pescoco-8,19
+FIM
+ROUPA tres_cabecas
+VESTE cabecas_de_tras
+VESTE cabeca_da_frente
+FIM
+ROUPA duas_cabecas
+VESTE cabecas_de_tras
+FIM
+ROUPA coleira
+TINTA couro 5c3c34
+TINTA metal a8b0bc
+FORMA couro sombra pescoco-2,-9 pescoco+1,-9 pescoco+3,10 pescoco,11
+RISCO couro meio pescoco+1,-9 pescoco+3,9
+RISCO metal luz pescoco,-6 pescoco,-5
+RISCO metal luz pescoco+1,0 pescoco+1,1
+RISCO metal luz pescoco+2,6 pescoco+2,7
+FIM
+ROUPA chamas
+FORMA aceso ancas-4,1 ancas-6,-5 ancas-2,-3 ancas-3,-10 ancas+3,-4 costas-6,-12 costas-4,-4 costas,-9 costas+3,-3 costas+9,-13 costas+10,-4 pescoco-7,-15 pescoco-6,-8 pescoco-4,-4 costas+8,2 costas,1 ancas+4,1
+TINTA brasa d8582c
+RISCO brasa meio ancas-3,1 ancas+4,1 costas,2 costas+8,2 pescoco-5,-4
+RISCO brasa meio ancas,-1 ancas-2,-6
+RISCO brasa meio costas-3,-1 costas-5,-8
+RISCO brasa meio costas+7,-1 costas+9,-8
+FORMA aceso rabo-2,1 rabo-6,-4 rabo-2,-4 rabo-3,-9 rabo+2,-3 rabo+2,1
+RISCO brasa meio rabo-1,1 rabo-2,-4
+FIM
+ROUPA costelas
+TINTA osso c8c0a8
+RISCO osso meio costas-5,7 costas-6,11 costas-4,16
+RISCO osso meio costas,7 costas-1,11 costas+1,17
+RISCO osso meio costas+5,7 costas+4,11 costas+6,16
+FIM
+ROUPA dentes
+TINTA dente e8e0cc
+RISCO dente luz nariz-2,3 nariz-2,4
+RISCO dente luz nariz-5,3 nariz-5,4
+FIM
+ROUPA juba
+TINTA juba 7c4830
+FORMA juba sombra topo+1,-5 topo-4,-7 topo-9,-5 pescoco-6,-11 pescoco-10,-5 pescoco-8,1 pescoco-11,7 pescoco-7,11 pescoco-7,17 pescoco-1,17 pescoco+3,20 pescoco+6,14 queixo-1,7 queixo+2,2 olho+3,-3 topo+3,-1
+FORMA juba meio topo,-4 topo-5,-5 pescoco-4,-8 pescoco-6,-3 pescoco-4,2 pescoco-6,8 pescoco-1,13 pescoco+4,12 queixo-3,5 olho,-2
+RISCO juba luz topo+1,-5 topo-4,-7 topo-8,-5
+RISCO juba luz pescoco+1,8 pescoco+3,13
+RISCO juba sombra pescoco-1,-3 pescoco-3,3 pescoco-1,9
+JUNTA cara EM pescoco
+FIM
+ROUPA espinhos
+TINTA osso c8c0a8
+FORMA osso ancas-1,0 ancas,-6 ancas+3,0
+FORMA osso ancas+7,0 ancas+8,-7 ancas+11,0
+FORMA osso costas,0 costas+1,-8 costas+4,0
+FORMA osso costas+8,1 costas+9,-7 costas+12,1
+FIM
+ROUPA sela
+TINTA couro 7c5438
+FORMA couro sombra costas-9,-1 costas-7,-4 costas-3,-2 costas+4,-2 costas+8,-5 costas+10,0 costas+6,9 costas-4,9
+FORMA couro meio costas-6,-1 costas+7,-2 costas+4,6 costas-3,6
+FIM
+ROUPA jaqueta
+FORMA roupa sombra queixo-7,1 queixo-3,1 queixo,4 queixo-2,7 queixo-7,5
+RISCO roupa luz queixo-3,1 queixo,4
+RISCO roupa sombra queixo-1,6 cintura+3,-8 cintura+3,1
+RISCO roupa luz queixo,6 cintura+4,-8 cintura+4,1
+FORMA roupa sombra cintura-6,2 cintura+6,1 cintura+6,4 cintura-6,5
+RISCO roupa meio cintura-1,3 cintura+6,2
+RISCO roupa sombra cintura-2,-3 cintura+1,-5
+FIM
+ROUPA terno
+TINTA camisa c4ccd8
+TINTA gravata 8c2c48
+FORMA camisa meio queixo-3,3 queixo+1,4 cintura+4,-5 cintura+3,-3
+RISCO gravata meio queixo-1,5 cintura+3,-7 cintura+3,-5
+RISCO roupa sombra queixo-4,3 cintura,-10 cintura+3,-3
+RISCO roupa sombra queixo+2,5 cintura+5,-7 cintura+4,-3
+FORMA roupa sombra cintura-6,-1 cintura+5,-2 quadril+6,1 quadril+6,5 quadril+3,7 quadril+1,4 quadril-2,7 quadril-6,5 quadril-6,1
+FORMA roupa meio cintura-2,0 cintura+4,-1 quadril+5,1 quadril+5,4 quadril+3,5 quadril,3
+RISCO roupa luz cintura+5,-1 quadril+6,1 quadril+6,4
+RISCO roupa sombra cintura+3,-2 quadril+2,4
+FIM
+ROUPA colete
+TINTA colete 4c5444
+FORMA colete sombra queixo-6,5 queixo,6 ombro_frente-1,2 cintura+6,-5 cintura+6,0 cintura-4,0 cintura-3,-9
+FORMA colete meio queixo-3,6 ombro_frente-2,3 cintura+5,-4 cintura+5,-1 cintura,-1 cintura+1,-9
+RISCO colete luz ombro_frente-2,3 cintura+6,-5
+CAIXA colete sombra cintura+1,-4 cintura+4,-2
+RISCO colete luz cintura+1,-5 cintura+4,-5
+FIM
+ROUPA mascara
+TINTA mascara 34384c
+FORMA mascara sombra topo-5,-1 topo+1,-2 olho+1,-3 olho-1,-1 olho-1,2 olho+2,2 queixo+1,-1 queixo-1,2 queixo-6,3 olho-9,3 olho-10,-3
+FORMA mascara meio topo-3,-1 topo+1,-1 olho,-3 olho-4,-1 olho-4,3 olho+1,3 queixo,0 queixo-3,0 olho-6,1
+RISCO mascara luz topo-1,-2 olho+1,-4
+RISCO mascara luz olho+2,3 queixo+1,-1
+FIM
+ROUPA oculos
+RISCO frente olho-4,0 olho+1,0
+RISCO frente olho-1,1 olho+1,1
+FIM
+ROUPA visao_noturna
+TINTA metal 6c7484
+FORMA metal sombra olho-1,-2 olho+4,-2 olho+4,1 olho-1,1
+RISCO metal meio olho,-2 olho+3,-2
+RISCO metal sombra olho-7,-2 olho-1,-1
+RISCO aceso olho+4,-1 olho+4,0
+FIM
+ROUPA bone
+TINTA chapeu 485474
+FORMA chapeu sombra olho-10,-1 olho-9,-6 olho-6,-8 olho-1,-7 olho+1,-3 olho+1,-2
+FORMA chapeu meio olho-6,-3 olho-5,-7 olho-1,-6 olho,-3
+RISCO chapeu luz olho-3,-8 olho,-6 olho+1,-4
+FORMA chapeu sombra olho,-3 olho+6,-1 olho+6,-1 olho,-2
+FIM
+ROUPA capacete
+TINTA capacete 5c6454
+FORMA capacete sombra olho-11,2 olho-11,-4 olho-8,-8 olho-3,-9 olho+1,-6 olho+2,-2 olho-4,-2 olho-6,2
+FORMA capacete meio olho-7,-3 olho-6,-7 olho-2,-8 olho+1,-5 olho+1,-3
+RISCO capacete luz olho-4,-9 olho,-7 olho+2,-3
+RISCO capacete sombra olho-6,2 queixo-3,1
+FIM
+ROUPA pistola
+TINTA metal 6c7484
+VESTE maos
+FORMA metal sombra mao_frente-1,-4 mao_frente+9,-4 mao_frente+9,-2 mao_frente-1,-2
+RISCO metal luz mao_frente,-4 mao_frente+9,-4
+RISCO metal sombra mao_frente+2,-1 mao_frente+3,0
+FIM
+ROUPA fuzil
+TINTA metal 6c7484
+FORMA metal sombra mao_tras-9,-4 mao_tras-9,1 mao_tras-2,-1 mao_frente-6,0 mao_frente+3,-2 mao_frente+3,-4 mao_tras-1,-4
+RISCO metal meio mao_tras-8,-4 mao_tras,-4 mao_frente+13,-4
+RISCO metal luz mao_tras+4,-5 mao_frente-2,-5
+FORMA metal sombra mao_tras+8,-1 mao_tras+11,-1 mao_tras+12,6 mao_tras+9,6
+VESTE maos
+BOLA pele meio mao_tras 1,1
+FIM
+ROUPA cabelo_curto
+FORMA cabelo sombra olho,-6 olho-3,-8 olho-7,-8 olho-10,-5 olho-10,1 olho-8,4 olho-5,2 olho-5,-1 olho-2,-4
+FORMA cabelo meio olho,-6 olho-3,-7 olho-7,-6 olho-8,-2 olho-5,-1 olho-3,-4
+RISCO cabelo luz olho,-6 olho-3,-8 olho-5,-8
+FIM
+ROUPA sapato
+TEXTURA bota sapato
+FIM
