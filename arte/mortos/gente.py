@@ -21,90 +21,26 @@ HOMEM = '''
 ...KHHmsHHK.
 ....KKHHKK..'''
 MULHER = '''
-.............KKKKK
-...........KKhjjhhKK
-..........KhhjjhhhhHK
-..........KhjhhhhhhHK
-.........KhhhHllbhhHHK
-.........KhhHmlbblhHHK
-.........KhhHsmlmmhHHK
-.........KhHKKKmKKhHHK
-.........KhHdmbdlmHhHK
-.........KhHsmlsllHhHK
-.........KhHKssdmmHhHK
-.........KhhHsmmmsHhHK
-.........KhhHKsssKKhhK
-........KKhhHKsmmKHhhK
-.......KKHhhHKsmlKHhHKK
-.....KKdsKHhKsmmlKHhHRsKK
-....KdddssKHhsmmlmHHKRRssK
-....KddsssRKKssmmKKKRRRsssK
-...KdddsssRRRKKKKRRRRRRdssK
-...KddKsssRRRRRRRRRRRRsdKsK
-...KdsKdssRRRRRRRRRRRRsdKssK
-...KdsKdssRRRRRsRRRRRRsdKssK
-...KdsKdssRRRRRsRRRRRssdKRsK
-...KdsKddsRRRRssRRRRRssdKRsK
-...KdRKdddsssssdssssssdKKRsK
-...KdRsKddddsRRRsdddddK.KdRsK
-...KddsKKddssRRRRsssdK..KdRsK
-..KKdddKKddssRRRRRsdK...KdddK
-..KsmdK..KdssRRRRssdK...KdmlK
-..KsmlK..KdssRRRRssK....KsmlK
-..KsmlK..KddssRRsdsK....KsmlK
-..KsmlK..KdssdRRRssK.....KmlK
-..KsmlK..KdsRsdRRsdK.....KmlK
-..KsmK..KKddsRRRsdsdK....KmlbK
-..KsmK..KdsssRRRRRsdK....KmlbK
-..KsmK..KdssdsRRRRssdK...KmlbK
-..KmlK.KKddssRRRRRsssK...KmlK
-..KmlK.KddssRsdRRRsRsdK..KmlK
-..KmlK.KdssssRRRRRRsssK..KmlK
-..KmlKKKdssdRRRRRsRRssdK.KmlK
-..KmlKKddsssdsRRRRRRsssK.KmlK
-.KsmlKKKddddddssssssddKKKmllK
-.KsmlKK1KKKKKKKKKKKKKK2KKmlbK
-.KsslKK112223333K2233322KslbK
-..KsKKK112233333K22333332KsK
-...KKK1112233332K22333332KK
-.....K1122333332K122333332K
-.....K112233333KK122333332K
-.....K112233333KK122333332K
-.....K112223332KK112333332K
-.....K112233332K.K12233332K
-.....K112233332K.K12233332K
-.....K11223332K..K12233332K
-.....K11223332K..K1223332K
-.....K11223332K..K1223332K
-.....K1122332K....K122332K
-.....K1122332K....K122332K
-.....K1122332K....K122332K
-.....K112332K.....K122332K
-.....K112332K.....K12232K
-.....K112232K.....K12232K
-.....K122112K.....K11222K
-.....K121222K.....K12112K
-.....K112221K.....K12221K
-....K1122332K.....K122332K
-....K1122332K.....K122332K
-....K1122332K.....K122332K
-....K1122332K.....K112332K
-....K112332K.......K12332K
-....K112332K.......K12332K
-....K112332K.......K12232K
-....K11232K........K12232K
-....K11232K........K1232K
-.....K1232K........K1232K
-.....K1122K........K1122K
-.....K2111K........K2111K
-.....K1232K........K1232K
-.....KKKKKK........KKKKKK
-.....KH56K.........KH556K
-.....KH56K.........KH555K
-....KKH55K.........KHH55KK
-...KH5556K.........KH55555K
-..KHH5555K.........KHH5555HK
-..KKKKKKKK.........KKKKKKKKK'''
+...KKKKKK...
+..KhhjjhhKK.
+.KhhjjhhhhHK
+.KhhhjhhhhHK
+KhhhhlbbhhHK
+KhhHllbbblHK
+KhHmKKllKKHK
+KhHmsKlbKshK
+KhHmllmbblhK
+KhHsmlsblmhK
+KhhHmldmlHhK
+KHhHmsddmHhK
+KHhhHmllHHhK
+KHhhHKmmKHhK
+.KhhHsmlKHhK
+.KhhHsmlKhhK
+.KHhhKmlKhHK
+..KHhK..KhHK
+..KKhK..KhK.
+....KK..KK..'''
 
 def linhas(pts):
     F = {}
@@ -192,7 +128,26 @@ def homem(Tela):
     return solta_contorno(t, random.Random(4))
 
 def mulher(Tela):
-    """desenhada inteira pixel a pixel no mapa MULHER"""
-    t = Tela(40, 90)
-    mapa(t, MULHER, 3, 88 - len(MULHER.strip('\n').split('\n')), dict(PC, H='33231c', h='5b3c24', j='8c6b4a', R='934a4c', **{'1': '22242b', '2': '333a3c', '3': '425359', '5': '544233', '6': '736452'}))
-    return solta_contorno(t, random.Random(9), .72)
+    """mesmo molde do homem: altura, cabeca, pose, pernas e pintura iguais. Muda so a cintura (entra 2), o quadril (sai 1), o ombro (entra 1), rosto e cabelo"""
+    R, t = random.Random(3), Tela(42, 90)
+    JAQ, CAL, BOTA = (K, '4a1a1c', '7b3c3c', '934a4c'), ('17141f', '22242b', '333a3c', '425359'), (K, '33231c', '544233')
+    parte(t, [(13, 40), (20, 40), (20, 47), (18, 57), (16, 67), (16, 74), (15, 84), (11, 84), (11, 74), (12, 67), (11, 56), (11, 47)], CAL, '012231', R)
+    parte(t, [(20, 40), (27, 40), (29, 47), (29, 56), (29, 67), (31, 74), (31, 84), (27, 84), (26, 74), (25, 67), (23, 57), (20, 47)], CAL, '012321', R)
+    for x, y in ((13, 63), (25, 62), (12, 79), (28, 78)):
+        for i in range(3): t.px(x + i, y + i // 2, CAL[0])
+    parte(t, [(11, 84), (15, 84), (15, 87), (8, 87), (9, 85)], BOTA, '0121', R)
+    parte(t, [(27, 84), (31, 84), (34, 86), (34, 87), (27, 87)], BOTA, '0121', R)
+    parte(t, [(17, 15), (23, 15), (23, 42), (17, 42)], ('736452', 'a3a395', 'd3b48a', 'e5d0a9'), '013331', R, .04, 'edcb')       # camisa
+    for x, y in ((18, 25), (18, 26), (19, 27), (21, 27), (22, 26)): t.px(x, y, 'd3b48a')     # sombra do busto
+    for x in range(17, 24): t.px(x, 41, K); t.px(x, 42, '544233' if x != 20 else 'a3a395')
+    parte(t, [(17, 14), (14, 17), (12, 20), (12, 25), (13, 29), (14, 33), (13, 38), (11, 44), (18, 44), (18, 34), (17, 28), (17, 21)], JAQ, '0112032', R)
+    parte(t, [(22, 14), (25, 16), (28, 20), (28, 25), (27, 29), (26, 33), (27, 38), (29, 44), (23, 44), (22, 34), (23, 28), (23, 21)], JAQ, '2302110', R)
+    for x, y in ((15, 27), (16, 27), (24, 27), (25, 27), (15, 34), (16, 35), (25, 34), (24, 35)): t.px(x, y, JAQ[1])             # pano puxa no busto e na cintura
+    for x, y in ((15, 16), (15, 17), (16, 18), (16, 19), (24, 16), (24, 17), (24, 18)): t.px(x, y, JAQ[3])                       # gola
+    parte(t, [(14, 17), (11, 19), (9, 27), (6, 40), (9, 40), (12, 30), (13, 22)], JAQ, '01210', R, .12)
+    parte(t, [(26, 17), (29, 19), (31, 28), (33, 40), (30, 40), (28, 30), (27, 22)], JAQ, '01210', R, .12)
+    mapa(t, MAO_E, 6, 41, PC); mapa(t, MAO_D, 30, 41, PC)
+    for x in range(18, 23):
+        for y in range(13, 17): t.px(x, y, PELE['s'] if x < 21 else PELE['m'])
+    mapa(t, MULHER, 14, 0, dict(PC, H='33231c', h='5b3c24', j='8c6b4a'))
+    return solta_contorno(t, random.Random(4))
