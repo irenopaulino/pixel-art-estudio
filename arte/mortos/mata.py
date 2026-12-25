@@ -64,6 +64,18 @@ def pinheiro2(Tela, w, h, base, escuro, folhas, semente, atras=None):
         for _ in range(w * h // 420):
             y = R.uniform(.45, 1) * h; x = cx + R.uniform(-.8, .8) * w / 2 * (y / h)
             for _ in range(R.randint(1, 4)): t.bloco(int(x) + R.randint(-4, 4), int(y) + R.randint(-2, 2), R.randint(2, 4), R.randint(1, 3), R.choice(folhas[:2]), (base, escuro))
+    else:                                                   # de longe: ceu aparecendo por furos perto da borda, e folhagem um tom acima
+        for _ in range(w * h // 620):
+            y = int(R.uniform(.22, .95) * h); m = [x for x in range(w) if (x, y) in t.p]
+            if len(m) < 9: continue
+            q = R.choice((-1, 1)); x = int(cx + q * (max(m) - min(m)) / 2 * R.uniform(.38, .85))
+            for _ in range(R.randint(1, 3)):
+                X, Y, a, b = x + R.randint(-3, 3), y + R.randint(-1, 1), R.randint(1, 4), R.randint(1, 2)
+                for i in range(a):
+                    for j in range(b): t.p.pop((X + i, Y + j), None)
+        for _ in range(w * h // 1100 if atras else 0):
+            y = R.uniform(.35, 1) * h; x = cx + R.uniform(-.5, .5) * w * y / h
+            for _ in range(3): t.bloco(int(x) + R.randint(-3, 3), int(y) + R.randint(-1, 1), R.randint(2, 5), R.randint(1, 2), escuro, (base,))
     return t
 
 def cabana2(Tela, semente=5):
@@ -190,3 +202,80 @@ def cabana2(Tela, semente=5):
         for x in range(160 - j * 4, 216 + j * 3):
             y = int(yb(x, 1.0)) + j * 5 - 1; t.bloco(x, y, 1, 2, '8c6b4a' if x % 13 else '544233'); t.bloco(x, y + 2, 1, 3, '33231c' if x % 11 else K)
     return t
+
+def onda(R, w, meio, amp, passo=(18, 46)):
+    """linha de terreno: sobe e desce em trechos desiguais, com degrau de pixel"""
+    X, Y = [-20], [meio + R.uniform(-amp, amp)]
+    while X[-1] < w + 40: X.append(X[-1] + R.randint(*passo)); Y.append(meio + R.uniform(-amp, amp))
+    L, i, treme = [], 0, 0
+    for x in range(w):
+        while X[i + 1] <= x: i += 1
+        k = (x - X[i]) / (X[i + 1] - X[i]); k = k * k * (3 - 2 * k)
+        if R.random() < .3: treme = R.choice((-1, 0, 0, 1))
+        L.append(int(Y[i] * (1 - k) + Y[i + 1] * k + treme))
+    return L
+
+def tufos(t, borda, faixas, R, fecha=1.0, corta=None):
+    """grama em massa: de cima para baixo cada faixa e mais clara e nasce atras da seguinte, em tufos de altura desigual.
+    faixas: (distancia acima da borda, altura do tufo, tons)"""
+    w = len(borda)
+    for dist, alt, tons in faixas:
+        x = -2
+        while x < w:                                        # um tufo: 3 a 9 laminas largas que saem do mesmo pe
+            n = R.randint(3, 9); c = R.choice(tons); forca = R.uniform(.5, 1.25)
+            for i in range(n):
+                X = x + i
+                if not 0 <= X < w or R.random() > fecha or corta and corta(X): continue
+                k = 1 - abs(i - n / 2) / (n / 2 + .5) * .6
+                a = max(1, int(alt * k * forca * R.uniform(.6, 1.1))); y = borda[X] - dist
+                t.bloco(X, y - a, 1, a + max(3, dist // 2), c)
+                if a > 4 and R.random() < .35: t.bloco(X + R.choice((-1, 1)), y - a - 1, 1, 2, c)
+            x += R.randint(max(2, n - 3), n)
+
+def areia(t, cima, baixo, R):
+    w = len(cima)
+    for x in range(w): t.bloco(x, cima[x], 1, max(1, baixo[x] - cima[x] + 8), 'd3b48a')
+    for _ in range(w // 9):                                 # placas claras, compridas e baixas
+        x, a = R.randint(-20, w - 5), R.randint(14, 58); X = min(w - 1, max(0, x + a // 2)); y = R.randint(cima[X] + 2, baixo[X])
+        for j in range(R.randint(1, 4)): t.bloco(x + R.randint(0, 9), y + j, a - R.randint(4, 14), 1, 'e5d0a9', ('d3b48a',))
+    for _ in range(w // 12):                                # riscos e sulcos finos, falhados
+        x = R.randint(0, w - 5); y = R.randint(cima[x] + 2, baixo[x] + 1); a = R.randint(4, 18); c = R.choice(('8c6b4a', 'a47254', '9b8b83'))
+        for i in range(a):
+            if R.random() < .82: t.bloco(x + i, y + (i > a * .6), 1, 1, c, ('d3b48a', 'e5d0a9'))
+    for _ in range(w // 26):                                # pedrinhas com sombra
+        x = R.randint(2, w - 6); y = R.randint(cima[x] + 3, baixo[x]); a = R.randint(2, 4)
+        t.bloco(x, y, a, 1, '9b8b83'); t.bloco(x, y + 1, a + 1, 1, '736452')
+    for _ in range(w // 16):                                # capim ralo dentro do caminho
+        x = R.randint(0, w - 3); y = R.choice((cima[x] + R.randint(1, 4), baixo[x] - R.randint(0, 4)))
+        for i in range(R.randint(2, 7)): t.bloco(x + i, y - R.randint(0, 2), 1, R.randint(1, 3), R.choice(('8ea193', 'a4b4a2')))
+
+def planta(t, x, y, a, R, c=K2):
+    """mato seco escuro: caule grosso que quebra de lado, galhos em cotovelo com folha na ponta"""
+    X, lado = x, R.choice((-1, 1))
+    for j in range(a):
+        if j and j % R.randint(5, 8) == 0: X += lado; lado = -lado if R.random() < .5 else lado
+        t.bloco(X, y - j, 2 if j < a * .65 else 1, 1, c)
+        if j > 4 and R.random() < .24:
+            l, n = R.choice((-1, 1)), R.randint(2, 5)
+            for i in range(1, n + 1): t.bloco(X + l * i, y - j - i // 2, 1, 2 if i < n else 1, c)
+            t.bloco(X + l * n - (l < 0), y - j - n // 2 - 2, 2, 3, c)
+
+def frente(t, w, y0, h, R, longe=()):
+    """beira escura da frente: montes, pedras e mato alto. longe: trechos onde o mato fica baixo para nao cobrir gente"""
+    P = onda(R, w, y0, 4, (14, 40))
+    for x in range(w): t.bloco(x, P[x] - R.choice((0, 0, 1, 2)), 1, h, '22242b')
+    for _ in range(w // 62):                                # monte de pedra e folha
+        x, a = R.randint(0, w - 30), R.randint(16, 34); b = R.randint(5, 10); y = P[min(w - 1, x + a // 2)]
+        for i in range(a): m = int(b * (1 - abs(i - a / 2) / (a / 2)) ** .6 + R.choice((-1, 0, 0, 1))); t.bloco(x + i, y - m, 1, m + 6, '22242b')
+        for _ in range(a // 3):
+            i = R.randint(3, a - 5); X, Y = x + i, y - R.randint(0, max(1, int(b * (1 - abs(i - a / 2) / (a / 2)) ** .6) - 2)); c = R.choice(('3b3332', '33231c', '333a3c', '534343', '544233'))
+            t.bloco(X, Y, R.randint(2, 4), R.randint(1, 3), c); t.bloco(X, Y, 2, 1, '534343' if c != '534343' else '636463')
+    x = 0
+    while x < w:                                            # touceiras curtas
+        n = R.randint(4, 14)
+        for i in range(0, n, R.choice((1, 2))):
+            if x + i < w: a = R.randint(2, 9); t.bloco(x + i, P[x + i] - a, R.choice((1, 1, 2)), a + 3, '22242b')
+        x += n + R.randint(3, 16)
+    x = R.randint(2, 10)
+    while x < w - 3:
+        perto = any(a < x < b for a, b in longe); planta(t, x, P[x] + 2, R.randint(7, 11) if perto else R.randint(12, 27), R); x += R.randint(9, 34)
