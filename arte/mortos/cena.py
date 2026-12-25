@@ -6,6 +6,7 @@ D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '../../.claude/skills/pixel-art-estudio/scripts'))
 import oficina as o
 import gente
+import mata
 PAL = set(re.findall(r'\b[0-9a-f]{6}\b', open(D + '/trava.txt').read()))
 W, H = 440, 330
 
@@ -70,43 +71,6 @@ def pinheiro(w, h, base, ponta, claros, semente, cheio=.5):
                 t.bloco(x + R.randint(-5, 5), yy + R.randint(-2, 2), R.randint(2, 5), R.randint(2, 3), c, (base, ponta))
     return t
 
-def cabana(R):
-    t, w, h = Tela(168, 118), 168, 118
-    M = ['33231c', '3b3332', '544233', '5b3c24', '736452', '8c6b4a']
-    y = 44
-    while y < h:                                            # tabuas deitadas, tortas
-        a = R.randint(6, 8); c = R.choice(M[1:4])
-        for x in range(16, 150):
-            d = 1 if x > 60 + y % 40 else 0
-            t.bloco(x, y + d, 1, a, c)
-            t.px(x, y + d + a - 1, '1b140f')
-            if R.random() < .75: t.px(x, y + d, M[4] if x > 90 else M[2])
-        for _ in range(16):
-            x = R.randint(17, 140); t.bloco(x, y + R.randint(2, a - 2), R.randint(4, 14), 1, R.choice(M))
-        y += a
-    for x in (15, 16, 17, 146, 147, 148, 149): t.bloco(x, 42 + x % 2, 1, 80, '1b140f' if x in (15, 149) else M[2] if x > 100 else M[0])
-    JUNTAS = (31, 43, 52, 66, 75, 89, 97, 112, 119, 133, 148)
-    for y in range(0, 50):                                  # telhado de folha velha, cedendo no meio
-        a, b = 24 - y * 24 // 50 + R.randint(-1, 1), 138 + y * 28 // 50 + R.randint(-1, 1)
-        for x in range(a, b):
-            cede = int(5 * (1 - ((x - 84) / 84) ** 2))
-            c = '1b140f' if x in (a, b - 1) or y < 1 or y > 47 else '33231c' if x + y // 9 in JUNTAS or y in (24, 25) and x % 5 else '3b3332' if x < 70 + y // 3 else '534343'
-            t.px(x, y + cede, c)
-    for i in range(46):
-        x, y = R.randint(12, 146), R.randint(6, 46); t.mancha(x, y, R.randint(2, 6), R.randint(4, 11), '5b3c24' if i % 4 == 0 and 60 < x < 120 else '636463' if x > 80 else '33231c' if i % 2 else '534343', R, ('3b3332', '534343', '636463'))
-    for x in range(8, 160): t.bloco(x, 53 + R.randint(0, 1), 1, R.randint(2, 5), '1b140f')
-    t.bloco(98, 66, 28, 52, '1b140f')                       # porta entreaberta
-    for x in range(100, 118):
-        for y in range(68 + (x - 100) // 7, 118): t.px(x, y, ('4a1a1c', '7b3c3c', '7b3c3c', '4a1a1c', '934a4c')[(x + (y // 13)) % 5])
-    for _ in range(22): t.bloco(R.randint(100, 116), R.randint(70, 112), 1, R.randint(3, 8), R.choice(['322324', '934a4c', '4a1a1c']), ('4a1a1c', '7b3c3c', '934a4c'))
-    t.bloco(114, 94, 2, 3, '8c6b4a')
-    t.bloco(38, 70, 34, 24, '1b140f'); t.bloco(40, 72, 30, 20, '22242b')     # janela pregada
-    for (y, inc, c) in ((74, 3, '736452'), (84, -4, '8c6b4a')):
-        for x in range(34, 76):
-            k = y + (x - 34) * inc // 42; t.bloco(x, k, 1, 5, c); t.px(x, k + 5, '1b140f'); t.px(x, k, '9b8b83' if x % 7 else c)
-        t.px(37, y + 2, '1b140f'); t.px(73, y + 2 + inc, '1b140f')
-    return t
-
 def capim(t, y, x0, x1, cores, R, alt=(3, 9), dens=.8):
     x, q = x0, 1
     while x < x1:
@@ -117,7 +81,15 @@ def capim(t, y, x0, x1, cores, R, alt=(3, 9), dens=.8):
             for j in range(a): t.bloco(x + (l * (j - a // 2) // 3 if j > a // 2 else 0), y - j, 2 if j < a // 2 else 1, 1, c)
         x += R.randint(1, 3)
 
-def cena():
+def floresta(t):
+    """mata nova em quatro planos, do claro ao escuro"""
+    P = lambda x, w, h, y, *k: t.cola(mata.pinheiro2(Tela, w, h, *k), x - w // 2, y - h)
+    for i, (x, w, h) in enumerate(((262, 52, 128), (292, 46, 104), (318, 56, 142), (232, 56, 146), (346, 60, 166))): P(x, w, h, 262, '8ea193', '8ea193', [], 20 + i)
+    for i, (x, w, h) in enumerate(((246, 70, 152), (276, 62, 118), (330, 74, 176), (210, 84, 196), (302, 58, 112))): P(x, w, h, 264, '70857d', '647571', [], 40 + i, '8ea193')
+    for i, (x, w, h) in enumerate(((186, 100, 206), (140, 110, 236), (350, 98, 214), (96, 110, 226), (388, 120, 250))): P(x, w, h, 266, '425359', '333a3c', [], 60 + i, '647571')
+    for i, (x, w, h) in enumerate(((44, 130, 262), (376, 104, 196), (6, 190, 322), (430, 190, 334))): P(x, w, h, 272, '22242b', '17141f', ['333a3c', '4c5b5c', '425359', '647571'], 80 + i, '425359')
+
+def cena(mata_nova=False):
     R, t = random.Random(11), Tela(W, H)
     t.bloco(0, 0, W, H, 'b5c6b3')
     def serra(y, c, amp, q=0):
@@ -132,14 +104,17 @@ def cena():
     serra(74, 'a4b4a2', 5); serra(120, '8ea193', 7)
     def bosque(L, y, *k):
         for i, (x, w, h) in enumerate(L): t.cola(pinheiro(w, h, *k[:3], semente=k[3] + i, cheio=k[4]), x - w // 2, y - h)
-    bosque([(196, 44, 120), (238, 40, 104), (262, 50, 140), (300, 44, 112), (150, 46, 130), (338, 50, 150)], 262, '8ea193', '8ea193', ['a4b4a2'], 40, .05)
-    bosque([(176, 66, 165), (222, 54, 122), (286, 62, 142), (322, 74, 190), (120, 70, 196), (204, 70, 176), (250, 60, 128), (268, 56, 112), (304, 66, 160)], 264, '70857d', '647571', ['70857d', '8ea193'], 60, .1)
-    bosque([(60, 100, 262), (98, 112, 246), (150, 96, 204), (196, 70, 142), (318, 80, 156), (350, 104, 226), (392, 120, 262)], 266, '425359', '333a3c', ['4c5b5c', '4c5b5c', '647571'], 81, .22)
-    bosque([(66, 116, 236), (380, 112, 226), (10, 176, 318), (426, 184, 334)], 270, '22242b', '22242b', ['333a3c', '333a3c', '425359', '4c5b5c', '647571'], 95, 1.0)
+    if mata_nova:
+        floresta(t)
+    else:
+        bosque([(196, 44, 120), (238, 40, 104), (262, 50, 140), (300, 44, 112), (150, 46, 130), (338, 50, 150)], 262, '8ea193', '8ea193', ['a4b4a2'], 40, .05)
+        bosque([(176, 66, 165), (222, 54, 122), (286, 62, 142), (322, 74, 190), (120, 70, 196), (204, 70, 176), (250, 60, 128), (268, 56, 112), (304, 66, 160)], 264, '70857d', '647571', ['70857d', '8ea193'], 60, .1)
+        bosque([(60, 100, 262), (98, 112, 246), (150, 96, 204), (196, 70, 142), (318, 80, 156), (350, 104, 226), (392, 120, 262)], 266, '425359', '333a3c', ['4c5b5c', '4c5b5c', '647571'], 81, .22)
+        bosque([(66, 116, 236), (380, 112, 226), (10, 176, 318), (426, 184, 334)], 270, '22242b', '22242b', ['333a3c', '333a3c', '425359', '4c5b5c', '647571'], 95, 1.0)
     for _ in range(46): t.bloco(R.randint(60, 380), R.randint(90, 240), R.randint(1, 2), 1, R.choice(['d3dcc0', 'b5c6b3']))
     for x in range(0, W): t.bloco(x, 250 + R.randint(-3, 3), 1, 20, '4c5b5c')
     capim(t, 256, 0, W, ['425359', '4c5b5c', '647571'], R, (7, 17))
-    t.cola(cabana(random.Random(5)), 62, 150)
+    t.cola(mata.cabana2(Tela), -26, 84)
     for x in range(W): t.bloco(x, 264 + R.randint(-1, 2), 1, 14, '70857d')
     capim(t, 268, 0, W, ['647571', '70857d', '70857d'], R, (4, 11))
     capim(t, 271, 0, W, ['8ea193', '70857d', 'a4b4a2'], R, (2, 7))
@@ -147,7 +122,7 @@ def cena():
     for _ in range(26): t.mancha(R.randint(-20, W), R.randint(279, 296), R.randint(14, 60), R.randint(1, 3), 'e5d0a9', R, ('d3b48a',))
     for _ in range(34): t.bloco(R.randint(0, W), R.randint(280, 300), R.randint(3, 13), 1, R.choice(['8c6b4a', '736452', 'a47254']), ('d3b48a', 'e5d0a9'))
     capim(t, 278, 0, W, ['70857d', '8ea193', '8ea193', 'a4b4a2'], R, (3, 9), .9)
-    for q, x in ((gente.mulher(Tela), 236), (gente.homem(Tela), 292)):
+    for q, x in ((gente.mulher(Tela), 248), (gente.homem(Tela), 300)):
         for i, (d, n) in enumerate(((2, 46), (6, 40), (12, 30))): t.bloco(x + d, 286 + i, n, 1, '8c6b4a')
         t.cola(q, x, 200)
     capim(t, 302, 0, W, ['8ea193', '70857d', 'a4b4a2'], R, (3, 10))
@@ -163,6 +138,7 @@ def cena():
 
 if __name__ == '__main__':
     for n in ('homem', 'mulher'): getattr(gente, n)(Tela).img().save(f'{D}/{n}.png')
+    cena(True).img().resize((W * 3, H * 3), 0).save(D + '/cena_previa_mata.png')
     im = cena().img()
     im.save(D + '/cena.png'); im.resize((W * 3, H * 3), 0).save(D + '/cena_3x.png')
     print('cores usadas:', len(im.getcolors()), 'todas da paleta')
