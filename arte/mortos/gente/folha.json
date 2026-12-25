@@ -1,0 +1,290 @@
+{
+ "sprites": {
+  "homem": {
+   "x": 0,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_andando1": {
+   "x": 84,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_andando2": {
+   "x": 168,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_andando3": {
+   "x": 252,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_andando4": {
+   "x": 336,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_andando5": {
+   "x": 420,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_andando6": {
+   "x": 504,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher": {
+   "x": 588,
+   "y": 0,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_andando1": {
+   "x": 0,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_andando2": {
+   "x": 84,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_andando3": {
+   "x": 168,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_andando4": {
+   "x": 252,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_andando5": {
+   "x": 336,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_andando6": {
+   "x": 420,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_parado_1": {
+   "x": 504,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "homem_parado_2": {
+   "x": 588,
+   "y": 96,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_parado_1": {
+   "x": 0,
+   "y": 192,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  },
+  "mulher_parado_2": {
+   "x": 84,
+   "y": 192,
+   "w": 84,
+   "h": 96,
+   "pe": [
+    42,
+    96
+   ]
+  }
+ },
+ "animacoes": {
+  "homem_parado": [
+   {
+    "sprite": "homem_parado_1",
+    "ms": 420,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "homem_parado_2",
+    "ms": 420,
+    "dx": 0,
+    "sobe": 0
+   }
+  ],
+  "mulher_parado": [
+   {
+    "sprite": "mulher_parado_1",
+    "ms": 420,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "mulher_parado_2",
+    "ms": 420,
+    "dx": 0,
+    "sobe": 0
+   }
+  ],
+  "homem_andando": [
+   {
+    "sprite": "homem_andando1",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "homem_andando2",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "homem_andando3",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "homem_andando4",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "homem_andando5",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "homem_andando6",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   }
+  ],
+  "mulher_andando": [
+   {
+    "sprite": "mulher_andando1",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "mulher_andando2",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "mulher_andando3",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "mulher_andando4",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "mulher_andando5",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   },
+   {
+    "sprite": "mulher_andando6",
+    "ms": 120,
+    "dx": 0,
+    "sobe": 0
+   }
+  ]
+ }
+}
