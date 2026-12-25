@@ -21,20 +21,90 @@ HOMEM = '''
 ...KHHmsHHK.
 ....KKHHKK..'''
 MULHER = '''
-...KKKKKK...
-..KhhjjhHKK.
-.KhhjjhhhhHK
-.KhhHllbbhHK
-.KhHslbbblHK
-KHhHsmlmlmHK
-KHhHKKKmKKhK
-KHhHsdmldmhK
-KHhHsmlmllhK
-KHHhsmmsmlHK
-KHhhHsddsHhK
-KHhHKsmlsKhK
-KHhHKKssKKhK
-KHhHKHdmKHhK'''
+.............KKKKK
+...........KKhjjhhKK
+..........KhhjjhhhhHK
+..........KhjhhhhhhHK
+.........KhhhHllbhhHHK
+.........KhhHmlbblhHHK
+.........KhhHsmlmmhHHK
+.........KhHKKKmKKhHHK
+.........KhHdmbdlmHhHK
+.........KhHsmlsllHhHK
+.........KhHKssdmmHhHK
+.........KhhHsmmmsHhHK
+.........KhhHKsssKKhhK
+........KKhhHKsmmKHhhK
+.......KKHhhHKsmlKHhHKK
+.....KKdsKHhKsmmlKHhHRsKK
+....KdddssKHhsmmlmHHKRRssK
+....KddsssRKKssmmKKKRRRsssK
+...KdddsssRRRKKKKRRRRRRdssK
+...KddKsssRRRRRRRRRRRRsdKsK
+...KdsKdssRRRRRRRRRRRRsdKssK
+...KdsKdssRRRRRsRRRRRRsdKssK
+...KdsKdssRRRRRsRRRRRssdKRsK
+...KdsKddsRRRRssRRRRRssdKRsK
+...KdRKdddsssssdssssssdKKRsK
+...KdRsKddddsRRRsdddddK.KdRsK
+...KddsKKddssRRRRsssdK..KdRsK
+..KKdddKKddssRRRRRsdK...KdddK
+..KsmdK..KdssRRRRssdK...KdmlK
+..KsmlK..KdssRRRRssK....KsmlK
+..KsmlK..KddssRRsdsK....KsmlK
+..KsmlK..KdssdRRRssK.....KmlK
+..KsmlK..KdsRsdRRsdK.....KmlK
+..KsmK..KKddsRRRsdsdK....KmlbK
+..KsmK..KdsssRRRRRsdK....KmlbK
+..KsmK..KdssdsRRRRssdK...KmlbK
+..KmlK.KKddssRRRRRsssK...KmlK
+..KmlK.KddssRsdRRRsRsdK..KmlK
+..KmlK.KdssssRRRRRRsssK..KmlK
+..KmlKKKdssdRRRRRsRRssdK.KmlK
+..KmlKKddsssdsRRRRRRsssK.KmlK
+.KsmlKKKddddddssssssddKKKmllK
+.KsmlKK1KKKKKKKKKKKKKK2KKmlbK
+.KsslKK112223333K2233322KslbK
+..KsKKK112233333K22333332KsK
+...KKK1112233332K22333332KK
+.....K1122333332K122333332K
+.....K112233333KK122333332K
+.....K112233333KK122333332K
+.....K112223332KK112333332K
+.....K112233332K.K12233332K
+.....K112233332K.K12233332K
+.....K11223332K..K12233332K
+.....K11223332K..K1223332K
+.....K11223332K..K1223332K
+.....K1122332K....K122332K
+.....K1122332K....K122332K
+.....K1122332K....K122332K
+.....K112332K.....K122332K
+.....K112332K.....K12232K
+.....K112232K.....K12232K
+.....K122112K.....K11222K
+.....K121222K.....K12112K
+.....K112221K.....K12221K
+....K1122332K.....K122332K
+....K1122332K.....K122332K
+....K1122332K.....K122332K
+....K1122332K.....K112332K
+....K112332K.......K12332K
+....K112332K.......K12332K
+....K112332K.......K12232K
+....K11232K........K12232K
+....K11232K........K1232K
+.....K1232K........K1232K
+.....K1122K........K1122K
+.....K2111K........K2111K
+.....K1232K........K1232K
+.....KKKKKK........KKKKKK
+.....KH56K.........KH556K
+.....KH56K.........KH555K
+....KKH55K.........KHH55KK
+...KH5556K.........KH55555K
+..KHH5555K.........KHH5555HK
+..KKKKKKKK.........KKKKKKKKK'''
 
 def linhas(pts):
     F = {}
@@ -122,27 +192,7 @@ def homem(Tela):
     return solta_contorno(t, random.Random(4))
 
 def mulher(Tela):
-    R, t = random.Random(8), Tela(42, 90)
-    BLU, CAL, MOC, BOTA = ('322324', '4a1a1c', '7b3c3c', '934a4c'), ('17141f', '22242b', '333a3c', '425359'), (K, '33231c', '544233', '736452'), (K, '33231c', '544233')
-    parte(t, [(13, 19), (28, 19), (29, 23), (29, 29), (26, 32), (14, 32), (12, 29), (12, 23)], MOC, '1210121', R)            # mochila, atras das costas
-    parte(t, [(14, 42), (20, 42), (21, 48), (20, 56), (18, 65), (18, 73), (17, 84), (14, 84), (13, 75), (13, 71), (14, 65), (12, 55), (11, 49), (13, 43)], CAL, '0123321', R)
-    parte(t, [(20, 42), (26, 42), (28, 46), (28, 52), (27, 58), (25, 65), (26, 72), (25, 84), (22, 84), (21, 73), (21, 65), (21, 56), (21, 48)], CAL, '0123321', R)
-    for x, y in ((14, 66), (22, 65), (14, 79)):
-        for i in range(3): t.px(x + i, y + i // 2, CAL[0])
-    parte(t, [(14, 82), (17, 82), (17, 87), (12, 87), (12, 85)], BOTA, '0121', R)
-    parte(t, [(22, 82), (25, 82), (28, 86), (28, 87), (22, 87)], BOTA, '0121', R)
-    parte(t, [(18, 15), (22, 15), (26, 18), (26, 22), (27, 25), (26, 28), (24, 31), (23, 34), (24, 37), (26, 40), (27, 43), (21, 43), (13, 44), (13, 42),
-              (15, 38), (16, 34), (15, 31), (14, 28), (14, 25), (14, 18)], BLU, '011233322110', R)
-    for x, y in ((17, 28), (18, 29), (19, 29), (22, 29), (23, 28), (17, 35), (18, 36), (19, 36), (23, 36), (22, 37), (16, 41), (17, 40)): t.px(x, y, BLU[1])
-    for y in range(18, 30):                                 # alcas
-        for x, c in ((15 + (y > 25), MOC[2]), (16 + (y > 25), K), (24 - (y > 26), MOC[3]), (23 - (y > 26), K)): t.px(x, y, c)
-    parte(t, [(14, 18), (12, 20), (10, 28), (8, 39), (11, 40), (13, 31), (14, 24)], BLU, '01210', R, .12); mapa(t, MAO_E, 7, 40, PC)
-    parte(t, [(26, 18), (28, 20), (30, 27), (31, 33), (28, 34), (27, 28)], BLU, '01210', R, .12)
-    parte(t, [(31, 33), (29, 35), (24, 29), (25, 26), (30, 31)], BLU, '1222', R); mapa(t, MAO_D, 22, 22, PC)
-    for x in range(18, 23):
-        for y in range(13, 17): t.px(x, y, PELE['s'] if x < 21 else PELE['m'])
-    mapa(t, MULHER, 14, 0, dict(PC, H='33231c', h='5b3c24', j='8c6b4a'))
-    for x0, n in ((14, (4, 8, 10, 7, 3)), (23, (4, 8, 6))):  # mechas caem no ombro
-        for i, a in enumerate(n):
-            for y in range(14, 14 + a): t.px(x0 + i, y, K if y == 13 + a or i in (0, len(n) - 1) else '5b3c24' if i % 2 else '33231c')
-    return solta_contorno(t, random.Random(9))
+    """desenhada inteira pixel a pixel no mapa MULHER"""
+    t = Tela(40, 90)
+    mapa(t, MULHER, 3, 88 - len(MULHER.strip('\n').split('\n')), dict(PC, H='33231c', h='5b3c24', j='8c6b4a', R='934a4c', **{'1': '22242b', '2': '333a3c', '3': '425359', '5': '544233', '6': '736452'}))
+    return solta_contorno(t, random.Random(9), .72)
