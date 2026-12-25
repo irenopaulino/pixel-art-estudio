@@ -1,10 +1,11 @@
 """Monta cena no estilo travado (trava.txt). Uso: python3 arte/mortos/cena.py
-Pessoas vem do Pixel Art Estudio (gente.txt); aqui entram contorno, pele e tecido do estilo, e o cenario."""
+As pessoas estao em gente.py; aqui fica o cenario."""
 import os, random, re, sys
 from PIL import Image
 D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(D, '../../.claude/skills/pixel-art-estudio/scripts'))
 import oficina as o
+import gente
 PAL = set(re.findall(r'\b[0-9a-f]{6}\b', open(D + '/trava.txt').read()))
 W, H = 440, 330
 
@@ -69,34 +70,6 @@ def pinheiro(w, h, base, ponta, claros, semente, cheio=.5):
                 t.bloco(x + R.randint(-5, 5), yy + R.randint(-2, 2), R.randint(2, 5), R.randint(2, 3), c, (base, ponta))
     return t
 
-def pessoa(S, nome, tons, semente):
-    R, s = random.Random(semente), S[nome]
-    C, h, w = s['cores'], len(s['L']), s['w']
-    m = {(x, y): (C[c]['mat'], C[c]['tom']) for y, l in enumerate(s['L']) for x, c in enumerate(l) if c in C}
-    t = Tela(w + 2, h + 2)
-    ordem = ['sombra', 'meio', 'luz']
-    for q, (a, b) in list(m.items()):                       # fio de pano: risco vertical que desce um tom
-        if a in ('roupa', 'calca', 'cabelo', 'mochila') and b in ordem[1:] and R.random() < .055:
-            for j in range(R.randint(3, 9)):
-                k = (q[0], q[1] + j)
-                if m.get(k, ('',))[0] == a and m[k][1] in ordem[1:]: m[k] = (a, ordem[ordem.index(m[k][1]) - 1])
-    for (x, y), (a, b) in m.items():
-        T = tons.get(a)
-        c = T[ordem.index(b)] if T and b in ordem else '17141f'
-        viz = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
-        if a != 'pele' and any(v not in m for v in viz) and R.random() < .9: c = '1b140f'
-        elif a != 'pele' and any(m.get(v, (a,))[0] not in (a, 'pele') for v in viz[1:3:1]): c = '1b140f'
-        t.px(x + 1, y + 1, c)
-    for (x, y), (a, b) in m.items():                        # so a pele ganha contorno por fora, aberto do lado da luz
-        if a == 'pele':
-            for v in ((x - 1, y), (x, y + 1), (x + 1, y), (x, y - 1)):
-                if v not in m: t.p.setdefault((v[0] + 1, v[1] + 1), '1b140f')
-    ex, ey = s['pontos']['olho'][:2]
-    ex, ey = ex - s['ox'], ey - s['oy']
-    for x in range(ex, ex + 2): 
-        if (x, ey) in t.p: t.px(x, ey, '1b140f')             # olho = faixa de sombra
-    return t
-
 def cabana(R):
     t, w, h = Tela(168, 118), 168, 118
     M = ['33231c', '3b3332', '544233', '5b3c24', '736452', '8c6b4a']
@@ -144,7 +117,7 @@ def capim(t, y, x0, x1, cores, R, alt=(3, 9), dens=.8):
             for j in range(a): t.bloco(x + (l * (j - a // 2) // 3 if j > a // 2 else 0), y - j, 2 if j < a // 2 else 1, 1, c)
         x += R.randint(1, 3)
 
-def cena(S):
+def cena():
     R, t = random.Random(11), Tela(W, H)
     t.bloco(0, 0, W, H, 'b5c6b3')
     def serra(y, c, amp, q=0):
@@ -174,13 +147,9 @@ def cena(S):
     for _ in range(26): t.mancha(R.randint(-20, W), R.randint(279, 296), R.randint(14, 60), R.randint(1, 3), 'e5d0a9', R, ('d3b48a',))
     for _ in range(34): t.bloco(R.randint(0, W), R.randint(280, 300), R.randint(3, 13), 1, R.choice(['8c6b4a', '736452', 'a47254']), ('d3b48a', 'e5d0a9'))
     capim(t, 278, 0, W, ['70857d', '8ea193', '8ea193', 'a4b4a2'], R, (3, 9), .9)
-    homem = dict(pele=('7b3c3c', 'd4a3a9', 'fcccc5'), roupa=('1b140f', '5b3c24', '8c6b4a'), calca=('636463', '847c73', 'a3a395'), cabelo=('17141f', '17141f', '33231c'), bota=('17141f', '33231c', '3b3332'))
-    mulher = dict(homem, roupa=('322324', '7b3c3c', '934a4c'), calca=('22242b', '333a3c', '425359'), cabelo=('33231c', '5b3c24', 'a47254'), mochila=('33231c', '544233', '736452'), couro=('1b140f', '33231c', '544233'))
-    for n, T, x, k in (('mulher', mulher, 246, 3), ('homem', homem, 296, 4)):
-        q = pessoa(S, n, T, k)
-        pe = max(y for _, y in q.p); ex = min(x for x, _ in q.p)
-        t.bloco(x + 2, 285, 34, 2, '8c6b4a'); t.cola(q, x - ex, 286 - pe)
-        q.img().save(f'{D}/{n}.png')
+    for q, x in ((gente.mulher(Tela), 236), (gente.homem(Tela), 292)):
+        for i, (d, n) in enumerate(((2, 46), (6, 40), (12, 30))): t.bloco(x + d, 286 + i, n, 1, '8c6b4a')
+        t.cola(q, x, 200)
     capim(t, 302, 0, W, ['8ea193', '70857d', 'a4b4a2'], R, (3, 10))
     for x in range(W): t.bloco(x, 303 + R.randint(0, 5), 1, H, '22242b')
     t.bloco(0, 309, W, H, '22242b')
@@ -193,7 +162,7 @@ def cena(S):
     return t
 
 if __name__ == '__main__':
-    r = o.le('\n'.join(open(f'{D}/{f}', encoding='utf-8').read() + '\nFIM' for f in ('trava.txt', 'gente.txt')), o.bases())
-    im = cena(r['S']).img()
+    for n in ('homem', 'mulher'): getattr(gente, n)(Tela).img().save(f'{D}/{n}.png')
+    im = cena().img()
     im.save(D + '/cena.png'); im.resize((W * 3, H * 3), 0).save(D + '/cena_3x.png')
     print('cores usadas:', len(im.getcolors()), 'todas da paleta')
