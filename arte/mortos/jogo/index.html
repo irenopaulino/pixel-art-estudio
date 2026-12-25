@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<title>Cabana na mata</title>
+<meta name="claude:search" content="Jogo de teste em pixel art realista: uma mulher e um homem caminham de lado por uma mata de pinheiros com neblina e uma cabana velha. A pessoa anda para os dois lados e troca de personagem. Funciona no teclado e no toque.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#22242b;color:#d3dcc0;font:16px/1.2 "Trebuchet MS",Verdana,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+canvas{position:fixed;left:0;top:0;image-rendering:pixelated;display:block}
+nav{position:fixed;left:0;right:0;bottom:14px;padding:0 14px;display:flex;gap:10px;align-items:center}
+button{height:56px;min-width:68px;padding:0 16px;font:inherit;color:#d3dcc0;background:#333a3c;border:3px solid #17141f;border-radius:0;touch-action:none;cursor:pointer}
+button.on,button:active{background:#5b3c24}
+button:focus-visible{outline:3px solid #d3b48a}
+#troca{margin-left:auto}
+svg{width:22px;height:22px;display:block;margin:auto;fill:currentColor;pointer-events:none}
+p{position:fixed;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;top:16px;margin:0;padding:9px 14px;text-align:center;background:#d3dcc0;color:#17141f;pointer-events:none;transition:opacity .6s}
+@media(max-height:480px){button{height:44px}nav{bottom:6px}}
+</style></head><body>
+<canvas id="c" role="img" aria-label="Mata de pinheiros com cabana e duas pessoas"></canvas>
+<p id="dica">Carregando…</p>
+<nav><button id="esq" aria-label="Andar para a esquerda"><svg viewBox="0 0 11 11"><path d="M8 0v11H7v-1H6V9H5V8H4V7H3V6H2V5h1V4h1V3h1V2h1V1h1V0z"/></svg></button><button id="dir" aria-label="Andar para a direita"><svg viewBox="0 0 11 11"><path d="M3 0v11h1v-1h1V9h1V8h1V7h1V6h1V5H8V4H7V3H6V2H5V1H4V0z"/></svg></button><button id="troca">Trocar</button></nav>
+<script>
+{
+const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
+// VEL: pontos por segundo. CICLO: pontos que os oito quadros andam (igual a andar.py), por isso o pé não escorrega.
+const VEL = 62, CICLO = 52, DT = 1 / 60, CHAO = 287, PERTO = 46, LONGE = 78;
+const NOMES = ['mulher', 'homem'];
+let info, img = {}, V = {w: 440, h: 330, y: 0}, cam = 0, tempo = 0, ativo = 0, andou = false;
+const gente = [{x: 596, d: 1, a: 0, v: 0, p: 9}, {x: 650, d: -1, a: 0, v: 0, p: 9}];
+const tecla = {esq: false, dir: false};
+const po = [], folha = Array.from({length: 26}, (_, i) => ({x: i * 71 % 760, y: 60 + i * 47 % 190, s: 4 + i % 5 * 2, f: i}));
+
+function tamanho() {
+  const d = devicePixelRatio || 1, w = innerWidth * d, h = innerHeight * d;
+  // ponto sempre inteiro na tela; em pé mostra pelo menos 200 pontos de largura
+  const s = Math.max(1, Math.min(Math.floor(w / 200), Math.max(Math.round(h / 330), Math.ceil(w / 760), Math.ceil(h / 470))));
+  V.w = Math.min(760, Math.ceil(w / s)); V.h = Math.ceil(h / s);
+  V.y = V.h < 330 ? V.h - 330 : Math.min(90, V.h - 330 >> 1);                             // sobra: céu em cima, chão escuro embaixo
+  cv.width = V.w; cv.height = V.h; cv.style.width = V.w * s / d + 'px'; cv.style.height = V.h * s / d + 'px';
+}
+function troca() { ativo = 1 - ativo; gente[ativo].p = 0; }
+function anda(e, dir) {
+  if (dir) {
+    const x = Math.max(24, Math.min(info.mundo - 24, e.x + dir * VEL * DT)); e.d = dir; e.p = 0;
+    if (x !== e.x) {
+      const antes = Math.floor(e.a / (CICLO / 2)); e.a += Math.abs(x - e.x); e.x = x; e.v = 1;
+      if (Math.floor(e.a / (CICLO / 2)) !== antes) for (let i = 0; i < 3; i++) po.push({x: e.x + dir * (10 - i * 3), y: CHAO, vx: -dir * (4 + i * 5), vy: -9 - i * 4, t: .35 + i * .08});
+      return;
+    }
+  }
+  e.v = 0; e.a = 0; e.p += DT;
+}
+function passo() {
+  tempo += DT;
+  const e = gente[ativo], o = gente[1 - ativo], dir = tecla.dir - tecla.esq;
+  if (dir && !andou) { andou = true; $('dica').style.opacity = 0; }
+  anda(e, dir);
+  const q = e.x - o.x, k = Math.abs(q);
+  anda(o, k > (o.v ? PERTO : LONGE) ? Math.sign(q) : 0);
+  const alvo = Math.max(0, Math.min(info.mundo - V.w, e.x + e.d * V.w * .08 - V.w / 2));
+  cam += (alvo - cam) * .06;
+  for (let i = po.length; i--;) { const f = po[i]; f.x += f.vx * DT; f.y += f.vy * DT; f.vy += 40 * DT; if ((f.t -= DT) < 0) po.splice(i, 1); }
+}
+function pessoa(i, y) {
+  const e = gente[i], im = img[NOMES[i]], x = Math.round(e.x) - Math.round(cam);
+  g.fillStyle = '#8c6b4a'; g.fillRect(x - 19, y, 38, 1); g.fillRect(x - 14, y + 1, 32, 1); g.fillRect(x - 8, y + 2, 20, 1);
+  const q = e.v ? Math.floor(e.a / CICLO * 8) % 8 : e.p > 1.6 ? 9 : 8;
+  g.save(); g.translate(x, y - 89); if (e.d < 0 && q < 9) g.scale(-1, 1);
+  const r = !e.v && Math.sin(tempo * 2.3 + i * 2) > .35;     // respiração: só o tronco desce um ponto
+  if (r) { g.drawImage(im, q * 64, 46, 64, 46, -32, 46, 64, 46); g.drawImage(im, q * 64, 0, 64, 46, -32, 1, 64, 46); }
+  else g.drawImage(im, q * 64, 0, 64, 92, -32, 0, 64, 92);
+  g.restore();
+}
+function desenha() {
+  g.fillStyle = '#22242b'; g.fillRect(0, 0, V.w, V.h);
+  const y0 = V.y - info.alto, c = Math.round(cam);
+  for (const [n, f] of info.camadas) {
+    if (n === 'beira') {
+      pessoa(1 - ativo, V.y + CHAO - 3); pessoa(ativo, V.y + CHAO);
+      g.fillStyle = '#e5d0a9'; for (const p of po) g.fillRect(Math.round(p.x) - c, Math.round(p.y) + V.y, 2, 1);
+    }
+    g.drawImage(img[n], -Math.round(c * f), y0);
+    if (n === 'perto') { g.fillStyle = '#d3dcc0'; for (const p of folha) {
+      const x = ((p.x + tempo * p.s - c * .5) % 780 + 780) % 780 - 10, y = p.y + Math.sin(tempo * .7 + p.f) * 7;
+      g.fillRect(Math.round(x), Math.round(y) + V.y, 1 + p.f % 2, 1); } }
+  }
+}
+let ultimo = 0, resto = 0;
+function laco(t) {
+  resto = Math.min(.1, resto + (t - ultimo) / 1000); ultimo = t;
+  while (resto >= DT) { passo(); resto -= DT; }              // ritmo fixo em qualquer tela
+  desenha(); requestAnimationFrame(laco);
+}
+const mapa = {ArrowLeft: 'esq', a: 'esq', A: 'esq', ArrowRight: 'dir', d: 'dir', D: 'dir'};
+addEventListener('keydown', e => { if (mapa[e.key]) { tecla[mapa[e.key]] = true; e.preventDefault(); } else if (e.key === ' ') { if (!e.repeat) troca(); e.preventDefault(); } });
+addEventListener('keyup', e => { if (mapa[e.key]) tecla[mapa[e.key]] = false; if (e.key === ' ') e.preventDefault(); });
+addEventListener('blur', () => { tecla.esq = tecla.dir = false; $('esq').className = $('dir').className = ''; });
+for (const n of ['esq', 'dir']) {
+  const b = $(n), f = v => () => { tecla[n] = v; b.className = v ? 'on' : ''; };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); f(true)(); });
+  for (const s of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(s, f(false));
+}
+$('troca').addEventListener('pointerdown', e => { e.preventDefault(); troca(); });
+$('troca').addEventListener('click', e => { if (!e.detail) troca(); });
+addEventListener('contextmenu', e => e.preventDefault());
+window.claude?.hot?.snapshot(() => ({x: gente.map(e => e.x), ativo}));
+async function comeca(s) {
+  try {
+    info = await (await fetch('arte/mundo.json')).json();
+    await Promise.all([...info.camadas.map(c => c[0]), ...NOMES].map(n => new Promise((ok, ruim) => { const i = img[n] = new Image(); i.onload = ok; i.onerror = ruim; i.src = `arte/${n}.png`; })));
+  } catch { $('dica').textContent = 'A arte não carregou. Recarregue a página.'; return; }
+  if (s?.x) { s.x.forEach((x, i) => gente[i].x = x); ativo = s.ativo; }
+  tamanho(); addEventListener('resize', tamanho); cam = Math.max(0, Math.min(info.mundo - V.w, gente[ativo].x - V.w / 2));
+  $('dica').textContent = matchMedia('(pointer:coarse)').matches ? 'Segure as setas para andar' : 'Setas para andar, espaço para trocar de pessoa';
+  requestAnimationFrame(t => { ultimo = t; laco(t); });
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(comeca) : comeca(window.claude?.hot?.data);
+}
+</script></body></html>
