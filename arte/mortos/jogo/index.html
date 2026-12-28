@@ -44,7 +44,7 @@ const folha = Array.from({length: 26}, (_, i) => ({x: i * 71 % 760, y: 60 + i * 
 const sorte = (a, b) => a + Math.random() * (b - a), prende = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function nova() {
-  H = {x: 640, f: 0, d: 1, vista: 'frente', a: 0, v: 0, q: 8, vida: 4, tiros: PENTE, rec: 0, espera: 0, coice: 0, mira: 0, sobe: 0, dor: 0, cai: 0};
+  H = {x: 640, f: 0, d: 1, vista: 'frente', a: 0, v: 0, q: 16, vida: 4, tiros: PENTE, rec: 0, espera: 0, coice: 0, mira: 0, sobe: 0, dor: 0, cai: 0};
   alvo = {x: V.w / 2 + 70, y: 236}; vistaMira = 'lado';
   Z = []; po = []; poca = []; capsula = []; mortos = 0; onda = 1.2; clarao = 0; linha = null; $('fim').className = '';
 }
@@ -149,7 +149,7 @@ function recarrega() { if (H.cai || H.rec || H.tiros === PENTE) return; H.rec = 
 
 // ---------- zumbis: surgem na neblina, atrás da cabana ou pelos lados; rondam entre as árvores e depois vêm
 function nasce() {
-  const t = Math.random(), n = mortos + Z.length, meia = V.w / 2, z = {d: 1, a: sorte(0, 30), vel: sorte(24, 34) + Math.min(10, mortos * .4), vida: 4, dor: 0, at: 0, q: 19, geme: sorte(.5, 4), rasteja: n > 1 && t < .28, nasceu: 0, solto: 0, foge: 0};
+  const t = Math.random(), n = mortos + Z.length, meia = V.w / 2, z = {d: 1, a: sorte(0, 30), vel: sorte(24, 34) + Math.min(10, mortos * .4), vida: 4, dor: 0, at: 0, q: 27, geme: sorte(.5, 4), rasteja: n > 1 && t < .28, nasceu: 0, solto: 0, foge: 0};
   if (z.rasteja || n > 2 && t < .5) { const l = Math.random() < .5 ? -1 : 1; z.f = sorte(z.rasteja ? 8 : 20, 110); z.x = cam + meia + l * (meia + 46) / par(esc(z.f)); }
   else { z.f = sorte(300, 350); z.x = cam + meia + sorte(-.85, .85) * meia / par(esc(z.f)); z.solto = sorte(10, 150); z.rumo = (Math.random() < .5 ? -1 : 1) * sorte(30, 160); }
   if (z.x < -60 || z.x > info.mundo + 60) z.x = info.mundo - z.x;
@@ -159,15 +159,15 @@ const CICLO_Z = z => z.rasteja ? 24 : 30;
 function zumbi(z) {
   z.nasceu += DT;
   if (z.vida <= 0) {
-    const antes = z.m; z.m += DT; z.q = z.rasteja ? 43 : 14 + Math.min(4, Math.floor(z.m / .11));
+    const antes = z.m; z.m += DT; z.q = z.rasteja ? 75 : 22 + Math.min(4, Math.floor(z.m / .11));
     if (antes < .4 && z.m >= .4) { som.corpo(); if (z.f < 60) poca.push({x: z.x, d: z.d * (z.rasteja ? -26 : 38), f: z.f, t: 0}); }
     return;
   }
   const hx = H.x - z.x, hf = H.f - z.f, k = Math.hypot(hx, hf);
   if ((z.geme -= DT) < 0) { z.geme = sorte(3.5, 8); som.geme(prende((tela(z) - V.w / 2) / V.w * 1.8, -1, 1), prende(1 - k / 330, .15, 1)); }
-  if (z.dor > 0) { z.dor -= DT; if (!z.rasteja) z.q = z.dor > .17 ? 12 : 13; return; }
+  if (z.dor > 0) { z.dor -= DT; if (!z.rasteja) z.q = z.dor > .17 ? 20 : 21; return; }
   if (z.at > 0) {
-    const antes = z.at; z.at -= DT; const f = 1 - z.at / .8; if (!z.rasteja) z.q = f < .4 ? 8 : f < .55 ? 9 : f < .8 ? 10 : 11; else z.q = 35 + Math.floor(f * 8) % 8;
+    const antes = z.at; z.at -= DT; const f = 1 - z.at / .8; if (!z.rasteja) z.q = f < .4 ? 16 : f < .55 ? 17 : f < .8 ? 18 : 19; else z.q = 59 + Math.floor(f * 16) % 16;
     if (antes > .34 && z.at <= .34 && Math.abs(hx) < 42 && Math.abs(hf) < 26 && !H.cai && H.dor <= 0) {
       H.vida--; H.dor = .9; move(H, z.d * 13, 0); treme = 4; som.dor(); respinga(tela(H) + cam, chaoY(H.f) - 60 * esc(H.f), 8, ['#7b3c3c', '#934a4c'], z.d, 45, chaoY(H.f));
       if (H.vida <= 0) { H.cai = DT; som.corpo(); setTimeout(() => { $('conta').textContent = mortos === 1 ? '1 zumbi derrubado' : mortos + ' zumbis derrubados'; $('fim').className = 'on'; $('denovo').focus(); }, 1500); }
@@ -175,18 +175,18 @@ function zumbi(z) {
     return;
   }
   if (H.cai) return;
-  if (Math.abs(hx) < 34 && Math.abs(hf) < 16) { z.at = .8; z.d = Math.sign(hx) || z.d; if (!z.rasteja) z.q = 8; return; }
+  if (Math.abs(hx) < 34 && Math.abs(hf) < 16) { z.at = .8; z.d = Math.sign(hx) || z.d; if (!z.rasteja) z.q = 16; return; }
   // enquanto está solto anda de árvore em árvore; depois vai para o lado do homem
   let tx = z.solto > 0 && z.f > 90 ? H.x + z.rumo - z.x : hx - Math.sign(hx || z.d) * 24, tf = z.solto > 0 && z.f > 90 ? -40 : hf;
   if (z.foge > 0) { z.foge -= DT; tx = z.lado * 100; tf = 0; }
   const n = Math.hypot(tx, tf) || 1, v = z.vel * DT, dx = tx / n * v, df = tf / n * v; z.solto -= v;
-  if (Z.some(o => o !== z && o.vida > 0 && Math.hypot(o.x - z.x - dx * 6, o.f - z.f - df * 6) < 13 && Math.hypot(o.x - H.x, o.f - H.f) < k)) { if (z.q > 34 || z.q < 8 || z.q > 18) return; z.q = 13; return; }
+  if (Z.some(o => o !== z && o.vida > 0 && Math.hypot(o.x - z.x - dx * 6, o.f - z.f - df * 6) < 13 && Math.hypot(o.x - H.x, o.f - H.f) < k)) { if (z.q > 15 && z.q < 27) z.q = 0; return; }
   if (!move(z, dx, df, true) && !(z.foge > 0)) { z.foge = 1.6; z.lado = Math.sign(tela(z) + cam - 545) || 1; }
-  z.a += v; const q = Math.floor(z.a / CICLO_Z(z) * 8) % 8;
+  z.a += v; const q = Math.floor(z.a / CICLO_Z(z) * 16) % 16;
   if (Math.abs(dx) > .15 * v) z.d = Math.sign(dx);
   z.lateral = z.rasteja || Math.abs(dx) > Math.abs(df) * (z.lateral ? .7 : 1.1);              // folga para não ficar trocando de vista
   if (!z.lateral) z.d = 1;
-  z.q = (z.rasteja ? 35 : z.lateral ? 0 : df < 0 ? 19 : 27) + q;
+  z.q = (z.rasteja ? 59 : z.lateral ? 0 : df < 0 ? 27 : 43) + q;
 }
 function move(o, dx, df, solto) {                              // não entra na cabana; encosta e escorrega pela parede
   const era = noPe(o), x = o.x, f = o.f; let foi = false;
@@ -221,7 +221,7 @@ function passo() {
       if (Math.floor(H.a / 26) !== antes) { som.passo(); if (camada(H) > 3) respinga(tela(H) + cam + Math.sign(ax) * 6, chaoY(H.f), 3, ['#e5d0a9'], -Math.sign(ax), 14, chaoY(H.f) + 2); }
     } else H.v = 0;
   } else { H.v = 0; H.a = 0; }
-  H.q = H.v ? (Math.floor(H.a / 52 * 8) % 8 + 8) % 8 : 8;
+  H.q = H.v ? (Math.floor(H.a / 52 * 16) % 16 + 16) % 16 : 16;
   if (!H.rec && !arrasta) H.mira = Math.max(0, H.mira - DT);
   H.sobe = prende(H.sobe + (H.mira > 0 ? DT / .13 : -DT / .25), 0, 1); H.espera -= DT; H.coice = Math.max(0, H.coice - DT / .13); H.dor -= DT;
   if (H.pede && H.sobe > .9) { H.espera = 0; atira(); }
@@ -251,7 +251,7 @@ function heroi() {
   const x = Math.round(tela(H)), y = V.y + Math.round(chaoY(H.f)), n = passoEscala(H.f, 10), s = info.escalas[n], L = info.vistas;
   sombra(x, y, s, 38, camada(H) < 4);
   if (H.dor > 0 && !H.cai && Math.floor(H.dor * 14) % 2) return;
-  if (H.cai) { g.save(); g.translate(x, y); g.scale(H.d, 1); g.rotate(-Math.min(3, Math.floor(H.cai / .12)) * Math.PI / 6); quadro('homem', n, L.lado + 8, 0, 3, 40, 118, 1); g.restore(); return; }
+  if (H.cai) { g.save(); g.translate(x, y); g.scale(H.d, 1); g.rotate(-Math.min(3, Math.floor(H.cai / .12)) * Math.PI / 6); quadro('homem', n, L.lado + 16, 0, 3, 40, 118, 1); g.restore(); return; }
   const alto = H.sobe > .35, res = !H.v && Math.sin(tempo * 2.3) > .35 ? 1 : 0;
   if (!alto) { const v = H.vista; quadro('homem', n, L[v] + H.q, x, y, 40, 118, v === 'lado' ? H.d : 1); return; }
   const v = vistaMira, lat = H.v && H.lateral, dv = v === 'lado' || lat ? H.d : 1, m = info.mira[v];

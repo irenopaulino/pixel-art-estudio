@@ -1,8 +1,8 @@
 """Os dois de lado, andando: mesmas medidas e cores de gente.py. A perna e resolvida pelo pe: quem pisa nao escorrega."""
 import math, random
-from gente import parte, mapa, PC, PELE, K, MAO_D
+from gente import membro, pano, parte, mapa, PC, PELE, K, MAO_D
 PASSO = 26                                                  # pontos por passo; o ciclo inteiro anda 52
-QUADROS = 8
+QUADROS = 16
 
 H_LADO = '''
 ...KKKKKK...
@@ -83,7 +83,7 @@ def mira(Tela, graus, vista='lado'):
     def braco(o, T, s, desce):
         alvo = g(-3, 1, punho); x, y = alvo[0] - o[0], alvo[1] - o[1]; D = max(2, min(math.hypot(x, y), 21.4)); q = math.atan2(y, x)
         c = math.acos(max(-1, min(1, (11.5 ** 2 + D * D - 10.5 ** 2) / (23 * D)))) * desce; e = (o[0] + 11.5 * math.cos(q + c), o[1] + 11.5 * math.sin(q + c))
-        parte(t, osso(e, alvo, 5.4, 4.6), T, '01210', R(s), .05); parte(t, osso(o, e, 6.4, 5.6), T, '01210', R(s + 1), .05)
+        membro(t, [o, e, alvo], [6.8, 6, 4.8], pano(T, '01210'), s, -1 if vista != 'costas' else 1)
     braco((X + tras[0], Y + tras[1]), (K, K, '33231c', '33231c') if vista != 'frente' else JAQ, 18, .5 if vista == 'lado' else -1 if vista == 'frente' else 1)
     if vista != 'frente': carimbo(t, PISTOLA, *punho, -graus, CP, 2, 5)
     braco((X + perto[0], Y + perto[1]), JAQ, 28, 1)
@@ -92,7 +92,7 @@ def mira(Tela, graus, vista='lado'):
     b = g(9, -4, punho); return t, (round(b[0] - X - 30, 1), round(b[1] - Y - 88, 1))
 
 def passo(Tela, quem, i, arma='', bracos=True):
-    """i de 0 a 7 = andando; i None = parado de lado"""
+    """i de 0 a 15 = andando; i None = parado de lado"""
     from zumbi import carimbo
     para = i is None
     t, f = Tela(64, 92), (i or 0) / QUADROS; M = quem == 'mulher'
@@ -110,9 +110,7 @@ def passo(Tela, quem, i, arma='', bracos=True):
         p = (30 + x, y); j = joelho(q0, p, 19.6, 19.6)
         a = math.radians(ang); g = lambda u, v: (p[0] + u * math.cos(a) - v * math.sin(a), p[1] + u * math.sin(a) + v * math.cos(a))
         parte(t, [g(-3, -1), g(2, -1), g(4, 1), g(7, 2), g(7, 3), g(-3, 3)], esc(BOTA) if tras else BOTA, '0121', R(3), 0)
-        parte(t, osso(j, p, 6.2 if M else 6.8, 4.8 if M else 5.6), C, '012321', R(5), .03)
-        parte(t, osso((q0[0], cy - 2), j, 8.6 if M else 9, 6.6 if M else 7), C, '012321', R(6), .03)
-        for d in range(3): t.px(round(j[0]) - 1 + d, round(j[1]) + d // 2, C[0])
+        membro(t, [(q0[0], cy - 1), j, p], [8.8, 7.2 if M else 7.8, 5.2 if M else 6], pano(C), 5, -1)
     def braco(s, C, tras):
         if not bracos: return
         if arma and not tras: s *= .45
@@ -123,7 +121,7 @@ def passo(Tela, quem, i, arma='', bracos=True):
             for x, z in enumerate(l):
                 if z != '.': t.px(mx + x - 1, my + y, dict(PC, m='7b3c3c', l='ab7d79')[z] if tras else PC[z])
         if arma and not tras: carimbo(t, PISTOLA, m[0], m[1] + 3, 74 - math.degrees(b), CP, 2, 5); mapa(t, 'KmlK\nsmlK\n.sK.', mx - 1, my + 1, PC)
-        parte(t, osso(c, m, 5.4, 4.8), C, '01210', R(8), .05); parte(t, osso(o, c, 6.2, 5.6), C, '01210', R(9), .05)
+        membro(t, [o, c, m], [6.6, 5.9, 4.9], pano(C, '01210'), 8, -1)
     s = -.25 if para else math.cos(2 * math.pi * f)                           # braco vai ao contrario da perna do mesmo lado
     braco(s, esc(JAQ), True); perna(f + .5, esc(CAL), True); perna(f, CAL, False)
     u = sobe

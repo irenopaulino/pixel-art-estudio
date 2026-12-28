@@ -80,16 +80,16 @@ def folhas(nome, quadros, w, h, colunas, ate):
 
 # homem: celula 96x140, pe em (40, 118). A ordem das vistas vai no json
 def cel(t, dx, dy): c = Tela(96, 140); c.cola(t, dx, dy); return c
-def lado(i, b): return cel(andar.passo(Tela, 'homem', i if i < 8 else None, 'pistola', b), 10, 31)
+def lado(i, b): return cel(andar.passo(Tela, 'homem', i if i < 16 else None, 'pistola', b), 10, 31)
 def vert(v, m, i): return cel(gente.vertical(Tela, v, m, i), 11, 21)
 def misto(v, i):                                            # anda de lado com o tronco virado para a mira
     c = Tela(96, 140); c.p = {k: x for k, x in lado(i, False).p.items() if k[1] > 73}; c.cola(cel(gente.topo(Tela, v, True), 11, 21), 0, -info['sobe'][i]); return c
-info['sobe'] = [round(1.4 * abs(math.sin(2 * math.pi * i / 8))) for i in range(8)] + [1]
+info['sobe'] = [round(1.4 * abs(math.sin(2 * math.pi * i / 16))) for i in range(16)] + [1]
 Q, V = [], {}
 def poe(nome, l): V[nome] = len(Q); Q.extend(l)
-poe('lado', [lado(i, True) for i in range(9)]); poe('ladoM', [lado(i, False) for i in range(9)])
+poe('lado', [lado(i, True) for i in range(17)]); poe('ladoM', [lado(i, False) for i in range(17)])
 for v in ('frente', 'costas'):
-    poe(v, [vert(v, False, i) for i in range(9)]); poe(v + 'M', [vert(v, True, i) for i in range(9)]); poe(v + 'ML', [misto(v, i) for i in range(8)])
+    poe(v, [vert(v, False, i) for i in range(17)]); poe(v + 'M', [vert(v, True, i) for i in range(17)]); poe(v + 'ML', [misto(v, i) for i in range(16)])
 info['mira'] = {}; B = []
 for v, de, ate, p in (('lado', -80, 80, 2), ('costas', -40, 96, 2), ('frente', -100, 40, 2)):
     G = [andar.mira(Tela, a, v) for a in range(de, ate + 1, p)]
@@ -97,8 +97,8 @@ for v, de, ate, p in (('lado', -80, 80, 2), ('costas', -40, 96, 2), ('frente', -
 info['vistas'] = V; folhas('braco', [t.img() for t in B], 96, 140, 32, 10)
 folhas('homem', [t.img() for t in Q], 96, 140, 32, 10)
 
-# zumbi: 0-18 de lado, 19-26 vindo, 27-34 indo, 35-42 rastejando, 43 rastejante morto. Pe em (60, 100)
-F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()] + [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(8)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
+# zumbi: 0-15 andando de lado, 16-19 ataque, 20-21 ferido, 22-26 cai, 27-42 vindo, 43-58 indo, 59-74 rastejando, 75 rastejante morto. Pe em (60, 100)
+F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()] + [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(16)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
 info['juntas'] = [[v - (60, 100)[n % 2] for n, v in enumerate(c)] for _, c in F]
 folhas('zumbi', [t.img() for t, _ in F], 130, 104, 22, 13)
 json.dump(info, open(S + '/mundo.json', 'w')); print(sum(os.path.getsize(S + '/' + f) for f in os.listdir(S)) // 1024, 'KB')

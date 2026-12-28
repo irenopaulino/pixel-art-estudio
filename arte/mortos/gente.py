@@ -68,6 +68,32 @@ def parte(t, pts, tons, listras, R, quebra=.08, abre=''):
                 or ('c' not in abre and (not c or not c[0] <= x <= c[1])) or ('b' not in abre and (not d or not d[0] <= x <= d[1]))
             t.px(x, y, (K if R.random() < .55 else tons[0]) if borda else tons[min(q, len(tons) - 1)])
 
+def membro(t, pts, larg, cor, s, lado=1, falha=.35, solta=4):
+    """braco ou perna inteiro, pintado de uma vez: junta arredondada, sombra que corre o membro todo e contorno so por fora.
+    pts: pontos (ombro, cotovelo, punho); larg: largura em cada ponto; cor(d, k, w): d = distancia andada, k de 0 a 1 de um lado ao outro.
+    solta: quantos pontos do comeco ficam sem contorno, para nascer do corpo sem risco"""
+    S, n = [], 0
+    for (a, b), (la, lb) in zip(zip(pts, pts[1:]), zip(larg, larg[1:])): c = math.hypot(b[0] - a[0], b[1] - a[1]) or .01; S.append((a, b, la / 2, lb / 2, c, n)); n += c
+    M = max(larg)
+    for y in range(int(min(p[1] for p in pts) - M), int(max(p[1] for p in pts) + M) + 1):
+        for x in range(int(min(p[0] for p in pts) - M), int(max(p[0] for p in pts) + M) + 1):
+            m = None
+            for i, (a, b, la, lb, c, d0) in enumerate(S):
+                ex, ey = (b[0] - a[0]) / c, (b[1] - a[1]) / c; u = (x - a[0]) * ex + (y - a[1]) * ey; q = max(0, min(c, u))
+                if i == len(S) - 1 and u > c + .5 or i == 0 and u < -la: continue
+                D = math.hypot(x - a[0] - ex * q, y - a[1] - ey * q); w = la + (lb - la) * q / c; v = ((x - a[0]) * -ey + (y - a[1]) * ex) * lado
+                if D <= w and (m is None or D / w < m[0]): m = (D / w, w - D, max(-1, min(1, v / w)), d0 + q)
+            if m:
+                _, folga, v, d = m; h = ((int(d / 3) * 73856093 ^ (v > 0) * 19349663 ^ s * 83492791) & 0xffff) % 997 / 997
+                t.px(x, y, K if folga < .95 and d > solta and h > falha else cor(d, (v + 1) / 2, s))
+
+def pano(T, listras='012321', quebra=.1):
+    """listras ao longo do membro; a dobra e uma falha comprida, nunca um risco atravessado"""
+    def cor(d, k, s):
+        i = min(len(listras) - 1, int(k * len(listras))); q = int(listras[i]); h = ((int(d / 6 + i * .37) * 73856093 ^ i * 19349663 ^ s * 83492791) & 0xffff) % 997 / 997
+        return T[max(0, min(len(T) - 1, q - (h < quebra) + (h > 1 - quebra / 2)))]
+    return cor
+
 def mapa(t, m, x, y, C):
     for j, l in enumerate(m.strip('\n').split('\n')):
         for i, c in enumerate(l):
@@ -205,13 +231,12 @@ def costas(Tela, pernas=True, arma=True, bracos=True):
 def pernas_v(t, f, vem):
     """pernas andando para a camera (vem) ou para longe. O pe que pisa anda 7 pontos na tela, igual ao chao"""
     CAL, BOTA = ('3b3332', '636463', '847c73', '9b8b83'), (K, '33231c', '544233')
-    from andar import osso
     def uma(l, g):
         g %= 1; ar = 0 if g < .5 else math.sin(math.pi * (g - .5) / .5); a = g / .5 if g < .5 else 1 - (g - .5) / .5
         y = 86 + (3 - 7 * a if vem else -4 + 7 * a) - 4 * ar; x = 20 + l * 5.6; j = (20 + l * 6, (44 + y) / 2 - 1.5 * ar)
         C = CAL if (y > 85) else (CAL[0], CAL[0], CAL[1], CAL[2])
         parte(t, [(x - 2.5, y - 2), (x + 2.5, y - 2), (x + 3 + l * .5, y + 1), (x - 3 + l * .5, y + 1)], BOTA, '0121', random.Random(5), 0)
-        parte(t, osso(j, (x, y - 2), 6.8, 5.4), C, '012321', random.Random(6), .03); parte(t, osso((20 + l * 4, 42), j, 8.4, 7), C, '012321', random.Random(7), .03)
+        membro(t, [(20 + l * 4, 42), j, (x, y - 1)], [8.6, 7.4, 5.8], pano(C), 7 + l, -1)
     L = [(-1, f + .5), (1, f)]
     for l, g in (L if (f % 1 < .25 or f % 1 > .75) == vem else L[::-1]): uma(l, g)
 
@@ -229,16 +254,16 @@ def topo(Tela, vista, mira):
     return t
 
 def vertical(Tela, vista, mira, i):
-    """i 0-7 andando, 8 parado. Devolve no mesmo molde de topo()"""
+    """i 0-15 andando, 16 parado. Devolve no mesmo molde de topo()"""
     t = Tela(60, 110); d = Tela(42, 92); sobe = 0
-    if i == 8:
+    if i == 16:
         q = homem(Tela) if vista == 'frente' else None
         if q: d.p = {k: c for k, c in q.p.items() if k[1] > 41 and 9 < k[0] < 34 and not (k[1] <= 46 and (k[0] < 11 or k[0] > 29))}
         else: d.p = {(x - 3, y - 10): c for (x, y), c in costas(Tela, True, False).p.items() if y > 51 and not (y <= 56 and (x < 14 or x > 32))}
-    else: pernas_v(d, i / 8, vista == 'frente'); sobe = round(1.3 * abs(math.sin(2 * math.pi * i / 8)))
+    else: pernas_v(d, i / 16, vista == 'frente'); sobe = round(1.3 * abs(math.sin(2 * math.pi * i / 16)))
     t.cola(d, 9, 10); u = topo(Tela, vista, mira)
     for (x, y), c in u.p.items(): t.px(x, y - sobe, c)
     for (x, y), c in u.p.items():                           # braco balanca um ponto para cada lado
-        b = 0 if mira or i == 8 or y < 34 or 20 < x < 38 else round(math.sin(2 * math.pi * i / 8 + (math.pi if x > 29 else 0)))
+        b = 0 if mira or i == 16 or y < 34 or 20 < x < 38 else round(math.sin(2 * math.pi * i / 16 + (math.pi if x > 29 else 0)))
         t.px(x, y - sobe + b, c)
     return t
