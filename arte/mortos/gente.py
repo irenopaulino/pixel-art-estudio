@@ -2,7 +2,7 @@
 cabeca 12 de largura e 14 de altura (6 cabecas), ombro que cai aos poucos, pernas em A com vao, pe pequeno,
 roupa quase preta nas laterais com listras claras so no meio."""
 import math, random
-K = '1b140f'
+from materiais import K, COURO, BRIM
 PELE = {'s': '4a1a1c', 'm': '7b3c3c', 'l': 'ab7d79', 'b': 'd4a3a9', 'd': '322324'}      # rosto afundado em vinho, luz so de um lado
 
 HOMEM = '''
@@ -96,11 +96,10 @@ def pano(T, listras='012321', quebra=.1):
         return T[max(0, min(len(T) - 1, q - (h < quebra) + (h > 1 - quebra / 2)))]
     return cor
 
-COURO = ('1b140f', '33231c', '5b3c24', '8c6b4a')
 def tom(L, x, y):
     """luz (0 a 1) para tom do couro; a passagem treme em manchas, sem pontilhado"""
     L += (((x // 2) * 73856093 ^ (y // 3) * 19349663) % 97 / 97 - .5) * .09 + ((x * 83492791 ^ ((y + x * 3) // 7) * 73856093) % 89 / 89 - .5) * .24      # risco de luz de pe, como na referencia
-    return COURO[0 if L < .34 else 1 if L < .58 else 2 if L < .8 else 3]       # o preto come a roupa: so um fio pega luz
+    return COURO[0 if L < .24 else 1 if L < .47 else 2 if L < .7 else 3 if L < .96 else 4]       # preto so no fundo da dobra; a luz pega em faixa larga, como na madeira e no metal
 
 def couro(d, k, s, luz, dentro, fim):
     """manga com a luz do ceu: o lado virado para cima clareia, o de baixo escurece; franze no lado de dentro do cotovelo e tem punho"""
@@ -119,7 +118,7 @@ def veste(t, pts, dobras, lados=None, sombra=0):
         v = (y - y0) / (y1 - y0)
         for x in range(a, b + 1):
             e, d = lados or (a, b); k = max(0, min(1, (x - e + .5) / (d - e + 1)))
-            L = .26 + .36 * (1 - abs(2 * k - 1) ** 1.7) + .4 * max(0, 1 - v * 5.5) + .1 * max(0, 1 - abs(v - .3) * 4) - .16 * v
+            L = .2 + .42 * (1 - abs((k - .64) / (.64 if k < .64 else .5)) ** 1.6) + .4 * max(0, 1 - v * 5.5) * (.55 + .6 * k) + .1 * max(0, 1 - abs(v - .3) * 4) - .16 * v
             if y > y1 - 4: L += .1 if y > y1 - 3 else -.34                                       # costura do punho de baixo
             elif y > y1 - 8: L += .09                                                           # o pano estufa em cima dele
             if sombra and 22 < y < 29: L -= sombra * (1 - (y - 22) / 7)
@@ -177,8 +176,8 @@ def sobe(f):
     """quanto o corpo sobe no meio do passo, quando uma perna passa pela outra: e o que deixa a perna de apoio reta"""
     return round(2 * abs(math.sin(2 * math.pi * f)))
 
-UMERO, ANTEBRACO, CABE = 15, 12.5, .88                     # corpo de adulto: 7,5 cabecas; braco com 17% e antebraco com 14,5% da altura; ponta dos dedos no meio da coxa
-BRACO = lambda l, b: [(20 + l * 8, 19.5), (20 + l * 10, 34.3 + b * .5), (20 + l * 10.6, 46.5 + b)]      # so cotovelo e mao balancam: o ombro fica preso
+UMERO, ANTEBRACO, CABE = 15, 12.5, .84                     # corpo de adulto: 7,5 cabecas; braco com 17% e antebraco com 14,5% da altura; ponta dos dedos no meio da coxa
+BRACO = lambda l, b: [(20 + l * 7.6, 20.4), (20 + l * 10, 34.3 + b * .5), (20 + l * 10.6, 46.5 + b)]      # so cotovelo e mao balancam: o ombro fica preso
 
 # uma cabeca so para todos os quadros: nunca e girada nem borrada, so carimbada. No jogo ela vai separada do corpo (SEPARA) e e posta depois de encolher
 SEPARA = False
@@ -208,7 +207,6 @@ def poe_cabeca(t, vista, x, y, mecha='', inclina=0):
         W, H, w, h = caixa(vista)
         for (i, j), c in cabeca(vista, mecha, inclina).items(): t.p[x + (W - w) // 2 + i, y + H - h + j] = c
 
-BRIM = ('1b140f', '3b3332', '636463', '847c73')
 def calca(longe=False):
     """pano da calca com a luz do ceu: coxa erguida clareia em cima, o lado de baixo escurece, junta atras do joelho e amontoa em cima da bota"""
     def cor(d, k, s, luz, dentro, fim):
@@ -219,7 +217,7 @@ def calca(longe=False):
         if abs(d - fim + 6.5 - 2 * (k - .5)) < .55 and k < .7: L -= .2
         if abs(d - 5 - 5 * k) < .6 and k > .35: L -= .16                                                   # repuxa da virilha
         L += ((int(d / 5) * 73856093 ^ int(k * 4) * 19349663 ^ s * 83492791) % 97 / 97 - .5) * .22
-        return BRIM[0 if L < .33 else 1 if L < .55 else 2 if L < .76 else 3]
+        return BRIM[0 if L < .26 else 1 if L < .5 else 2 if L < .7 else 3 if L < .9 else 4]
     cor.luz = True
     return cor
 
@@ -240,11 +238,11 @@ def homem(Tela, bracos=True, bal=0):
     for y in (20, 27, 34): t.px(20, y, '33231c')
     for x in range(17, 24): t.px(x, 41, K); t.px(x, 42, '544233' if x != 20 else 'a3a395')
     lados = (11, 29)
-    veste(t, [(17, 14), (13, 17), (11, 20), (11, 32), (11, 44), (18, 44), (18, 30), (17, 21)], ((12, 23, 17, 29, 2.4, 1), (12, 38, 17, 33, 2.2, .9)), lados)
-    veste(t, [(22, 14), (26, 16), (29, 20), (29, 32), (29, 44), (23, 44), (22, 30), (23, 21)], ((28, 24, 23, 31, 2.4, 1), (28, 37, 24, 34, 2.2, .8)), lados)
+    veste(t, [(17, 14), (13, 16.6), (10.6, 19), (11, 32), (11, 44), (18, 44), (18, 30), (17, 21)], ((12, 23, 17, 29, 2.4, 1), (12, 38, 17, 33, 2.2, .9)), lados)
+    veste(t, [(22, 14), (27, 16.6), (29.4, 19), (29, 32), (29, 44), (23, 44), (22, 30), (23, 21)], ((28, 24, 23, 31, 2.4, 1), (28, 37, 24, 34, 2.2, .8)), lados)
     for x, y, c in ((15, 15, 4), (14, 16, 4), (14, 17, 3), (15, 18, 3), (16, 19, 3), (17, 20, 0), (16, 18, 0), (15, 16, 3), (16, 17, 3), (16, 16, 3), (24, 15, 4), (25, 16, 4), (25, 17, 3), (24, 18, 3), (23, 19, 3), (22, 20, 0), (23, 18, 0), (24, 16, 3), (23, 17, 3), (24, 17, 3)): t.px(x, y, JAQ[c])     # gola virada
     if bracos:
-        for l in (-1, 1): membro(t, BRACO(l, bal * l), [6.8, 6.2, 5.4], couro, 4, 1, .35, 3)
+        for l in (-1, 1): membro(t, BRACO(l, bal * l), [6.4, 6, 5], couro, 4, 1, .35, 3)
         mapa(t, MAO_E, 7, 47 - bal, PC); mapa(t, MAO_D, 29, 47 + bal, PC)
     for x in range(18, 23):
         for y in range(13, 16): t.px(x, y, PELE['s'] if x < 20 or y == 13 else PELE['m'])
@@ -316,7 +314,7 @@ def costas(Tela, pernas=True, arma=True, bracos=True, bal=0):
         parte(t, [(29, 16), (34, 15), (36, 24), (32, 26)], JAQ, '01210', R, .1)                                                     # antebraco sobe ate a arma
         parte(t, [(11, 18), (7, 22), (6, 28), (10, 30), (14, 24)], JAQ, '01210', R, .1)
     else:
-        for l in (-1, 1): membro(t, BRACO(l, bal * l), [6.8, 6.2, 5.4], couro, 4, 1, .35, 3)
+        for l in (-1, 1): membro(t, BRACO(l, bal * l), [6.4, 6, 5], couro, 4, 1, .35, 3)
         mapa(t, MAO_E, 7, 47 - bal, PC); mapa(t, MAO_D, 29, 47 + bal, PC)
     veste(t, [(17, 14), (23, 14), (28, 17), (30, 23), (29, 32), (29, 44), (11, 44), (11, 32), (10, 23), (12, 17)], ((11, 24, 18, 30, 2.5, 1), (29, 25, 22, 31, 2.5, 1), (12, 38, 20, 35, 2.2, .9), (28, 37, 21, 39, 2.2, .7)))
     if arma and bracos: parte(t, [(27, 17), (30, 18), (35, 25), (32, 28), (27, 24)], JAQ, '01210', R, .1)

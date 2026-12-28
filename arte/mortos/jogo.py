@@ -4,6 +4,7 @@ import os, random, json, math
 from PIL import Image, ImageOps
 import numpy as np
 import cena, mata, andar, zumbi, gente, limpeza
+from materiais import neblina
 from cena import Tela, D
 S = D + '/jogo/arte'; os.makedirs(S, exist_ok=True)
 MUNDO, VISTA, ALTO, H = 1240, 760, 90, 420                  # ALTO = folga em cima para tela em pe
@@ -66,7 +67,7 @@ t = Tela(larg(1.15), H); mata.frente(t, t.w, 311 + ALTO, H, random.Random(9)); s
 
 info['trilha'] = [v - ALTO for v in trilha[::8]]
 PAL = Image.new('P', (1, 1)); q = [v for c in sorted(cena.PAL) for v in cena.o.rgb(c)]; PAL.putpalette((q * 9)[:768])
-info['escalas'] = [1, .96, .92, .88, .84, .8, .76, .72, .68, .64, .58, .52, .46]
+info['escalas'] = [1, .96, .92, .88, .84, .8, .76, .72, .68, .64, .58, .52, .46, .4, .35, .3, .26]
 
 TRAB, DADOS = [], {}
 def folhas(nome, quadros, w, h, colunas, ate, cabs=None, rostos=None):
@@ -77,8 +78,8 @@ def folha(t):
     """uma folha: cada uma roda num processo, porque nenhuma depende da outra"""
     nome, n, e, _ = t; quadros, w, h, colunas, cabs, rostos = DADOS[nome]
     if 1:
-        nevoa = cena.o.rgb('4c5b5c' if e > .6 else '647571'); tinta = lambda k, q: tuple(round(m + (n - m) * q) for m, n in zip(cena.o.rgb(k), nevoa))
-        a, b = round(w * e), round(h * e); q = max(0, (.86 - e) * 1.75); im = Image.new('RGBA', (a * colunas, b * -(-len(quadros) // colunas))); fixo = np.zeros(im.size[::-1], bool)
+        nevoa, q = neblina(e); tinta = lambda k, q: tuple(round(m + (n - m) * q) for m, n in zip(cena.o.rgb(k), nevoa))
+        a, b = round(w * e), round(h * e); im = Image.new('RGBA', (a * colunas, b * -(-len(quadros) // colunas))); fixo = np.zeros(im.size[::-1], bool)
         for i, m in enumerate(quadros):
             m = m if e == 1 else m.convert('RGBa').resize((a, b), Image.BOX).convert('RGBA'); al = m.getchannel('A').point(lambda v: 255 if v > 110 else 0); c = m.convert('RGB')
             if q: c = Image.blend(c, Image.new('RGB', c.size, nevoa), q)
@@ -120,14 +121,15 @@ folhas('homem', [t.img() for t in Q], 96, 140, 32, 10, [t.cab for t in Q])
 # zumbi: 0-15 andando de lado, 16-19 ataque, 20-21 ferido, 22-26 cai, 27-42 vindo, 43-58 indo, 59-74 rastejando, 75 rastejante morto. Pe em (60, 100)
 F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()] + [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(16)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
 info['juntas'] = [[v - (60, 100)[n % 2] for n, v in enumerate(c)] for _, c in F]
-folhas('zumbi', [t.img() for t, _ in F], 130, 104, 22, 13, rostos=[[(c[0], c[1], 9)] for _, c in F])
+folhas('zumbi', [t.img() for t, _ in F], 130, 104, 22, 17, rostos=[[(c[0], c[1], 9)] for _, c in F])
 info['ossos'] = [getattr(t, 'ossos', None) for t, _ in F]     # ombro, quadril, nuca, cotovelo e mao de tras, joelho e pe de tras, joelho e pe de perto, cotovelo e mao de perto, giro da cabeca
 info['peca'] = [22, 22]
-folhas('zumbi_peca', [t.img() for t in zumbi.pecas(Tela)], 44, 64, 10, 13); folhas('homem_peca', [t.img() for t in andar.pecas(Tela)], 44, 64, 11, 10)
+folhas('zumbi_peca', [t.img() for t in zumbi.pecas(Tela)], 44, 64, 10, 17); folhas('homem_peca', [t.img() for t in andar.pecas(Tela)], 44, 64, 11, 10)
 import multiprocessing as mp
 with mp.get_context('fork').Pool(max(1, (os.cpu_count() or 2) - 1)) as p: p.map(folha, sorted(TRAB, key=lambda t: -t[2] * t[3]), 1)
 json.dump(info, open(S + '/mundo.json', 'w')); print(sum(os.path.getsize(S + '/' + f) for f in os.listdir(S)) // 1024, 'KB')
 
 import shutil                                                # o projeto da Godot usa as mesmas folhas
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'godot', 'arte'); os.makedirs(G, exist_ok=True)
-for f in os.listdir(S): shutil.copy(os.path.join(S, f), G)
+for f in os.listdir(S):
+    if f[:-4] not in [c[0] for c in info['camadas']]: shutil.copy(os.path.join(S, f), G)

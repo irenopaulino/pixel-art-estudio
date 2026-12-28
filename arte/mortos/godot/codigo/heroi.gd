@@ -6,7 +6,7 @@ const RECARGA := 1.3
 const CADENCIA := .24
 const BAIXA := 3.5
 
-var mundo; var x := 640.0; var f := 0.0; var d := 1; var vista := "frente"; var mirando := "lado"; var a := 0.0; var anda := false; var q := 16; var lateral := true
+var mundo; var x := 0.0; var f := 0.0; var bafo := 2.0; var d := 1; var vista := "frente"; var mirando := "lado"; var a := 0.0; var anda := false; var q := 16; var lateral := true
 var vida := 4; var tiros := PENTE; var rec := 0.0; var espera := 0.0; var coice := 0.0; var mira := 0.0; var sobe := 0.0; var dor := 0.0; var morto := false; var pede := false
 var vel := Vector2.ZERO; var empurrao := Vector2.ZERO; var alvo := Vector2(300, 236)
 
@@ -28,18 +28,19 @@ func passo(dt: float, dir: Vector2) -> void:
 	if mundo.toque and not mundo.arrastando and not armado and absf(dir.x) > .3 and (alvo.x - mundo.pe(self).x) * dir.x < 0: alvo.x = 2 * mundo.pe(self).x - alvo.x
 	vel = vel.move_toward(dir * (F.velocidade_mirando if armado else F.velocidade), F.velocidade / F.arranque * dt)     # peso: demora um instante para sair e parar
 	if empurrao.length() > .5: mundo.move(self, empurrao.x * dt, 0, false); empurrao *= exp(-F.freio_recuo * dt)
-	anda = false
+	anda = false; bafo -= dt
+	if bafo < 0: bafo = 2.6; mundo.bafo(self)                     # respiracao no frio
 	if vel.length() > 6:
-		var s := P.escala(f); var x0 := x; var f0 := f; var tx := vel.x * dt * s / P.arrasta(s); var tf := -vel.y * dt * P.passo_fundo
+		var x0 := x; var f0 := f; var tx := vel.x * dt; var tf := -vel.y * dt * P.passo_fundo
 		var preso := false
 		for z in mundo.zumbis: if not z.rasteja and Vector2(z.x - x0 - tx * 5, z.f - f0 - tf * 5).length() < 13: preso = true
 		if not preso and mundo.move(self, tx, tf, false):
-			var px := (x - x0) * P.arrasta(s) / s; var pf := (f - f0) * .75; var v := mirando if armado else vista; var antes := floori(a / 26); lateral = absf(px) >= absf(pf)
+			var px := x - x0; var pf := (f - f0) * .75; var v := mirando if armado else vista; var antes := floori(a / 26); lateral = absf(px) >= absf(pf)
 			var sent := (signf(px) * d if lateral else 1.0) if v == "lado" or lateral else (signf(pf) if v == "costas" else -signf(pf))
 			a += Vector2(px, pf).length() * sent; anda = true
 			if floori(a / 26) != antes:
 				mundo.toca("passo", mundo.pe(self), -8)
-				if z_index == mundo.Z_TRILHA: mundo.poeira(mundo.pe(self) + Vector2(signf(dir.x) * 6, 0), f, 3)
+				mundo.poeira(mundo.pe(self) + Vector2(signf(dir.x) * 6, 0), f, 3)
 	if not anda and vel.length() < 6: a = 0
 	q = posmod(floori(a / 52 * 16), 16) if anda else 16
 	if rec <= 0 and not mundo.arrastando: mira = maxf(0, mira - dt)
@@ -81,12 +82,12 @@ func apanha(lado: int) -> void:
 	mundo.respinga(mundo.pe(self) - Vector2(0, 60 * mundo.persp.escala(f)), 8, ["7b3c3c", "934a4c"], lado, 45, f)
 	if vida <= 0: morto = true; visible = false; mundo.homem_cai(lado)
 
-func arruma(cam: float) -> void:
-	var p: Vector2 = mundo.pe(self); position = p.round(); z_index = mundo.ordem(p.y, p.x + cam); queue_redraw()
+func arruma() -> void:
+	var p: Vector2 = mundo.pe(self); position = p.round(); z_index = mundo.ordem(mundo.fundo_visto(self)); queue_redraw()
 
 func _draw() -> void:
 	var n: int = mundo.mais_perto(mundo.persp.escala(f), 10); var I: Dictionary = mundo.info; var s: float = I.escalas[n]; var L: Dictionary = I.vistas; var O := Vector2(40, 118)
-	if z_index == mundo.Z_TRILHA: mundo.sombra(self, 0.0, s, 38)
+	mundo.sombra(self, 0.0, s, 38)
 	if dor > 0 and int(dor * 14) % 2: return
 	if sobe <= .35: mundo.quadro(self, "homem", n, L[vista] + q, Vector2.ZERO, O, d if vista == "lado" else 1); return
 	var lat := anda and lateral; var M: Dictionary = I.mira[mirando]; var i: int = cano().i

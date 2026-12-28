@@ -1,6 +1,6 @@
 class_name Corpo extends Node2D
 ## Corpo mole: dez peças de verdade (RigidBody2D) presas por juntas (PinJoint2D), com chão próprio na distância em que caiu.
-## A conta é feita no lugar com a câmera em 0; na hora de desenhar, a câmera é descontada. Por isso as peças ficam invisíveis.
+## A conta é feita no tamanho cheio, com o pé em (0, 0); só na hora de desenhar entram o lugar no mapa e a distância. Por isso as peças ficam invisíveis.
 
 const MEDIDAS := {
 	zumbi = {braco = [13.0, 13.0], perna = [21.0, 21.0], tronco = 31.0},
@@ -13,13 +13,12 @@ const PECAS := [
 const HOMEM := [-1, -70, 0, -47, 1, -77, 0, -55, 2, -42.5, .5, -26.6, 0, -4, .5, -26.6, 0, -4, 0, -55, 2, -42.5, 0]
 static var vaga := 0
 
-var mundo; var tipo := "zumbi"; var f := 0.0; var d := 1; var s := 1.0; var n := 0; var y0 := 0.0
+var mundo; var tipo := "zumbi"; var x := 0.0; var f := 0.0; var d := 1; var s := 1.0; var y0 := 0.0
 var pecas: Array[RigidBody2D] = []; var idade := 0.0; var bateu := false; var camada := 1; var pistola: RigidBody2D; var lado_queda := 0; var virou := 0
 
-func monta(m, qual: String, x: float, fundo: float, lado: int, ossos: Array, vel := Vector2.ZERO) -> void:
+func monta(m, qual: String, onde_x: float, fundo: float, lado: int, ossos: Array, vel := Vector2.ZERO) -> void:
 	lado_queda = int(signf(vel.x)) if vel.x != 0 else -lado
-	mundo = m; tipo = qual; f = fundo; d = lado; s = m.persp.escala(f); n = m.mais_perto(s, 13 if tipo == "zumbi" else 10)
-	y0 = m.persp.chao_y(f); var meio: float = m.larg / 2.0; var base := Vector2(meio + (x - meio) * m.persp.arrasta(s), y0)
+	mundo = m; tipo = qual; x = onde_x; f = fundo; d = lado; var base := Vector2.ZERO
 	camada = 1 << (vaga % 30); vaga += 1
 	var solo := StaticBody2D.new(); var reta := CollisionShape2D.new(); reta.shape = WorldBoundaryShape2D.new(); solo.add_child(reta)
 	solo.collision_layer = camada; solo.collision_mask = 0; solo.top_level = true; solo.position = Vector2(0, y0 + 1.0); solo.physics_material_override = material(m.fisica.quique); add_child(solo)
@@ -73,33 +72,35 @@ func _physics_process(dt: float) -> void:
 	if not bateu and pecas[6].position.y + 9.0 * s > y0 - 6.0 * s: bateu = true; mundo.toca("corpo", posicao(6)); mundo.poeira(posicao(6), f, 6)
 	if idade > 2.0 and anda < 3.0 * s and absf(cos(tr.rotation)) < .55 or idade > 9.0:
 		for b in todas(): b.freeze = true
-	queue_redraw()
 
-func desvio() -> float: return -mundo.cam_x * mundo.persp.arrasta(s)
-func posicao(i: int) -> Vector2: return pecas[i].position + Vector2(desvio(), 0)
+func longe() -> float: return mundo.persp.escala(f)
+func posicao(i: int) -> Vector2: return mundo.pe(self) + pecas[i].position * longe()            # na tela
 
 ## Bala em alguém já caído: acha a peça mais perto do ponto e empurra.
 func leva_tiro(onde: Vector2, dir: Vector2, perto := 9.0) -> bool:
-	var melhor := -1; var dist := perto * s
+	var melhor := -1; var dist := perto; onde = (onde - mundo.pe(self)) / longe()
 	for i in 10:
-		var m: float = 0.0 if i == 7 else 7.0 * s; var c := posicao(i) + Vector2(0, -7.0 * s if i == 7 else m).rotated(pecas[i].rotation)
+		var m: float = 0.0 if i == 7 else 7.0 * s; var c := pecas[i].position + Vector2(0, -7.0 * s if i == 7 else m).rotated(pecas[i].rotation)
 		if c.distance_to(onde) < dist: dist = c.distance_to(onde); melhor = i
 	if melhor < 0: return false
 	empurra(melhor, dir, onde); return true
 
 func empurra(i: int, dir: Vector2, onde := Vector2.INF) -> void:
 	for b in todas(): b.freeze = false
-	idade = minf(idade, 1.0); var b := pecas[i]; var p := (onde - posicao(i)) if onde != Vector2.INF else Vector2.ZERO
+	idade = minf(idade, 1.0); var b := pecas[i]; var p := (onde - pecas[i].position) if onde != Vector2.INF else Vector2.ZERO
 	b.apply_impulse(dir * mundo.fisica.impulso_tiro * s * minf(b.mass, 1.6), p.limit_length(14.0 * s)); pecas[6].apply_central_impulse(dir * mundo.fisica.impulso_tiro * s * .9)
 
-func arruma(cam: float) -> void:                                 # chamada a cada quadro pelo mundo
-	position = Vector2(0, y0 - .5); z_index = mundo.ordem(y0, pecas[6].position.x + desvio() + cam); queue_redraw()
+func arruma() -> void:                                           # chamada a cada quadro pelo mundo
+	var p: Vector2 = mundo.pe(self); position = p.round(); visible = mundo.na_vista(p, f); z_index = mundo.ordem(mundo.fundo_visto(self))
+	if visible: queue_redraw()
 
 func _draw() -> void:
 	if pecas.is_empty(): return
-	var F: Dictionary = mundo.info[tipo + "_peca"]; var e: float = mundo.info.escalas[n]; var w := roundi(F.w * e); var h := roundi(F.h * e); var o := Vector2(roundi(22 * e), roundi(22 * e)); var t: Texture2D = mundo.arte[tipo + "_peca" + str(n)]
+	var n: int = mundo.mais_perto(longe(), 17 if tipo == "zumbi" else 10); var F: Dictionary = mundo.info[tipo + "_peca"]; var e: float = mundo.info.escalas[n]; var w := roundi(F.w * e); var h := roundi(F.h * e); var o := Vector2(roundi(22 * e), roundi(22 * e)); var t: Texture2D = mundo.arte[tipo + "_peca" + str(n)]
 	for i in (11 if pistola else 10):
 		var b: RigidBody2D = pistola if i == 10 else pecas[i]
-		draw_set_transform((b.position + Vector2(desvio(), 0) - position).round(), b.rotation, Vector2(d, 1))
+		draw_set_transform((b.position * e).round(), b.rotation, Vector2(d, 1))
 		draw_texture_rect_region(t, Rect2(-o, Vector2(w, h)), Rect2(i * w, 0, w, h))
 	draw_set_transform(Vector2.ZERO)
+	if idade > 5.0:                                               # mosca em cima do morto
+		for i in 5: var m: float = mundo.tempo * (2.1 + i * .37) + i * 2.0; draw_rect(Rect2(((pecas[6].position + Vector2(sin(m) * (9 + i * 3) + 6 * sin(m * 2.7), -14 - i * 3 + 6 * sin(m * 1.9 + i))) * e).round(), Vector2.ONE), Color("17141f"))

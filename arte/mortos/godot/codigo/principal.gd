@@ -94,7 +94,7 @@ func desenha() -> void:
 		caixa(area("atira"), "4a1a1c"); texto("Atirar", area("atira").get_center(), 17, "d3dcc0"); caixa(area("recarrega"), "333a3c"); c = area("recarrega").get_center()
 		for i in 3: P.draw_rect(Rect2(c + Vector2(-5.5 + i * 4, -5) * z, Vector2(3, 10) * z), Color("d3dcc0"))
 	if dica > 0 and fim < 0:
-		var L := ["Alavanca anda para todo lado.", "Arraste o dedo na mata para mirar."] if mundo.toque else ["WASD anda para todo lado. Mouse mira, clique atira, R recarrega.", "F1 abre a perspectiva e a física."]
+		var L := ["Alavanca anda para todo lado.", "Arraste o dedo na mata para mirar."] if mundo.toque else ["WASD anda para todo lado. Mouse mira, clique atira, R recarrega.", "Ande para qualquer lado. O tiro chama os que estão perto."]
 		var w := 0.0
 		for t in L: w = maxf(w, fonte.get_string_size(t, 0, -1, tamanho_letra(16)).x)
 		P.draw_rect(Rect2(size.x / 2 - w / 2 - 12 * ui, 54 * ui, w + 24 * ui, 52 * ui), Color("17141f", minf(1, dica) * .85))

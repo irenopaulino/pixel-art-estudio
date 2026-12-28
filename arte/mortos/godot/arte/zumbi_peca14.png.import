@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bidrku3lgxmiy"
-path="res://.godot/imported/fundo.png-a479cbb19a99b8209dcde9817ec4fb0b.ctex"
+uid="uid://wxofigxsrynk"
+path="res://.godot/imported/zumbi_peca14.png-80e638593d14ad0159fe71e89af0e47f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/fundo.png"
-dest_files=["res://.godot/imported/fundo.png-a479cbb19a99b8209dcde9817ec4fb0b.ctex"]
+source_file="res://arte/zumbi_peca14.png"
+dest_files=["res://.godot/imported/zumbi_peca14.png-80e638593d14ad0159fe71e89af0e47f.ctex"]
 
 [params]
 

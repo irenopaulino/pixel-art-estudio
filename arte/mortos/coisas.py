@@ -433,7 +433,8 @@ def silo():
         if h not in (89, 149): [(d.px(*q, T[5]), d.px(q[0], q[1] + 1, T[1])) for q in fio([(59, curva(h, 58, r, F)), (73, curva(h, 74, r, F))])]
     por = lambda x, h: (x, curva(h, x, r, F))
     d.forma([por(-62, 0), por(-18, 0), por(-18, 90), por(-62, 90)], lambda x, y: T[2 if x < -58 else 3]); d.forma([por(-58, 2), por(-22, 2), por(-22, 86), por(-58, 86)], lambda x, y: K2 if y < -44 + 6 * ruido(x / 8, 1, 3) else '22242b', 0)
-    folha = d.forma([(-18, 2), (6, 8), (6, -84), (-18, -89)], T[2]); d.manchas(folha, .46, FERR[0], (8, 9), 71); d.manchas(folha, .60, FERR[1], (8, 9), 71)                                                       # folha de ferro aberta para fora
+    folha = d.forma([(-18, 2), (6, 8), (6, -84), (-18, -89)], T[2])
+    d.metal_velho({q for q in folha if d.le(*q) != K}, T, 71, lambda x, y: .55 + .3 * (y > -24), 1.3)                       # folha de ferro aberta para fora
     for y in (-72, -14): d.pau((-17, y), (5, y + 4), 3, 3, sem=y, tons=T)
     d.escorre(-54, -82, 30, 6, 28); d.braco(-28, 1, 'deitado', 2); d.corvo(-64, round(beira(-64)) - 1); return d
 
@@ -502,7 +503,8 @@ def pinheiro(w, h, tons, semente, nu=.1, cheio=1.):
                 v = (yy - cima) / max(1, baixo - cima); n = ruido(x / 7, yy / 2.6, s + 5); c_ = mais if v > .8 and u < .7 and n > .45 else esc
                 if claro and u > .08:
                     if v < .52 - (n < .3) * .4: c_ = fol
-                    if v < .34 and n > (.42 if l > 0 else .66): c_ = luz
+                    if v < .5 and n > (.36 if l > 0 else .56): c_ = luz
+                    if perto and v < .3 and n > (.58 if l > 0 else .74) and u > .3: c_ = '647571'
                 d.px(X, yy, c_)
     y = h * .02; L = []
     while y < copa:
@@ -515,7 +517,7 @@ def pinheiro(w, h, tons, semente, nu=.1, cheio=1.):
         y = R.uniform(h * .12, copa * .97); m = w / 2 * (y / copa) * .42; x = R.uniform(-m, m); b = R.randint(3, 4 + int(9 * y / copa)); s = R.randint(0, 999); cl = R.random() < .55
         for i in range(-b, b + 1):
             a = 1 - abs(i) / (b + .5); t0 = y - h + abs(i) * .3
-            for j in range(round(1 + 3 * a * (.5 + ruido(i / 2, 0, s)))): d.px(x + i, t0 + j, fol if cl and j < 1 + (ruido(i / 2, 5, s) > .5) else esc)
+            for j in range(round(1 + 3 * a * (.5 + ruido(i / 2, 0, s)))): d.px(x + i, t0 + j, luz if cl and perto and j < 1 and x > -m * .3 and a > .3 else fol if cl and j < 1 + (ruido(i / 2, 5, s) > .5) else esc)
     return d
 
 # ---------- o preto

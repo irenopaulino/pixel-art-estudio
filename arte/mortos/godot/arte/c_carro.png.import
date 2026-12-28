@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ym7ena3va23y"
-path="res://.godot/imported/meio.png-cde7ecf39e1fe6fa0a43ec63ebfcbb31.ctex"
+uid="uid://dm2r7xicmpjxi"
+path="res://.godot/imported/c_carro.png-fa6a34fe3e07b50b2e5c741bfb11a933.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/meio.png"
-dest_files=["res://.godot/imported/meio.png-cde7ecf39e1fe6fa0a43ec63ebfcbb31.ctex"]
+source_file="res://arte/c_carro.png"
+dest_files=["res://.godot/imported/c_carro.png-fa6a34fe3e07b50b2e5c741bfb11a933.ctex"]
 
 [params]
 

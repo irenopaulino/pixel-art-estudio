@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://peuuhtamwhen"
-path="res://.godot/imported/perto.png-e0ac969fca8c924f75b7ce8e27b2bbd2.ctex"
+uid="uid://nne7ahuc1jls"
+path="res://.godot/imported/c_cabana.png-51a3751d5a84c699fedf5401f764db18.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/perto.png"
-dest_files=["res://.godot/imported/perto.png-e0ac969fca8c924f75b7ce8e27b2bbd2.ctex"]
+source_file="res://arte/c_cabana.png"
+dest_files=["res://.godot/imported/c_cabana.png-51a3751d5a84c699fedf5401f764db18.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkwnhndr5qyr2"
-path="res://.godot/imported/frente.png-87fa96e15f46003a59993cfe8b6ccf06.ctex"
+uid="uid://cmjfwigax30yu"
+path="res://.godot/imported/zumbi15.png-cc8d40056df31de6a2579a2c63a2e977.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://arte/frente.png"
-dest_files=["res://.godot/imported/frente.png-87fa96e15f46003a59993cfe8b6ccf06.ctex"]
+source_file="res://arte/zumbi15.png"
+dest_files=["res://.godot/imported/zumbi15.png-cc8d40056df31de6a2579a2c63a2e977.ctex"]
 
 [params]
 

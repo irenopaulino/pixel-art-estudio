@@ -35,3 +35,8 @@ Sem pixel órfão, farpa, dente ou degrau fora de ordem. Proibido antialiasing, 
 1. `python3 estilo.py`: compara a peça com a referência e com as outras (preto, claro, contraste, tamanho da mancha).
 2. `python3 limpeza.py`: conta os defeitos de pixel.
 3. `python3 prova.py saida.png`: todas as peças na mesma cena, com gente ao lado. Alguma parece de outro desenhista? Corrigir antes de mostrar.
+
+## Distância e mapa
+- A neblina é uma só para tudo: `neblina()` em `materiais.py`. Quem está longe encolhe por área, volta para a paleta e passa pela limpeza. Planta na neblina só usa os tons frios.
+- `python3 mapa.py` monta o mapa aberto (lugares, estradas, mata, base de cada coisa no chão). Mudar de lugar: lista `LUGARES`.
+- O que fica entre a câmera e o herói some em pontos inteiros, sem transparência.
