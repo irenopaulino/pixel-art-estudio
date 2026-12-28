@@ -3,7 +3,7 @@ Uso: movimento.py PASTA_CMU/data homem.json SAIDA"""
 import sys, json, numpy as np
 from scipy.spatial.transform import Rotation as R
 from scipy.ndimage import gaussian_filter1d
-CMU, MODELO, SAIDA = sys.argv[1:4]; M = json.load(open(MODELO)); J = np.array(M['juntas']); PAI = M['pai']
+CMU, MODELO, SAIDA = sys.argv[1:4]; SO = tuple(sys.argv[4].split(',')) if len(sys.argv) > 4 else (); M = json.load(open(MODELO)); J = np.array(M['juntas']); PAI = M['pai']
 FONTE = ['Hips', 'LowerBack', 'Spine1', 'Neck1', 'Head', 'RightArm', 'RightForeArm', 'RightHand', 'LeftArm', 'LeftForeArm', 'LeftHand', 'RightUpLeg', 'RightLeg', 'RightFoot', 'LeftUpLeg', 'LeftLeg', 'LeftFoot']
 PONTA = {5: 6, 6: 7, 8: 9, 9: 10, 11: 12, 12: 13, 14: 15, 15: 16}                    # ossos que têm direção própria
 def bvh(arq):
@@ -73,7 +73,15 @@ def frente(L):                                                  # juntas no espa
 SOLA = [(13, np.array([.0, -.073, -.06])), (13, np.array([.0, -.073, .15])), (16, np.array([.0, -.073, -.06])), (16, np.array([.0, -.073, .15]))]
 def pisa(L, deitado=False):                                     # altura da pelve para a sola encostar no chão
     g, p = frente(L); S = np.stack([(p[:, k] + g[k].apply(o))[:, 1] for k, o in SOLA] + ([p[:, k, 1] - .09 for k in range(17)] if deitado else []), 1); return -S.min(1)
-def guarda(nome, L, H, passo, voa=False, deitado=False, lado=True):
+def solta(L, abre, bal):                                        # quem foi gravado era mais estreito e sem jaqueta: abre o cotovelo e, na corrida, alarga o balanço
+    L = L.copy()
+    for o, s in ((5, -1), (8, 1)):
+        m = R.from_quat(L[:, o]).mean(); L[:, o] = (R.from_rotvec([0, 0, np.radians(s * abre)]) * m * R.from_rotvec((m.inv() * R.from_quat(L[:, o])).as_rotvec() * bal)).as_quat()
+        L[:, o + 1] = (R.from_rotvec(J[o + 1] * 0 + [0, 0, np.radians(-s * abre * .35)]) * R.from_quat(L[:, o + 1])).as_quat()
+    return L
+def guarda(nome, L, H, passo, voa=False, deitado=False, lado=True, abre=0, bal=1.):
+    if SO and not nome.startswith(SO): return
+    if abre or bal != 1: L = solta(L, abre, bal)
     y = pisa(L, deitado)
     if voa: h = H[:, 1] - H[:, 1].mean(); y = np.maximum(y, y.min() + 0) ; y = np.where(True, np.maximum(y, y.mean() + h * .9), y)
     if len(y) > 4: y = gaussian_filter1d(y, .7, mode='wrap' if passo else 'nearest')

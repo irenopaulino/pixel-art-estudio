@@ -19,8 +19,9 @@ def carrega(alvos):
     corpo = sorted({v for i in G['body'] for v in F[i]}); y0, y1 = V[corpo, 1].min(), V[corpo, 1].max(); e = ALTO / (y1 - y0); V = (V - [0, y0, 0]) * e
     esq = json.load(open(BASE + '/rigs/default.mhskel')); J = {n: V[v].mean(0) for n, v in esq['joints'].items()}; O = {n: (J[b['head']], J[b['tail']], b['parent']) for n, b in esq['bones'].items()}
     return V, F, G, O, json.load(open(BASE + '/rigs/default_weights.mhw'))['weights']
-HOMEM = {'macrodetails/caucasian-male-young': .7, 'macrodetails/caucasian-male-old': .3, 'macrodetails/universal-male-young-averagemuscle-averageweight': .75, 'macrodetails/universal-male-young-maxmuscle-averageweight': .25,
-         'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .45, 'macrodetails/height/male-young-averagemuscle-averageweight-maxheight': .25}
+CARA = {'macrodetails/caucasian-male-young': .7, 'macrodetails/caucasian-male-old': .3, 'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .45, 'macrodetails/height/male-young-averagemuscle-averageweight-maxheight': .25}
+U_ = 'macrodetails/universal-male-young-'; HOMEM = {**CARA, U_ + 'averagemuscle-averageweight': .42, U_ + 'averagemuscle-minweight': .42, U_ + 'maxmuscle-averageweight': .16}
+MORTO = {**CARA, U_ + 'averagemuscle-minweight': .55, U_ + 'minmuscle-minweight': .45}                  # zumbi: seco, osso aparecendo
 # os 17 ossos do jogo e o que cada um junta do esqueleto original
 OSSOS = ['pelve', 'barriga', 'peito', 'pescoco', 'cabeca', 'braco_d', 'ante_d', 'mao_d', 'braco_e', 'ante_e', 'mao_e', 'coxa_d', 'canela_d', 'pe_d', 'coxa_e', 'canela_e', 'pe_e']
 PAI = [-1, 0, 1, 2, 3, 2, 5, 6, 2, 8, 9, 0, 11, 12, 0, 14, 15]

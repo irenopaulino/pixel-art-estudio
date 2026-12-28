@@ -8,7 +8,8 @@ def cai(s, k): return np.exp(-t(s) * k)
 def grava(n, x, v=.95):
     x = np.tanh(x * 1.4); x = x / np.abs(x).max() * v; x[-200:] *= np.linspace(1, 0, 200); w = wave.open(P + n + '.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(T); w.writeframes((x * 32767).astype('<i2').tobytes()); w.close(); print(n, round(len(x) / T, 2), 's')
 eco = lambda x, d, g: x + g * np.r_[np.zeros(int(d * T)), x][:len(x)]
-grava('tiro', eco(1.5 * ruido(.9, 300, 7000) * cai(.9, 38) + 1.3 * grave(.9, 150, 42, 22) * cai(.9, 11) + .5 * ruido(.9, 80, 900) * cai(.9, 7), .13, .25))
+seco = 2.2 * ruido(1.5, 1500, 9500) * cai(1.5, 130) + 1.5 * ruido(1.5, 300, 7000) * cai(1.5, 36) + 1.7 * grave(1.5, 170, 40, 24) * cai(1.5, 12) + .5 * ruido(1.5, 80, 900) * cai(1.5, 8)      # estalo, estouro, soco no peito
+grava('tiro', eco(eco(seco, .16, .20) + .16 * ruido(1.5, 90, 1300) * cai(1.5, 3.2), .37, .12))      # e a mata devolve
 grava('acerta', 1.2 * ruido(.22, 150, 2200) * cai(.22, 32) + grave(.22, 170, 60, 30) * cai(.22, 22))
 grava('cabeca', 1.4 * ruido(.4, 700, 6000) * cai(.4, 45) + 1.1 * grave(.4, 220, 50, 30) * cai(.4, 14) + .6 * ruido(.4, 200, 1600) * cai(.4, 12) * (.5 + .5 * np.sin(2 * np.pi * 31 * t(.4))))
 grava('soco', 1.3 * ruido(.3, 90, 1300) * cai(.3, 34) + 1.5 * grave(.3, 140, 46, 26) * cai(.3, 15))

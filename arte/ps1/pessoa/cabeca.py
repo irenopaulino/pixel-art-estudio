@@ -25,12 +25,15 @@ class Foto:
         return C, d
 def pele(V, F, FT, faces, nome): return Foto(V, folha, tri_uv([F[i] for i in faces], [FT[i] for i in faces]), Image.open(f'{PELE}/skins/textures/{nome}').convert('RGB'), 640)
 folha, FT = folha_da_pele()
-def cabelo(V, nome):
-    z = np.load(f'{PELE}/hair/{nome}/{nome}.npz'); L = [l.split() for l in open(f'{PELE}/hair/{nome}/{nome}.mhclo') if l[0] != '#']; e = np.ones(3); X = []; dentro = False
+def encaixa(V, arq, total):                                      # peça do MakeHuman no tamanho deste corpo
+    L = [l.split() for l in open(arq) if l[0] != '#']; e = np.ones(3); X = []; dentro = False
     for p in L:
         if not p: continue
         if p[0] in ('x_scale', 'y_scale', 'z_scale'): k = 'xyz'.index(p[0][0]); e[k] = abs(V[int(p[1]), k] - V[int(p[2]), k]) / float(p[3])
         elif p[0] == 'verts': dentro = True
+        elif p[0] == 'delete_verts' or len(X) == total: break
         elif dentro and len(p) == 9: X.append(sum(V[int(p[j])] * float(p[3 + j]) for j in range(3)) + np.array([float(x) for x in p[6:]]) * e)
         elif dentro and len(p) == 1 and p[0].isdigit(): X.append(V[int(p[0])])
-    X = np.array(X); assert len(X) == len(z['coord']), (len(X), len(z['coord'])); g = Image.open(f'{PELE}/hair/{nome}/{nome}_diffuse.png').convert('RGBA'); return X, Foto(X, z['texco'], tri_uv(z['fvert'].tolist(), z['fuvs'].tolist()), g, 190)
+    assert len(X) == total, (len(X), total); return np.array(X)
+def cabelo(V, nome):
+    z = np.load(f'{PELE}/hair/{nome}/{nome}.npz'); X = encaixa(V, f'{PELE}/hair/{nome}/{nome}.mhclo', len(z['coord'])); g = Image.open(f'{PELE}/hair/{nome}/{nome}_diffuse.png').convert('RGBA'); return X, Foto(X, z['texco'], tri_uv(z['fvert'].tolist(), z['fuvs'].tolist()), g, 190)

@@ -20,20 +20,16 @@ def pinta(n, H, N, ao):
         f, d = FIOS(H); k = (d < .016) & (f[:, 3] > 90) & (h > OY - .02); c[k] = rampa(luz[k] * .55, *FI[:3]); return c
     if n.startswith('bota'):
         c = rampa(luz * 1.05, '150f0c', '2c1e16', '4a3425', '6b4e38'); c = mistura(c, '120e0d', passo(.024 - h, 0, .005)); cx = ax - .19; return mistura(c, '150f0c', .6 * passo(z, .02, .04) * passo(.13 - z, 0, .02) * passo(h, .06, .07) * (np.sin(h * 380) > .55))
+    if n.startswith('braco'): c = rampa(luz * 1.12 + .04, *PT); return sangue(c, passo(np.sin(h * 50 + x * 30) * .5 + np.sin(z * 90 + h * 24) * .5, .45, 1.1) * .7 + passo(ax, .40, .50) * .8)
+    X_, T_, *_ = pecas[n]; cr, som, nn = VESTE.pano(X_, T_, PANO[n], N, H); g = cr.mean(1); m = np.median(g); det = np.clip(g / m - 1, -.8, .8); som = som if n != 'calca' else np.maximum(som, .75 * (1 - passo(h, .40, .60))); L_ = np.array([.30, .80, .52]); luz = np.clip(.40 + .30 * N[:, 1] + .10 * np.abs(N[:, 2]) + (1.05 if n != 'calca' else 1.05 * (.30 + .70 * passo(h, .42, .62))) * ((nn - N) @ L_), 0, 1) * (.35 + .65 * ao) * (.25 + .75 * som)      # dobra e costura vêm do relevo da peça original
+    if n == 'jaqueta':
+        c = rampa(luz * 1.50 + det * 1.1 - .06, '1d130d', '3a2517', '5f3f26', '86603c', 'a98255'); pun = np.linalg.norm(H - np.where(x[:, None] < 0, J[7], J[10]), axis=1); cot = np.minimum(np.linalg.norm(H - J[6], axis=1), np.linalg.norm(H - J[9], axis=1))
+        c = mistura(c, 'a98255', .30 * passo(.10 - cot, 0, .05) * (nn[:, 2] < .2)); c = mistura(c, 'a98255', .28 * passo(h, 1.40, 1.50) * passo(N[:, 1], .5, .9)); return mistura(c, '1d130d', .6 * risco(pun - .055, .006) * (ax > .3))
+    if n == 'camisa':
+        if not ZUMBI: c = rampa(luz * 1.45 + .06, '4c443a', '857a68', 'b5a88f', 'd0c4a8'); c = mistura(c, '6e6455', .6 * risco(x - .008, .004)); return mistura(c, '4c443a', .8 * (np.hypot(x - .002, (h * 100 % 9 - 4.5) / 100) < .004))
+        c = rampa(luz * 1.45, '2b2822', '504b3f', '7a7362', '9c947e'); c = mistura(c, '504b3f', .5 * np.round(passo(np.sin(x * 23 + h * 17) + np.sin(z * 31 - h * 22 + 2), .7, 1.5) * 2) / 2)
+        return sangue(c, passo(.15 - np.hypot(x - .03, (h - 1.40) * .8) + .025 * np.sin(x * 110) + .015 * np.sin(h * 60), 0, .07) * (z > 0))
     if n == 'calca':
-        c = rampa(luz * 1.12 - .02, *(('15131a', '262430', '3a3a44', '4e4e56') if ZUMBI else ('26282b', '44484b', '686c6d', '8a8c89', 'a3a39b'))); perna = J[11 + 3]; k_ = np.interp(h, [0, .53, .97], [.189, .15, .111])
-        c = mistura(c, 'a9a89f' if not ZUMBI else '55555c', .30 * passo(z, .02, .08) * np.exp(-((h - .70) / .17) ** 2)); c = mistura(c, '1f2022', .55 * risco(z - .012, .006) * (np.abs(ax - k_) > .03))      # coxa gasta, costura do lado
-        c = mistura(c, '1f2022', .6 * risco(h - 1.0 + (ax - .06) * .55, .006) * passo(ax, .07, .08) * (z > .03)); c = mistura(c, '1f2022', .6 * risco(x, .005) * (h > .84) * (z > .05))
-        for l in (-1, 1): d = np.maximum(np.abs(x - l * .085) - .052, np.abs(h - .92) - .06); c = mistura(c, '1f2022', .6 * risco(d, .005) * (z < -.03))
-        k = np.round(passo(.30 - h + .02 * np.sin(x * 90), 0, .22) * 2) / 2; return sangue(c, k * .7) if ZUMBI else mistura(c, '4a3a2c', .5 * k)
-    if n == 'camisa': c = rampa(luz * 1.05, *(('33201c', '5c3a32', '7a5a4a', '8d705c') if ZUMBI else ('4c443a', '857a68', 'b5a88f', 'd0c4a8'))); return sangue(c, passo(.13 - np.hypot(x - .02, (h - 1.22) * .6) + .02 * np.sin(x * 130), 0, .07)) if ZUMBI else mistura(c, '6e6455', .5 * risco(x, .005))
-    # jaqueta de couro
-    h = np.where((h < 1.02) & (ax < .3), 1.02 - (1.02 - h) / 1.75, h)
-    c = rampa(luz * 1.18 - .05, *(('17120e', '2c2119', '45352a', '5e4a3a', '786350') if ZUMBI else ('1d130d', '3a2517', '5f3f26', '86603c', 'a98255'))); braco = passo(ax, .215, .235) * (h < 1.47); e = '1d130d'
-    c = mistura(c, e, .5 * risco(ax - .205 + (h - 1.30) * -.10, .006) * (h > 1.24)); c = mistura(c, e, .45 * risco(h - 1.40 - (z < 0) * .02, .006) * (ax < .20))                         # costura do ombro e da pala
-    c = mistura(c, e, .75 * risco(h - .985, .007) * (ax < .25)); c = mistura(c, e, .5 * risco(h - .938, .006) * (ax < .27))                                       # barra canelada
-    for l in (-1, 1): d = np.maximum(np.abs(x - l * .115) - .038, np.abs(h - 1.10) - .042); c = mistura(c, e, .7 * risco(d, .006) * (z > .04)); d = np.maximum(np.abs(x - l * .10) - .034, np.abs(h - 1.335) - .012); c = mistura(c, e, .6 * passo(-d, -.003, .001) * (z > .04))
-    c = mistura(c, '8d8a80', .75 * risco(ax - .046 - .02 * passo(h, 1.2, 1.4), .007) * (z > .06) * (h < 1.45)); pun = np.linalg.norm(H - np.where(x[:, None] < 0, J[7], J[10]), axis=1); c = mistura(c, e, .7 * risco(pun - .075, .007) * (ax > .3))
-    c = mistura(c, 'a98255' if not ZUMBI else '6e5a48', .28 * passo(h, 1.42, 1.50) * passo(N[:, 1], .5, .9)); cot = np.minimum(np.linalg.norm(H - J[6], axis=1), np.linalg.norm(H - J[9], axis=1)); c = mistura(c, 'a98255' if not ZUMBI else '6e5a48', .30 * passo(.09 - cot, 0, .05) * (z < .02))
-    if ZUMBI: c = sangue(c, passo(.16 - np.hypot(x - .06, (h - 1.22) * .7) + .02 * np.sin(h * 70), 0, .05) * (z > 0)); c = sangue(c, passo(ax + .015 * np.sin(h * 90), .43, .50))
-    return c
+        if not ZUMBI: c = rampa(luz * 1.25 + det * .55 + .02, '26282b', '44484b', '686c6d', '8a8c89', 'a3a39b'); return mistura(c, '4a3a2c', .5 * np.round(passo(.28 - h + .02 * np.sin(x * 90), 0, .22) * 2) / 2)
+        c = rampa(luz * 1.45 + det * .8, '191a22', '2c3039', '434a53', '5f676c'); c = mistura(c, '3a3026', .55 * np.round(passo(.45 - h + .05 * np.sin(x * 40 + z * 30), 0, .35) * 2) / 2)
+        on = np.sin(x * 57 + 1) * .035 + np.sin(x * 23 + h * 14) * .03 + np.sin(h * 41 + x * 30) * .015; bab = passo(.10 - np.abs(x - .01) + on, 0, .05) * passo(h - 1.17 + on * 2.2, 0, .06) * (z > 0); coxa = passo(.055 - np.hypot(x + .13, (h - .60) * .55) + on * .6, 0, .04) * (z > .02); return sangue(c, np.maximum(bab, coxa * .7))

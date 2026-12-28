@@ -1,13 +1,13 @@
 """Junta corpo e roupa, reduz para poucos polígonos e pinta uma folha só. Saída: nome.json (malha com ossos) e nome.png.
-Uso: modelo.py roupa.npz homem|zumbi PASTA"""
-import sys, json, numpy as np, bpy, corpo, pano, cabeca
+Uso: modelo.py homem|zumbi PASTA"""
+import sys, json, numpy as np, bpy, corpo, pano, cabeca, veste
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
 from scipy.spatial import cKDTree
 from scipy.ndimage import distance_transform_edt
 from PIL import Image
-ROUPA, QUEM, PASTA = sys.argv[1:4]; ZUMBI = QUEM == 'zumbi'; LADO = 256
-V, F, G, O, W = corpo.carrega(corpo.HOMEM); J = corpo.juntas(O); P = corpo.pesos(W, len(V)); I = {n: k for k, n in enumerate(corpo.OSSOS)}; D = np.load(ROUPA); FC = [F[i] for i in G['body']]; y = V[:, 1]
+QUEM, PASTA = sys.argv[1:3]; ZUMBI = QUEM == 'zumbi'; LADO = 256
+V, F, G, O, W = corpo.carrega(corpo.MORTO if ZUMBI else corpo.HOMEM); J = corpo.juntas(O); P = corpo.pesos(W, len(V)); I = {n: k for k, n in enumerate(corpo.OSSOS)}; FC = [F[i] for i in G['body']]; y = V[:, 1]
 passo = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
 def recorta(quero, X=None):
     X = V if X is None else X; f = [q for q in FC if all(quero[v] for v in q)]; u = sorted({v for q in f for v in q}); k = {v: i for i, v in enumerate(u)}; return np.array(u), X[u].copy(), [[k[v] for v in q] for q in f]
@@ -54,12 +54,13 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 for l, S in (('d', 'R'), ('e', 'L')):
     u, X, f = recorta((P[:, I['pe_' + l]] + P[:, I['canela_' + l]] > .6) & (y < .21)); T = tri(f); X = alisa(X, T, 4); N = normais(X, T); X = X + N * .013; z = X[:, 2]; X[:, 1] = np.where((z > .09) & (N[:, 1] > .1), np.maximum(X[:, 1], .062 - (z - .09) * .12), X[:, 1]); X[:, 1] = np.where(X[:, 1] < .025, 0, X[:, 1])
     b = [e for e in range(len(X))]; o = bpymalha(X, T); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .012; s.offset = -1; r = o.modifiers.new('r', 'REMESH'); r.mode = 'VOXEL'; r.voxel_size = .008; a = o.modifiers.new('a', 'SMOOTH'); a.iterations = 6; X, T = sai(o); X[:, 1] = np.where(X[:, 1] < .012, 0, X[:, 1]); pecas['bota_' + l] = [X, T, 90, 1.0]
-for n, q, g in (('calca', 300, 1.0), ('jaqueta', 460, 1.15), ('camisa', 50, .9)):
-    X = D[n + '_v']; T = tri(D[n + '_f'].tolist())
-    if n == 'camisa': T = T[(X[T].mean(1)[:, 2] > .02) & (np.abs(X[T].mean(1)[:, 0]) < .125)]; u = np.unique(T); k = np.zeros(len(X), int); k[u] = range(len(u)); X = X[u]; T = k[T]; X = X - normais(X, T) * .012
-    if n == 'jaqueta': X = X.copy(); m = X[:, 1] < 1.02; m &= np.abs(X[:, 0]) < .27; X[m, 1] = 1.02 - (1.02 - X[m, 1]) * 1.75; X[m] *= 1 + np.outer((1.02 - X[m, 1]) * .35, [1, 0, 1])      # barra comprida e aberta, para o pano ter o que balançar
-    if n == 'calca': C_ = X[T].mean(1); T = T[(C_[:, 1] < .965) | (C_[:, 2] > .05) & (np.abs(C_[:, 0]) < .13)]
-    pecas[n] = [X, T, q, g]
+VESTE = veste.Roupa(V, 'male_worksuit01' if ZUMBI else 'male_casualsuit05'); PANO = {}
+for n, partes, q, g in ((('camisa', [0], 330, 1.05), ('calca', [2], 420, 1.0)) if ZUMBI else (('jaqueta', [1], 760, 1.4), ('camisa', [0, 2], 130, 1.0), ('calca', [3], 340, 1.05))):
+    X, T, t = VESTE.parte(partes)
+    if n == 'camisa' and not ZUMBI: X = X - normais(X, T) * .004
+    pecas[n] = [X, T, q, g]; PANO[n] = t
+if ZUMBI:                                                        # braço de fora
+    for l in 'de': u, X, f = recorta(P[:, [I['braco_' + l], I['ante_' + l], I['mao_' + l]]].sum(1) > .8); m = [k for k, q in enumerate(f) if not all(P[u[v], I['mao_' + l]] > .5 for v in q)]; f = [f[k] for k in m]; pecas['braco_' + l] = [X, tri(f), 90, 1.1]
 # pistola, no punho direito: cano sai pela frente da mão (eixo do antebraço)
 pul = O['wrist.R'][0]; eixo = O['finger3-1.R'][0] - pul; eixo /= np.linalg.norm(eixo)
 # ---------- reduz e recorta na folha
@@ -70,7 +71,7 @@ for n, (X, T, q, g) in pecas.items():
     x, t = sai(o); print(n, len(T), '->', len(t)); baixo[n] = [x, t]
 bpy.ops.wm.read_factory_settings(use_empty=True); L = []
 for n, (x, t) in baixo.items():
-    nt = np.cross(x[t[:, 1]] - x[t[:, 0]], x[t[:, 2]] - x[t[:, 0]]); nt /= np.linalg.norm(nt, axis=1, keepdims=True) + 1e-12; g = np.abs(nt * ((1, .5, 1.25) if n == 'cabeca' else (1, .7, 1))).argmax(1) * 2; g += nt[np.arange(len(t)), g // 2] > 0; viz = {}
+    nt = np.cross(x[t[:, 1]] - x[t[:, 0]], x[t[:, 2]] - x[t[:, 0]]); nt /= np.linalg.norm(nt, axis=1, keepdims=True) + 1e-12; g = np.abs(nt * ((1, .5, 1.25) if n == 'cabeca' else (.8, .4, 1.2) if n == 'jaqueta' else (1, .7, 1))).argmax(1) * 2; g += nt[np.arange(len(t)), g // 2] > 0; viz = {}
     for q in range(len(t)):
         for j in range(3): viz.setdefault(tuple(sorted((t[q, j], t[q, (j + 1) % 3]))), []).append(q)
     amigos = [[] for _ in t]; [(amigos[p[0]].append(p[1]), amigos[p[1]].append(p[0])) for p in viz.values() if len(p) == 2]
@@ -122,15 +123,15 @@ for _ in range(2):                                               # ponto sozinho
     folha = np.where((so_ & cheio & v[0][2] & v[1][2])[..., None], np.where((np.abs(v[0][1] - folha).sum(-1) < np.abs(v[1][1] - folha).sum(-1))[..., None], v[0][1], v[1][1]), folha)
 i = distance_transform_edt(~cheio, return_indices=True)[1]; folha = folha[i[0], i[1]]; alfa = alfa[i[0], i[1]]; Image.fromarray(np.dstack([np.clip(folha, 0, 255).astype('uint8'), alfa])).save(f'{PASTA}/{QUEM}.png'); print('folha usada', round(cheio.mean(), 2))
 # ---------- pesos e saída
-Pc = P[c_ := np.array(sorted({v for q in FC for v in q}))]; arv = cKDTree(V[c_]); S = dict(v=[], n=[], uv=[], b=[], w=[], i=[])
-fora = {'jaqueta': (4, 7, 10, 11, 12, 13, 14, 15, 16), 'camisa': tuple(range(4, 17)), 'calca': (2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 16)}
+Pc = P[c_ := np.array(sorted({v for q in FC for v in q}))]; arv = cKDTree(V[c_]); TIRAS = []; S = dict(v=[], n=[], uv=[], b=[], w=[], i=[])
+fora = {'jaqueta': (4, 7, 10, 11, 12, 13, 14, 15, 16), 'camisa': (4, 7, 10, 11, 12, 13, 14, 15, 16) if ZUMBI else tuple(range(4, 17)), 'calca': (3, 4, 5, 6, 7, 8, 9, 10, 13, 16) if ZUMBI else (2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 16)}
 for n, (x, t) in baixo.items():
     d, k = arv.query(x, 12); w = 1 / (d + .01) ** 2; p = (Pc[k] * w[..., None]).sum(1) / w.sum(1, keepdims=True); so = {'cabelo': 4, 'mao_d': 7, 'mao_e': 10, 'bota_d': 13, 'bota_e': 16}.get(n)
     if so is not None: p[:] = 0; p[:, so] = 1
-    for q in fora.get(n, ()): p[:, {13: 12, 16: 15}.get(q, 0) if n == 'calca' else 0 if q > 10 else {4: 3, 7: 6, 10: 9}.get(q, 2)] += p[:, q]; p[:, q] = 0
+    for q in fora.get(n, ()): p[:, {13: 12, 16: 15}.get(q, 2 if ZUMBI else 0) if n == 'calca' else 0 if q > 10 else {4: 3, 7: 6, 10: 9}.get(q, 2)] += p[:, q]; p[:, q] = 0
     bracos = p[:, 5:11].sum(1); N = normais(x, t); o = np.argsort(-p, 1)[:, :4]; w = np.take_along_axis(p, o, 1); w /= w.sum(1, keepdims=True)
     if n == 'jaqueta': TIRAS = pano.tiras_jaqueta(x, bracos); o, w = pano.prende_jaqueta(x, o, w, bracos, min(q['p'][1] for q in TIRAS))
-    if n == 'calca': o, w = pano.prende_calca(x, o, w, 25)
+    if n == 'calca': o, w = pano.prende_calca(x, o, w, 17 + len(TIRAS))
     for q in range(len(t)):
         for j in range(3): v = t[q, j]; S['i'].append(len(S['v']) // 3); S['v'] += x[v].round(4).tolist(); S['n'] += N[v].round(3).tolist(); S['uv'] += [round(UV[n][q, j, 0], 5), round(1 - UV[n][q, j, 1], 5)]; S['b'] += o[v].tolist(); S['w'] += w[v].round(3).tolist()
 def mao(S_):                                                     # punho: para onde a mão aponta e para onde a palma olha

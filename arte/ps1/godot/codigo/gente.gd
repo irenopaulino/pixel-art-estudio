@@ -27,6 +27,7 @@ func monta(tex: Texture2D, _magro := 1.0, com_arma := true, quem := "homem") -> 
 	sobra = q.duplicate(); raiz = lugar[0]; for k in 17: mola.append(Vector3.ZERO); giro_v.append(Vector3.ZERO); ggiro.append(Quaternion.IDENTITY); gpos.append(lugar[k])
 	for t in D.pano:
 		var a := v3(t.a); var b := v3(t.p); var o := esq.get_bone_count(); esq.add_bone("pano%d" % o); esq.set_bone_parent(o, int(t.pai)); esq.set_bone_rest(o, Transform3D(Basis.IDENTITY, a - lugar[int(t.pai)])); esq.set_bone_pose_position(o, a - lugar[int(t.pai)]); pano.append({o = o, pai = int(t.pai), a = a - lugar[int(t.pai)], d = b - a, l = (b - a).length(), tipo = int(t.tipo), p = Vector3.INF, v = Vector3.ZERO})
+	if com_arma: ferro = esq.get_bone_count(); esq.add_bone("ferrolho"); esq.set_bone_parent(ferro, MAO_D); esq.set_bone_rest(ferro, Transform3D.IDENTITY)
 	if not D.has("malha"): D.malha = malha(D)
 	corpo.mesh = D.malha; mat = Mundo.material(tex, "gente"); corpo.material_override = mat; corpo.extra_cull_margin = 2; esq.add_child(corpo); corpo.skin = esq.create_skin_from_rest_transforms(); corpo.skeleton = NodePath("..")
 	punho = eixos(v3(D.arma[1]), v3(D.arma[2])); esquerda = eixos(v3(D.esquerda[0]), v3(D.esquerda[1])); cano = v3(D.arma[0]) + punho * Vector3(0, .052, .175)
@@ -39,13 +40,13 @@ static func malha(D: Dictionary) -> ArrayMesh:
 ## Pistola presa na mão. z = para onde o cano olha, y = para cima, origem no meio do punho fechado. Medidas de uma pistola 9 mm.
 func pistola(o: Vector3) -> void:
 	var m := Malha.new(); var aco := Color("4b4e59"); var escuro := Color("26262e"); var claro := Color("7d828c"); var R := Rect2(0, 0, 1, 1)
-	m.caixa(Vector3(-.013, .036, -.030), Vector3(.013, .068, .160), R, aco); m.caixa(Vector3(-.0115, .020, -.018), Vector3(.0115, .036, .140), R, escuro); m.caixa(Vector3(-.006, .046, .160), Vector3(.006, .058, .175), R, escuro)
-	m.caixa(Vector3(-.003, .068, .145), Vector3(.003, .076, .153), R, claro); m.caixa(Vector3(-.008, .068, -.028), Vector3(.008, .075, -.020), R, claro); m.caixa(Vector3(-.005, -.006, .078), Vector3(.005, -.001, .040), R, escuro); m.caixa(Vector3(-.005, -.006, .074), Vector3(.005, .022, .080), R, escuro)
+	m.caixa(Vector3(-.013, .036, -.030), Vector3(.013, .068, .160), R, aco); m.caixa(Vector3(-.003, .068, .145), Vector3(.003, .076, .153), R, claro); m.caixa(Vector3(-.008, .068, -.028), Vector3(.008, .075, -.020), R, claro); var c1 := m.v.size(); m.caixa(Vector3(-.0115, .020, -.018), Vector3(.0115, .036, .140), R, escuro); m.caixa(Vector3(-.006, .046, .160), Vector3(.006, .058, .175), R, escuro)
+	m.caixa(Vector3(-.005, -.006, .078), Vector3(.005, -.001, .040), R, escuro); m.caixa(Vector3(-.005, -.006, .074), Vector3(.005, .022, .080), R, escuro)
 	var c0 := m.v.size(); m.caixa(Vector3(-.0135, -.072, -.024), Vector3(.0135, .026, .022), R, escuro)
 	for k in m.v.size():
 		var p := m.v[k]; m.c[k] = (claro if m.n[k].y > .5 else aco) if k < c0 and p.y > .035 else escuro
 		if k >= c0: p.z -= (.026 - p.y) * .28
-		m.v[k] = o + punho * p; m.n[k] = punho * m.n[k]; m.b[k * 4] = MAO_D
+		m.v[k] = o + punho * p; m.n[k] = punho * m.n[k]; m.b[k * 4] = ferro if k < c1 else MAO_D
 	var i := Image.create(1, 1, false, Image.FORMAT_RGB8); i.fill(Color.WHITE); var a := MeshInstance3D.new(); a.mesh = m.pronta(true); a.material_override = Mundo.material(ImageTexture.create_from_image(i), "gente"); a.extra_cull_margin = 2; esq.add_child(a); a.skin = corpo.skin; a.skeleton = NodePath("..")
 
 # ---------- pose
@@ -72,23 +73,34 @@ func braco(l: int, t: Vector3, polo: Vector3, mao: Quaternion, k := 1.0) -> void
 func parado(t: float) -> void: toca("parado", t * 30 / abre(mov).parado.n); soma(PESCOCO, -10); soma(CABECA, -14)
 func anda(f: float) -> void: toca("anda", f); soma(CABECA, -8)
 func corre(f: float) -> void: toca("corre", f); soma(CABECA, -7)
+## Parado com a arma na mão: perna aberta, joelho dobrado, peso na frente.
+func firma(t: float) -> void: toca("mira", t * 30 / abre(mov).mira.n * .6)
 ## Anda mirando: as pernas vão para o lado do passo e o tronco fica no alvo.
 func ronda(f: float, lado: float) -> void: toca("devagar", f); vira = lerp_angle(vira, lado, .15); fixo[PELVE] = Quaternion(Vector3.UP, vira) * fixo[PELVE];
 var vira := 0.0
-## Pistola nas duas mãos; ponto = alvo no espaço do mundo; k = quanto a arma já subiu
-func aponta(ponto: Vector3, recuo: float, k := 1.0) -> void: mira = [ponto, recuo, k]
-func levanta(ponto: Vector3, recuo: float, k: float) -> void:
+## O tiro chuta a mão: a arma sobe, volta e passa um pouco do ponto antes de parar. O ferrolho corre junto.
+var coice := 0.0; var coice_v := 0.0; var torto := 0.0; var ferro := -1; var ferrolho := 0.0; var vazia := false
+func tiro() -> void: coice += .30; coice_v += 30; torto = randf_range(-.07, .05); ferrolho = 1.0; tranco(PEITO, -global_transform.basis.z, 4.2); tranco(CABECA, -global_transform.basis.z, 2.2); assenta(.25)
+## Pistola nas duas mãos; ponto = alvo no espaço do mundo; k = quanto a arma já subiu; carga = de 0 a 1 na troca do pente
+func aponta(ponto: Vector3, carga: float, k := 1.0) -> void: mira = [ponto, carga, k]
+func levanta(ponto: Vector3, carga: float, k: float) -> void:
+	var recuo := coice
 	k = smoothstep(0, 1, k); var a := esq.global_transform.affine_inverse() * ponto; var d0: Vector3 = a - onde(PESCOCO); var plano := atan2(-d0.y, Vector2(d0.x, d0.z).length()); var rumo := atan2(d0.x, d0.z)
 	poe(BARRIGA, Quaternion.from_euler(Vector3(.05 + plano * .15, rumo - .12, 0)), k * .85); poe(PEITO, Quaternion.from_euler(Vector3(.09 + plano * .35 - recuo * .10, rumo - .22, 0)), k); poe(PESCOCO, Quaternion.from_euler(Vector3(.10 + plano * .5, rumo, 0)), k); poe(CABECA, Quaternion.from_euler(Vector3(.06 + plano * .8, rumo, -.05)), k)
 	var piv := onde(PESCOCO) + Vector3(0, .055, 0); var d := (a - piv).normalized(); var x := Vector3.UP.cross(d).normalized(); var m := piv + d * (.50 - .09 * recuo) - x * .03 + Vector3(0, .035 * recuo, 0)
-	var B := eixos(a - (m + eixos(a - m, Vector3.UP) * Vector3(0, .052, 0)), Vector3.UP); if recuo > 0: B = Basis(B.x, -recuo * .34) * B
+	var B := eixos(a - (m + eixos(a - m, Vector3.UP) * Vector3(0, .052, 0)), Vector3.UP); var ar := .0022 + .007 * folego + .0025 * minf(1, vel.length())
+	B = Basis(B.x, -recuo * .30 + ar * (sin(tempo * 1.7) + .6 * sin(tempo * 4.1))) * Basis(Vector3.UP, recuo * torto + ar * (sin(tempo * 1.13 + 1) + .5 * sin(tempo * 3.3))) * B      # respiração e cansaço balançam a mão
+	var tr := sin(clampf(carga / .9, 0, 1) * PI) if carga > 0 else 0.0; if tr > 0: m += Vector3(0, -.10, 0) * tr - d * .12 * tr; B = Basis(B.x, -.35 * tr) * Basis(B.z, -.55 * tr) * B
 	var mao := B * punho.inverse(); braco(-1, m - mao * (cano - punho * Vector3(0, .052, .175) - lugar[MAO_D]), Vector3(-.55, -1, -.1), Quaternion(mao.orthonormalized()), k)
-	var E := eixos(B * Vector3(-.45, .12, 1), B * Vector3(.25, 1, 0)); braco(1, m + B * Vector3(.055, -.022, -.050), Vector3(.75, -1, -.1), Quaternion((E * esquerda.inverse()).orthonormalized()), k)
+	var E := eixos(B * Vector3(-.45, .12, 1), B * Vector3(.25, 1, 0)); var me := m + B * Vector3(.055, -.022, -.050); if carga > 0: me = me.lerp(onde(PELVE) + gira_de(PELVE) * Vector3(.20, .06, .06), smoothstep(.08, .34, carga) * (1 - smoothstep(.46, .66, carga)))      # a mão busca o pente no cinto e volta
+	braco(1, me, Vector3(.75, -1, -.1), Quaternion((E * esquerda.inverse()).orthonormalized()), k)
 func boca() -> Vector3: return esq.global_transform * esq.get_bone_global_pose(MAO_D) * (cano - lugar[MAO_D])
 ## u de 0 a 1. qual 0: direto de esquerda; 1: coronhada de direita
 func soco(u: float, qual: int) -> void: toca("soco%d" % qual, u, false); solto = Vector2.ZERO
-func arrasta(f: float, t: float, bote: float, perto := 0.0) -> void:         # zumbi: cada um tem o seu jeito de andar; perto da presa os braços sobem, cada um no seu tempo
-	toca("zumbi%d" % jeito, f); var k := sin(clampf(bote, 0, 1) * PI); soma(PESCOCO, -10 - 12 * perto); soma(CABECA, -14 - 12 * perto + 5 * sin(t * 1.3), 9 * sin(t * .7 + 1), 12 * sin(t * .43))
+func arrasta(f: float, t: float, bote: float, perto := 0.0, quieto := false) -> void:         # zumbi: cada um tem o seu jeito de andar; perto da presa os braços sobem, cada um no seu tempo
+	if quieto: toca("parado", t * .22); soma(BARRIGA, 13, 0, 5 * sin(t * .5)); soma(PEITO, 9, 6 * sin(t * .37)); soma(COXA_D, -5); soma(COXA_E, -9)
+	else: toca("zumbi%d" % jeito, f)
+	var k := sin(clampf(bote, 0, 1) * PI); soma(PESCOCO, -10 - 12 * perto); soma(CABECA, -14 - 12 * perto + 5 * sin(t * 1.3), 9 * sin(t * .7 + 1), 12 * sin(t * .43))
 	soma(BARRIGA, 20 * k); soma(PEITO, 12 * k); soma(CABECA, -26 * k); var o := onde(PESCOCO)
 	for l: int in [-1, 1]:
 		var b := maxf(k, perto * (.55 + .30 * sin(t * 1.9 + l * 1.4))); if b < .02: continue
@@ -97,6 +109,7 @@ func arrasta(f: float, t: float, bote: float, perto := 0.0) -> void:         # z
 # ---------- física do corpo
 var raiz := Vector3(0, .95, 0); var mira := []; var mola := []; var giro_v := []; var ggiro := []; var gpos := []; var pano := []; var tempo := randf() * 50; var folego := 0.0; var firme := 1.0
 var onde_estava := Vector3.INF; var vel := Vector3.ZERO; var acel := Vector3.ZERO; var tomba := Vector3.ZERO; var baque := 0.0; var baque_v := 0.0
+const DOBRA := [.12, .24, .28, .30, .45, .42, .50, .50, .42, .50, .50, .1, .1, .1, .1, .1, .1]      # até onde a pancada entorta cada junta
 const DURO := [260., 150., 130., 120., 110., 80., 70., 90., 80., 70., 90., 300., 300., 300., 300., 300., 300.]
 ## Pancada num osso: d = para onde o golpe empurra (no mundo), f = força. O giro passa para os vizinhos e volta sozinho.
 func tranco(o: int, d: Vector3, f: float) -> void:
@@ -114,6 +127,8 @@ func ritmo() -> float: var c: Dictionary = abre(mov)["zumbi%d" % jeito]; return 
 func para_onde() -> Vector3: return (esq.global_transform.basis * (esq.get_bone_global_pose(MAO_D).basis * punho.z)).normalized()
 func assenta(f: float) -> void: baque_v -= f                                 # peso caindo no chão
 func corpo_mole(dt: float) -> void:
+	coice_v += (-coice * 620 - coice_v * 27) * dt; coice += coice_v * dt; ferrolho = maxf(0, ferrolho - dt / .085)
+	if ferro >= 0: esq.set_bone_pose_position(ferro, -punho.z * .034 * (1.0 if vazia else smoothstep(0, .55, ferrolho)))
 	tempo += dt; var g := global_position
 	if onde_estava == Vector3.INF: onde_estava = g
 	if dt > .004:
@@ -123,7 +138,8 @@ func corpo_mole(dt: float) -> void:
 	var i := Vector3.UP.cross(tomba) * .020 * firme; var R := Quaternion.from_euler(i.limit_length(.30)); fixo[PELVE] = R * fixo[PELVE]; raiz = R * raiz
 	for k in [BARRIGA, PEITO, CABECA, BRACO_D, BRACO_E]: giro_v[k] += (ggiro[k] as Quaternion).inverse() * Vector3.UP.cross(-l) * dt * (.7 if k < BRACO_D else 1.6) * firme      # inércia: o que está solto fica para trás
 	for k in 11:
-		giro_v[k] += (-(mola[k] as Vector3) * DURO[k] - giro_v[k] * 2 * .38 * sqrt(DURO[k])) * dt; mola[k] = (mola[k] + giro_v[k] * dt).limit_length(.9); var m: Vector3 = mola[k]
+		giro_v[k] += (-(mola[k] as Vector3) * DURO[k] - giro_v[k] * 2 * .38 * sqrt(DURO[k])) * dt; mola[k] = (mola[k] + giro_v[k] * dt).limit_length(DOBRA[k]); if (mola[k] as Vector3).length() >= DOBRA[k] * .99: giro_v[k] *= .6
+		var m: Vector3 = mola[k]
 		if m.length() > .0005: fixo[k] = fixo[k] * Quaternion(m.normalized(), m.length())
 	baque_v += (-baque * 220 - baque_v * 13) * dt; baque = clampf(baque + baque_v * dt, -.10, .05); raiz.y += baque
 	var r := sin(tempo * lerpf(1.7, 5.2, folego)) * lerpf(.012, .055, folego) * firme; fixo[PEITO] = fixo[PEITO] * Quaternion(Vector3.RIGHT, -r); fixo[CABECA] = fixo[CABECA] * Quaternion.from_euler(Vector3(r * .8 + .025 * sin(tempo * .83), .05 * sin(tempo * .57 + 2) * firme, .02 * sin(tempo * .71)))
@@ -159,7 +175,7 @@ func morre(d: Vector3, f: float, osso := PEITO) -> void:
 	for k in 22: pts.append(gpos[k] if k < 17 else Vector3.ZERO)
 	for k in PONTA: pts[PONTA[k]] = gpos[k] + ggiro[k] * (descanso(PONTA[k]) - lugar[k])
 	for k in 22:
-		var perto: float = exp(-pow((pts[k] as Vector3).distance_to(pts[osso]) / .38, 2)); ant.append(pts[k] - (v0 * .8 + l * f * (.30 + 1.1 * perto) + Vector3(randf_range(-.3, .3), 0, randf_range(-.3, .3))) / 60.0)
+		var perto: float = exp(-pow((pts[k] as Vector3).distance_to(pts[osso]) / .38, 2)); ant.append(pts[k] - (v0 * .8 + l * f * (.14 + .95 * perto) + Vector3(randf_range(-.3, .3), 0, randf_range(-.3, .3))) / 60.0)
 	var liga := func(a: int, b: int, w: float, menor := 1.0): varas.append([a, b, descanso(a).distance_to(descanso(b)), w, menor])
 	for k in range(1, 17): liga.call(PAI[k], k, 1.0)
 	for k in PONTA: liga.call(k, PONTA[k], 1.0)
@@ -169,24 +185,24 @@ func morre(d: Vector3, f: float, osso := PEITO) -> void:
 func cede(dt: float) -> void:
 	if dt < .002: return
 	solta += dt; if solta > 5: return
-	var tom := .22 * clampf(1 - solta / .30, 0, 1); var h := dt / 2; var bateu := false
+	var tom := .22 * clampf(1 - solta / .30, 0, 1); var h := dt / 2; var bateu := false; var pe := lerpf(.10, 1.0, smoothstep(.30, .75, solta)); var leve := func(k: int) -> float: return pe if k in [PE_D, PE_E, 19, 20] and pts[k].y < .16 else 1.0      # enquanto o corpo desaba, o pé fica plantado e quem dobra é o joelho
 	for _s in 2:
 		for k in 22:
 			var p: Vector3 = pts[k]; var v: Vector3 = (p - ant[k]) * .992; ant[k] = p; pts[k] = p + v.limit_length(.12) + Vector3(0, -9.8 * h * h * (1 - tom * 2.5), 0)
 		for _i in 7:
 			for c in varas:
 				var a: Vector3 = pts[c[0]]; var b: Vector3 = pts[c[1]]; var e := b - a; var L := e.length(); if c[4] < 1 and L > c[2] * c[4] and L < c[2] * 1.02: continue
-				var alvo: float = c[2] if c[4] == 1.0 or L > c[2] else c[2] * c[4]; e *= .5 * c[3] * (L - alvo) / maxf(L, .001); pts[c[0]] = a + e; pts[c[1]] = b - e
+				var alvo: float = c[2] if c[4] == 1.0 or L > c[2] else c[2] * c[4]; var wa: float = leve.call(c[0]); var wb: float = leve.call(c[1]); e *= c[3] * (L - alvo) / maxf(L, .001) / (wa + wb); pts[c[0]] = a + e * wa; pts[c[1]] = b - e * wb
 			var fr: Vector3 = (pts[COXA_E] - pts[COXA_D]).cross(pts[PEITO] - pts[PELVE]).normalized()
 			for c in [[COXA_D, CANELA_D, PE_D, -1.0], [COXA_E, CANELA_E, PE_E, -1.0], [BRACO_D, ANTE_D, MAO_D, 1.0], [BRACO_E, ANTE_E, MAO_E, 1.0]]:         # joelho e cotovelo só dobram para um lado
 				var u: Vector3 = (pts[c[1]] - pts[c[0]]).normalized(); var w := fr - u * fr.dot(u); if w.length() < .35: continue
-				w = w.normalized() * c[3]; var x: float = (pts[c[2]] - pts[c[1]]).dot(w); if x < .02: pts[c[2]] += w * (.02 - x) * .5; pts[c[1]] -= w * (.02 - x) * .25
+				w = w.normalized() * c[3]; var x: float = (pts[c[2]] - pts[c[1]]).dot(w); if x < .02: var wp: float = leve.call(c[2]); pts[c[2]] += w * (.02 - x) * .5 * wp; pts[c[1]] -= w * (.02 - x) * (.5 - .25 * wp)
 			for k in 22:
 				if pts[k].y >= GROSSO[k]: continue
 				pts[k].y = GROSSO[k]
 				if _i == 6:
 					if pts[k].y - ant[k].y < -.012 and k < 5: bateu = true
-					ant[k] = Vector3(lerpf(ant[k].x, pts[k].x, .35), pts[k].y, lerpf(ant[k].z, pts[k].z, .35))
+					ant[k] = Vector3(lerpf(ant[k].x, pts[k].x, .5), pts[k].y, lerpf(ant[k].z, pts[k].z, .5))
 	if bateu: caiu = true
 	var X: Vector3 = pts[COXA_E] - pts[COXA_D]; var Y: Vector3 = pts[PEITO] - pts[PELVE]; var P := Quaternion((quadro(X, Y) * quadro(lugar[COXA_E] - lugar[COXA_D], lugar[PEITO] - lugar[PELVE]).inverse()).orthonormalized())
 	var C := Quaternion((quadro(pts[BRACO_E] - pts[BRACO_D], pts[PESCOCO] - pts[PEITO]) * quadro(lugar[BRACO_E] - lugar[BRACO_D], lugar[PESCOCO] - lugar[PEITO]).inverse()).orthonormalized())

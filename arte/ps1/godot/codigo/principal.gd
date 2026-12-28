@@ -17,7 +17,6 @@ func area(n: String) -> Rect2:
 		"recarrega": return Rect2(size.x - m * 1.7 - u * 2.9, size.y - m * 1.7 - u * 2, u * 1.1, u)
 		"cheia": return Rect2(size.x - 44 * ui, 4 * ui, 40 * ui, 40 * ui)
 		"som": return Rect2(size.x - 88 * ui, 4 * ui, 40 * ui, 40 * ui)
-		"homem": return Rect2(size.x - 132 * ui, 4 * ui, 40 * ui, 40 * ui)
 		"abre_cheia": return Rect2(size / 2 + Vector2(-130, 34) * gi(), Vector2(260, 54) * gi())
 		"abre_assim": return Rect2(size / 2 + Vector2(-130, 98) * gi(), Vector2(260, 44) * gi())
 	return Rect2()
@@ -35,7 +34,6 @@ func _input(e: InputEvent) -> void:
 			KEY_R: mundo.recarrega()
 			KEY_E: mundo.soca()
 			KEY_Q: mundo.troca_mira()
-			KEY_T: mundo.troca_homem()
 			KEY_M: mundo.mudo = not mundo.mudo
 	elif e is InputEventMouseMotion:
 		if not mundo.toque: mundo.alvo = e.position / ponto
@@ -54,7 +52,6 @@ func _input(e: InputEvent) -> void:
 		elif e.index == dedo: mundo.alvo = (mundo.alvo + e.relative / ponto * 1.25).clamp(Vector2.ONE * 3, size / ponto - Vector2.ONE * 3)
 func clique(p: Vector2, i: int) -> void:
 	if area("cheia").has_point(p): tela_cheia(); return
-	if Mundo.tem_outro() and area("homem").has_point(p): mundo.troca_homem(); return
 	if area("som").has_point(p): mundo.mudo = not mundo.mudo; return
 	if not mundo.comecou:
 		if area("abre_cheia").has_point(p): tela_cheia(); inicio()
@@ -84,13 +81,10 @@ func desenha() -> void:
 	var P := $Painel; var k := float(ponto); var h: Dictionary = mundo.h; var z := 2.2 * ui; var c := area("som").get_center()
 	P.draw_colored_polygon(PackedVector2Array([c + Vector2(-5, -2) * z, c + Vector2(-2, -2) * z, c + Vector2(1, -5) * z, c + Vector2(1, 5) * z, c + Vector2(-2, 2) * z, c + Vector2(-5, 2) * z]), Color("17141f"))
 	if not mundo.mudo: P.draw_rect(Rect2(c + Vector2(2.5, -1.5) * z, Vector2(1, 3) * z), Color("17141f")); P.draw_rect(Rect2(c + Vector2(4.5, -3.5) * z, Vector2(1, 7) * z), Color("17141f"))
-	if Mundo.tem_outro():                                        # botão que troca de homem: cabeça e ombros
-		c = area("homem").get_center(); P.draw_rect(Rect2(c + Vector2(-2, -5) * z, Vector2(4, 4) * z), Color("17141f")); P.draw_rect(Rect2(c + Vector2(-4, 0) * z, Vector2(8, 5) * z), Color("17141f"))
 	c = area("cheia").get_center(); for a in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]: var o: Vector2 = c + a * 4.5 * z; P.draw_rect(Rect2(o - Vector2(.5 + maxf(0, a.x) * 2, .5) * z, Vector2(3, 1) * z), Color("17141f")); P.draw_rect(Rect2(o - Vector2(.5, .5 + maxf(0, a.y) * 2) * z, Vector2(1, 3) * z), Color("17141f"))
 	if not mundo.comecou:
 		P.draw_rect(Rect2(Vector2.ZERO, size), Color("17141f", .72)); escreve("A Cabana na Mata", -118, 32, "d3dcc0"); escreve("Teste em PS1", -84, 16, "d3b48a")
 		var L := ["Alavanca: andar    Até o fim: correr", "Mirar: anda devagar    Soltar: corre"] if mundo.toque else ["WASD: andar    Shift: correr    E: socar", "Botão direito: mirar e soltar    Clique: atirar"]
-		if Mundo.tem_outro(): L.append("Boneco no alto da tela%s: trocar de homem" % ("" if mundo.toque else " ou tecla T"))
 		for i in L.size(): escreve(L[i], -52 + i * 26, 16, "d3dcc0")
 		for b in [["abre_cheia", "4a1a1c", "Jogar em tela cheia", 61], ["abre_assim", "333a3c", "Jogar sem tela cheia", 120]]: P.draw_rect(area(b[0]), Color("17141f")); P.draw_rect(area(b[0]).grow(-3 * gi()), Color(b[1])); escreve(b[2], b[3], 16, "d3dcc0")
 		return

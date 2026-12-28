@@ -19,6 +19,15 @@ G = {g.index: g.name for g in M.vertex_groups}; W = np.zeros((len(X), 17)); D = 
 for v in me.vertices:
     for g in v.groups: n = G[g.group]; W[v.index, IDX[n]] += g.weight; D.setdefault(n, np.zeros(len(X)))[v.index] = g.weight
 W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+if UE:                                                           # mais seco: encolhe cada parte em volta do próprio osso
+    P0 = np.array([B[n][0] for n in OSSOS]); Y = np.zeros_like(X); fim = {5: 6, 6: 7, 8: 9, 9: 10, 11: 12, 12: 13, 14: 15, 15: 16}
+    for k in range(17):
+        if k in fim: a = P0[k]; d = P0[fim[k]] - a; t = np.clip(((X - a) @ d) / (d @ d), 0, 1)[:, None]; c = a + t * d; Q = c + (X - c) * .86
+        elif k < 3: Q = X * [.90, 1, .86]
+        elif k < 5: Q = X * [.95, 1, 1]
+        else: Q = X
+        Y += W[:, k:k + 1] * Q
+    X = Y
 def mao(s, l):
     p = B[OSSOS[7 if l == 'right' else 10]][0]; z = B[DEDO + s][0] - p; z /= np.linalg.norm(z); c = B[POL + s][1] - p; c -= z * (c @ z); return p, z, c / np.linalg.norm(c)
 def gira(X, c, ex, a, w): R = X - c; a = (a * w)[:, None]; return c + R * np.cos(a) + np.cross(np.broadcast_to(ex, R.shape), R) * np.sin(a) + ex * (R @ ex)[:, None] * (1 - np.cos(a))

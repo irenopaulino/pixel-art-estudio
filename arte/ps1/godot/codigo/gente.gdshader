@@ -11,7 +11,7 @@ uniform vec4 clarao = vec4(0.);      // onde a arma acabou de brilhar, e quanto
 varying vec3 v_uv; varying vec3 v_luz; varying float v_nev;
 void vertex() {
 	vec4 v = MODELVIEW_MATRIX * vec4(VERTEX, 1.); vec4 p = PROJECTION_MATRIX * v;
-	p.xy = p.w > .05 ? floor(p.xy / p.w * grade + .5) / grade * p.w : p.xy; POSITION = p;
+	p.xy = p.w > .05 ? floor(p.xy / p.w * grade * 4. + .5) / (grade * 4.) * p.w : p.xy; POSITION = p;
 	vec3 n = normalize((MODEL_MATRIX * vec4(NORMAL, 0.)).xyz);
 	v_luz = COLOR.rgb * mix(vec3(.62, .66, .70), vec3(1.10, 1.08, 1.02), clamp(dot(n, normalize(vec3(.35, .85, .45))) * .6 + .4, 0., 1.));
 	vec3 m = (MODEL_MATRIX * vec4(VERTEX, 1.)).xyz - clarao.xyz; v_luz += vec3(.62, .42, .20) * clarao.w * (.45 + .55 * max(dot(n, -normalize(m + vec3(.001))), 0.)) / (1. + dot(m, m) * .55);
