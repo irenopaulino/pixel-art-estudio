@@ -175,15 +175,30 @@ def cabana():
         [d.px(x, y, K) for x in range(28, 81) for y in range(round(a[1] + 5), round(a[1] + 8)) if d.le(x, y) != K2]      # sombra da tabua
         d.pau(a, b, 7, 4, sem=e)
         for q in (a[0] + 6, b[0] - 6): d.bloco(q, round((a[1] + b[1]) / 2) - 1, 2, 2, K); d.risco((q, round((a[1] + b[1]) / 2) + 1), (q, round((a[1] + b[1]) / 2) + 3), 1, FERR[1])
-    # porta: vao fundo com a lateral direita a mostra, folha vermelha entreaberta para dentro
-    d.forma([(115, 0), (165, 0), (165, -104), (115, -104)], lambda x, y: MAD[max(1, 3 + (x > 160) - (y < -100) + veio(y, x, 7))], 0); d.bloco(120, -99, 41, 100, K); vao(121, -98, 39, 98)
-    for x, y in d.area([(155, -4), (160, 0), (160, -98), (155, -93)]): d.px(x, y, '33231c' if ruido(x, y / 14, 2) > .3 else K)
-    for x, y in d.area([(121, 0), (147, -4), (147, -92), (121, -98)]):
-        u = x - 121; i = u % 6; n = ruido(u * .9, y / 19, 14); d.px(x, y, K if i == 5 or x == 147 else SANG[0] if n < .55 - (i == 4) * .1 or i == 0 else SANG[1])
-    for y in (-19, -80):
-        for x in range(122, 147): e = round((x - 122) * -.05 * (1 if y > -40 else -.6)); d.bloco(x, y + e, 1, 4, SANG[1]); d.px(x, y + e - 1, K); d.px(x, y + e + 4, K); ruido(x / 7, y, 3) > .5 and d.px(x, y + e, SANG[2])
-    d.bloco(142, -43, 4, 5, K); d.bloco(143, -42, 2, 3, '8c6b4a')
-    for i in range(4): d.risco((127 + i * 4, -60 + i % 2 * 2), (124 + i * 4, -38 - i % 3 * 3), 1, K)
+    # porta de tabua, 80 cm x 2 m, aberta uns 25 graus para dentro, com a dobradica na esquerda. Mesmo ponto de fuga da parede
+    d.bloco(121, -98, 40, 98, K2); [d.px(x, y, '322324' if y > -4 else '22242b') for x in range(140, 161) for y in range(-8 - (x - 140) // 6, 1)]      # escuro de dentro e a luz da porta morrendo no assoalho
+    for x, y in d.area([V(160, 0, 0), V(160, 98, 0), V(160, 98, .055), V(160, 0, .055)]): d.px(x, y, '33231c' if ruido(x, y / 14, 2) > .3 else '322324')      # grossura da parede
+    FO = d.area([V(121, 0, 0), V(121, 98, 0), V(155.4, 98, .107), V(155.4, 0, .107)]); LP = 27 / 5; gasto = lambda x, y: ruido(x / 3, y / 9, 15) * .5 + ruido(x / 9, y / 16, 16) * .5
+    for x, y in FO:
+        u = x - 121; q = int(min(4, u // LP)); e = u - q * LP; t = 1 if sorte(q, 3, 5) > .35 else 0
+        c = SANG[t]; n = ruido(x * .9 + q * 5, y / 26, 14)
+        if t and n < .24: c = SANG[0]
+        elif not t and n > .80: c = SANG[1]
+        if gasto(x, y) > .70 - .20 * max(0, (y + 26) / 26): c = MAD[3] if t else MAD[1]        # tinta que descascou, mais no pe
+        if c == SANG[1] and (y < -88 + 5 * ruido(x / 6, 1, 18) or u < 3): c = SANG[0]        # sombra da verga e do batente
+        if y > -5: c = MAD[1]                              # pe encardido
+        if e < 1: c = K if u < 1 else '322324'
+        d.px(x, y, c)
+    direita = max(x for x, y in FO); [d.px(direita, y, SANG[1] if y < -4 else MAD[1]) for y in range(-98, -1)]; [d.px(direita + 1, y, K) for y in range(-98, -1)]     # quina da folha
+    for h in (16, 76):                                      # duas travessas pregadas
+        for x in range(122, direita + 1): y = round(-(h + (x - 121) * .012)); [d.px(x, y + e, c) for e, c in ((-6, SANG[2]), (-5, SANG[1]), (-4, SANG[1]), (-3, SANG[1]), (-2, SANG[0]), (-1, K))]
+        for q in range(5): d.bloco(round(121 + (q + .5) * LP), -h - 4, 1, 2, K)
+    for k in range(4):                                      # arranhao de unha: quatro riscos paralelos, com a madeira clara no fundo
+        for q in fio([(129 + k * 4, -68 + (1, 0, 1, 4)[k]), (124 + k * 4, -44 - (6, 0, 2, 7)[k])]): d.px(*q, MAD[4]); d.px(q[0] + 1, q[1], '322324')
+    d.bloco(direita - 5, -50, 4, 9, K); d.bloco(direita - 4, -49, 2, 7, '3b3332'); d.bloco(direita - 4, -48, 2, 2, FERR[2]); d.px(direita - 3, -44, K)              # espelho, macaneta e buraco da chave
+    for x in range(121, 161): [d.px(x, y, K if y < -95 else '322324') for y in range(-98, -94) if d.le(x, y) not in (K2, None)]        # sombra da verga
+    for x in (118, 163): d.pau((x, 1), (x, -99), 5, 3, sem=x)                      # batentes de pe
+    d.pau((113, -102.5), (168, -102.5), 7, 3, sem=31)                                  # verga deitada
     # telhado: fiadas que apertam para a cumeeira, telha sumindo em mancha e nao em xadrez
     y1, y0 = B0[1], C0[1]; tel = d.area([B0, B1, C1, C0])
     for x, y in tel:
