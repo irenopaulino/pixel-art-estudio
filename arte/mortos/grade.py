@@ -10,6 +10,12 @@ LETRA = dict(zip(CORES, 'KXkFfVvGgCWPMmTtBbLnOSASpqrjhisuy'.replace('SAS', 'aAS'
 assert len(set(LETRA.values())) == len(CORES) == 33
 
 def grava(nome, d):
+    import coisas; 'pinheiro' in nome or coisas.economiza(d)
+    import limpeza, numpy as np
+    f = np.zeros((d.t.h, d.t.w), bool)
+    for x, y in d.fixo:
+        if 0 <= x < d.t.w and 0 <= y < d.t.h: f[y, x] = True
+    i = np.array(limpeza.limpa(d.t.img(), f)); d.t.p = {(int(x), int(y)): '%02x%02x%02x' % tuple(i[y, x, :3]) for y, x in zip(*np.nonzero(i[..., 3]))}
     p = {q: c for q, c in d.t.p.items()}; xs, ys = [x for x, _ in p], [y for _, y in p]; a, b, e, f = min(xs), max(xs), min(ys), max(ys)
     with open(f'{P}/{nome}.txt', 'w') as g:
         g.write('CORES ' + ' '.join(f'{l}={c}' for c, l in LETRA.items() if c in p.values()) + f'\nPE {d.x - a} {d.y - e}\n')
@@ -23,7 +29,7 @@ def le(nome):
 def todos():
     import coisas
     D = {n: getattr(coisas, n) for n in ('cabana', 'carro', 'carroca', 'poco', 'silo', 'covas', 'seca')}
-    for faixa, tons, M in (('longe', ('70857d',) * 3, ((66, 140, .06), (54, 110, .05), (74, 168, .07))), ('meio', ('425359', '425359', '4c5b5c'), ((104, 206, .07), (84, 150, .06), (116, 236, .08))), ('perto', ('17141f', '333a3c', '4c5b5c'), ((156, 262, .08), (180, 290, .1), (140, 214, .07), (168, 318, .12)))):
+    for faixa, tons, M in (('longe', ('70857d',) * 3, ((66, 140, .06), (54, 110, .05), (74, 168, .07))), ('meio', ('425359', '425359', '4c5b5c'), ((104, 206, .07), (84, 150, .06), (116, 236, .08))), ('perto', ('22242b', '333a3c', '4c5b5c'), ((156, 262, .08), (180, 290, .1), (140, 214, .07), (168, 318, .12)))):
         for i, (w, h, nu) in enumerate(M): D[f'pinheiro_{faixa}{i + 1}'] = lambda w=w, h=h, t=tons, s=7 * i + h, nu=nu: coisas.pinheiro(w, h, t, s, nu)
     return D
 if __name__ == '__main__':
