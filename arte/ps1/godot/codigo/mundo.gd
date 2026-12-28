@@ -1,0 +1,241 @@
+class_name Mundo extends Node3D
+## A mesma cabana, em 3D de poucos polígonos. X = de lado, Z = para a câmera. 1 = 1 metro.
+signal morreu(quantos: int)
+const PENTE := 12
+const RECARGA := 1.3
+const NEBLINA := Color(20 / 31.0, 22 / 31.0, 20 / 31.0)
+const CAMERAS := [                                                # [onde fica, para onde olha, abertura, onde o homem tem que estar: x, z, largura, fundura]
+	[Vector3(-4.6, 1.35, 8.6), Vector3(.2, 1.35, 0), 44.0, Rect2(-9, 1.7, 11.6, 6)],
+	[Vector3(11.6, 1.0, 5.6), Vector3(5.2, 1.05, 1.0), 46.0, Rect2(2.6, -5, 10, 13)],
+	[Vector3(3.3, 3.1, 4.6), Vector3(-1.2, .7, .5), 50.0, Rect2(-3.0, -1, 5.6, 2.7)],
+	[Vector3(-8.6, 1.5, 3.6), Vector3(-3.6, 1.1, -.6), 50.0, Rect2(-9, -5, 6.0, 6.7)]]
+static var lista: Array = []
+var cam := Camera3D.new(); var atual := -1; var tempo := 0.0; var barreira: Array = []; var redondos: Array = []; var caixas: Array = []; var laser := MeshInstance3D.new(); var risco := ImmediateMesh.new(); var placas: Array = []; var brilho := 0.0
+var homem: Gente; var h := {}; var zumbis: Array = []; var gotas: Array = []; var direcao := Vector2.ZERO; var correr := false; var comecou := false; var mudo := false; var alvo := Vector2(260, 130); var base := Basis.IDENTITY; var dir_velha := Vector2.ZERO; var sons := {}; var vez := 0; var onda := 0.0; var toque := false
+
+static func material(t: Texture2D, sh := "ps1") -> ShaderMaterial:
+	var m := ShaderMaterial.new(); m.shader = load("res://codigo/%s.gdshader" % sh); m.set_shader_parameter("tex", t); m.set_shader_parameter("neblina", NEBLINA); lista.append(m); return m
+static func tex(n: String) -> Texture2D: return load("res://arte/%s.png" % n)
+func poe(m: Malha, t: String, sh := "ps1") -> MeshInstance3D: var o := MeshInstance3D.new(); o.mesh = m.pronta(); o.material_override = material(tex(t), sh); add_child(o); return o
+func escura(m: Malha) -> void: for k in m.c.size(): m.c[k] *= Color(.7, .68, .68)                 # madeira velha, no tom da cabana 2D
+func tamanho(t: Vector2) -> void: for m in lista: m.set_shader_parameter("grade", t)
+
+func _ready() -> void:
+	lista = []; cam.near = .08; cam.far = 90; add_child(cam); cam.make_current(); chao(); cabana(); carro(); poco(); mata()
+	laser.mesh = risco; var ml := StandardMaterial3D.new(); ml.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ml.vertex_color_use_as_albedo = true; ml.vertex_color_is_srgb = true; laser.material_override = ml; laser.extra_cull_margin = 90; laser.layers = 1; add_child(laser)
+	for n in ["tiro", "seco", "tira", "poe", "acerta", "passo", "golpe", "soco", "corpo", "dor", "geme0", "geme1", "geme2"]: sons[n] = load("res://som/%s.wav" % n)
+	for _i in 8: var p := AudioStreamPlayer.new(); p.name = "s%d" % _i; add_child(p)
+	var v := AudioStreamPlayer.new(); var w: AudioStreamWAV = load("res://som/vento.wav"); w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_end = w.data.size() / 2; v.stream = w; v.volume_db = -10; v.name = "Vento"; add_child(v); v.play(); nova()
+
+# ---------- cenário
+func chao() -> void:
+	var m := Malha.new(); m.quadra([Vector3(-14, 0, -12), Vector3(18, 0, -12), Vector3(18, 0, 20), Vector3(-14, 0, 20)], Vector3.UP, Rect2(0, 0, 1, 1), Vector2i(40, 40), Color(.88, .88, .9), Color(.88, .88, .9)); poe(m, "chao")
+	m = Malha.new(); for q in [[-60, -60, 120, 48], [-60, 20, 120, 40], [-60, -12, 46, 32], [18, -12, 42, 32]]: m.quadra([Vector3(q[0], 0, q[1]), Vector3(q[0] + q[2], 0, q[1]), Vector3(q[0] + q[2], 0, q[1] + q[3]), Vector3(q[0], 0, q[1] + q[3])], Vector3.UP, Rect2(.05, .05, .5, .16), Vector2i(12, 12))
+	poe(m, "chao")
+func cabana() -> void:                                           # 4,1 m por 3,4 m; parede de 2,3 m
+	var E := Color(.52, .5, .5); var m := Malha.new(); m.quadra([Vector3(-2.05, 2.34, 0), Vector3(2.05, 2.34, 0), Vector3(2.05, 0, 0), Vector3(-2.05, 0, 0)], Vector3(0, .35, 1).normalized(), Rect2(0, 0, 1, 1), Vector2i(6, 4), Color(.8, .78, .78)); poe(m, "parede")
+	m = Malha.new()
+	for x: int in [-1, 1]:
+		var X := 2.05 * x; m.quadra([Vector3(X, 2.34, -3.4), Vector3(X, 2.34, 0), Vector3(X, 0, 0), Vector3(X, 0, -3.4)], Vector3(x, .2, .0).normalized(), Rect2(0, 0, 2, 1), Vector2i(5, 4), Color(1.1, 1.05, 1.05), Color(1.3, 1.25, 1.25))
+		for k in 4: var a := k / 4.0; var b := (k + 1) / 4.0; m.quadra([Vector3(X, 2.34 + 1.32 * b, -1.7 - 1.7 * (1 - b)), Vector3(X, 2.34 + 1.32 * b, -1.7 + 1.7 * (1 - b)), Vector3(X, 2.34 + 1.32 * a, -1.7 + 1.7 * (1 - a)), Vector3(X, 2.34 + 1.32 * a, -1.7 - 1.7 * (1 - a))], Vector3(x, .1, 0), Rect2(a * .5, a * .5, 1 - a, .12))
+	m.quadra([Vector3(2.05, 2.34, -3.4), Vector3(-2.05, 2.34, -3.4), Vector3(-2.05, 0, -3.4), Vector3(2.05, 0, -3.4)], Vector3.FORWARD, Rect2(0, 0, 3, 1), Vector2i(5, 3)); poe(m, "lateral")
+	m = Malha.new(); var A := 3.72; var B := 2.13; var fr := .34; var W := 2.42                                      # telhado com beiral
+	m.quadra([Vector3(-W, A, -1.7), Vector3(W, A, -1.7), Vector3(W, B, fr), Vector3(-W, B, fr)], Vector3(0, .79, .61), Rect2(0, 0, 1, 1), Vector2i(8, 4)); m.quadra([Vector3(W, A, -1.7), Vector3(-W, A, -1.7), Vector3(-W, B, -3.74), Vector3(W, B, -3.74)], Vector3(0, .79, -.61), Rect2(0, 0, 1, 1), Vector2i(8, 4))
+	m.quadra([Vector3(-W, A - .10, -1.7), Vector3(W, A - .10, -1.7), Vector3(W, B - .10, fr), Vector3(-W, B - .10, fr)], Vector3.DOWN, Rect2(0, 0, 1, 1), Vector2i(4, 2), Color(.4, .4, .42), Color(.4, .4, .42)); poe(m, "telha")
+	m = Malha.new()
+	for x: float in [-W, W]: for z in [fr, -3.74]: m.barra(Vector3(x, B - .06, z), Vector3(x, A - .04, -1.7), .07, Rect2(0, 0, 1, 1))
+	m.barra(Vector3(-W, B - .06, fr), Vector3(W, B - .06, fr), .06, Rect2(0, 0, 2, 1)); m.barra(Vector3(-W, A, -1.7), Vector3(W, A, -1.7), .07, Rect2(0, 0, 2, 1))
+	for x: float in [-2.05, 2.05]: m.barra(Vector3(x, 0, .02), Vector3(x, 2.2, .02), .075, Rect2(0, 0, 1, 1))
+	for x: float in [.42, 1.36]: m.barra(Vector3(x, 0, .05), Vector3(x, 2.02, .05), .06)
+	m.barra(Vector3(.26, 2.08, .07), Vector3(1.58, 2.10, .07), .09); m.caixa(Vector3(.3, 0, .02), Vector3(1.5, .12, .55), Rect2(0, 0, 1, 1), E)
+	for q in [[-1.62, 1.68, -.38, 1.80], [-1.66, 1.10, -.42, 1.02], [-1.50, 1.42, -.55, 1.33]]: m.barra(Vector3(q[0], q[1], .06), Vector3(q[2], q[3], .06), .055)
+	escura(m); poe(m, "viga"); m = Malha.new(); m.caixa(Vector3(.62, 2.6, -1.3), Vector3(1.18, 4.55, -.78), Rect2(0, 0, 1, 1), Color.WHITE, Vector2i(1, 2)); m.caixa(Vector3(.56, 4.5, -1.36), Vector3(1.24, 4.64, -.72), Rect2(0, 0, 1, .15)); poe(m, "pedra")
+	m = Malha.new(); var O := Rect2(.26, .515, .02, .005); var c := Vector3(.92, 2.30, .16)                                    # crânio de veado em cima da porta
+	m.caixa(c - Vector3(.06, .16, .02), c + Vector3(.06, .06, .10), O)
+	for x: int in [-1, 1]:
+		var p := c + Vector3(.05 * x, .06, .04); for q in [[Vector3(.16, .12, .05), .022], [Vector3(.10, .22, .02), .018], [Vector3(-.03, .16, 0), .014]]: var z: Vector3 = p + Vector3(q[0].x * x, q[0].y, q[0].z); m.barra(p, z, q[1], O); m.barra(z, z + Vector3(.02 * x, .13, .08), .012, O); p = z
+	poe(m, "homem"); barreira.append(Rect2(-2.2, -3.6, 4.4, 3.75)); caixas.append(AABB(Vector3(-2.1, 0, -3.5), Vector3(4.2, 3.0, 3.55)))
+func carro() -> void:                                            # frente para a esquerda, como no desenho. Medidas em pontos do desenho, 49 por metro
+	var X := 4.2; var Z := .1; var m := Malha.new(); var E := [[9, 62, 62, 78, .60, .5], [22, 54, 54, 88, .74, .62], [50, 52, 52, 90, .82, .70], [79, 49, 49, 91, .84, .72], [87, 47, 46, 91, .84, .70], [103, 47, 25, 91, .84, .56], [130, 47, 23, 91, .84, .58], [152, 47, 27, 91, .84, .57], [172, 49, 37, 91, .84, .54], [192, 54, 49, 91, .84, .56], [218, 58, 57, 90, .82, .60], [238, 68, 66, 86, .70, .52], [246, 78, 77, 84, .58, .44]]
+	var uv := func(x: float, y: float) -> Vector2: return Vector2(x / 249, y / 105)
+	var alto := func(y: float) -> float: return (105 - y) / 49.0
+	for k in E.size() - 1:
+		var a: Array = E[k]; var b: Array = E[k + 1]; var xa: float = X + a[0] / 49.0; var xb: float = X + b[0] / 49.0
+		for l: int in [-1, 1]:
+			var P := [[[a[3], .90 * a[4]], [b[3], .90 * b[4]]], [[lerpf(a[1], a[3], .45), a[4]], [lerpf(b[1], b[3], .45), b[4]]], [[a[1], .93 * a[4]], [b[1], .93 * b[4]]], [[a[2], a[5]], [b[2], b[5]]]]; var N := [Vector3(0, -.1, l), Vector3(0, .4, l).normalized(), Vector3(0, .7, l).normalized()]
+			for j in 3:
+				var z := m.v.size()
+				for q in [[a, P[j + 1][0], xa], [b, P[j + 1][1], xb], [b, P[j][1], xb], [a, P[j][0], xa]]: m.canto(Vector3(q[2], alto.call(q[1][0]), Z + l * q[1][1]), N[j], uv.call(q[0][0], minf(q[1][0], 92)), Color.WHITE)
+				m.i.append_array([z, z + 1, z + 2, z, z + 2, z + 3])
+		var vidro: bool = a[0] == 87 or a[0] == 152 or a[0] == 172; var y0: float = 38.0 if vidro else 27.0; var r := Rect2(118.0 / 249, 36.0 / 105, 12.0 / 249, 8.0 / 105) if vidro else Rect2(110.0 / 249, 60.0 / 105, 26.0 / 249, 10.0 / 105)
+		var za: float = a[5]; var zb: float = b[5]; m.quadra([Vector3(xa, alto.call(a[2]), Z - za), Vector3(xb, alto.call(b[2]), Z - zb), Vector3(xb, alto.call(b[2]), Z + zb), Vector3(xa, alto.call(a[2]), Z + za)], Vector3(-.6 if a[0] == 87 else .3, .9, 0).normalized(), r, Vector2i(1, 2), Color(1.12, 1.12, 1.1), Color(1.12, 1.12, 1.1))
+	var T := func(x0, y0, x1, y1) -> Rect2: return Rect2(x0 / 249.0, y0 / 105.0, (x1 - x0) / 249.0, (y1 - y0) / 105.0)
+	m.quadra([Vector3(X + .18, alto.call(62), Z - .6), Vector3(X + .18, alto.call(62), Z + .6), Vector3(X + .18, alto.call(80), Z + .58), Vector3(X + .18, alto.call(80), Z - .58)], Vector3.LEFT, T.call(24, 58, 50, 68)); m.quadra([Vector3(X + .15, alto.call(66), Z - .24), Vector3(X + .15, alto.call(66), Z + .24), Vector3(X + .15, alto.call(80), Z + .2), Vector3(X + .15, alto.call(80), Z - .2)], Vector3.LEFT, T.call(7, 71, 13, 83))
+	for l: float in [-.42, .42]: m.caixa(Vector3(X + .10, alto.call(70), Z + l - .09), Vector3(X + .22, alto.call(60), Z + l + .09), T.call(10, 60, 13, 68))
+	for q in [[-.02, .10], [4.9, 5.05]]: m.caixa(Vector3(X + q[0], alto.call(91), Z - .82), Vector3(X + q[1], alto.call(85), Z + .82), T.call(218, 84, 246, 89))
+	m.barra(Vector3(X + 1.68, alto.call(48), Z - .02), Vector3(X + .50, alto.call(0), Z - .02), .02, T.call(120, 60, 140, 66)); var g := Vector3(.72, .88, 0).normalized()
+	for s: float in [0, .03]: m.quadra([Vector3(X + .50, alto.call(2) + s, Z - .52), Vector3(X + .50, alto.call(2) + s, Z + .52), Vector3(X + 1.68, alto.call(48) + s, Z + .62), Vector3(X + 1.68, alto.call(48) + s, Z - .62)], -g if s == 0 else g, T.call(112, 62, 140, 74) if s else T.call(30, 80, 60, 88), Vector2i(2, 3))
+	m.quadra([Vector3(X + .5, alto.call(52) + .02, Z - .6), Vector3(X + 1.65, alto.call(48) + .02, Z - .6), Vector3(X + 1.65, alto.call(48) + .02, Z + .6), Vector3(X + .5, alto.call(52) + .02, Z + .6)], Vector3.UP, T.call(118, 36, 130, 44)); m.caixa(Vector3(X + .75, alto.call(52), Z - .25), Vector3(X + 1.35, alto.call(44), Z + .25), T.call(39, 44, 55, 51))
+	m.caixa(Vector3(X + 1.38, 0, Z + .45), Vector3(X + 1.78, .26, Z + .7), T.call(67, 94, 86, 104))
+	for q in [[187, 88, 19, .70], [187, 88, 19, -.70], [45, 87, 8, .72], [45, 87, 8, -.72]]:
+		var cx: float = X + q[0] / 49.0; var cy: float = maxf(alto.call(q[1]), q[2] / 49.0); var R: float = q[2] / 49.0; var l := signf(q[3]); var c := m.v.size(); var gr := .17 if q[2] > 10 else .03
+		for k in 10: var a := TAU * k / 10; m.canto(Vector3(cx + cos(a) * R, cy + sin(a) * R, Z + q[3] + l * gr), Vector3(0, .3, l), uv.call(q[0] + cos(a) * q[2] * .96, q[1] - sin(a) * q[2] * .96))
+		for k in range(1, 9): m.i.append_array([c, c + k, c + k + 1])
+		for k in 10: var a := TAU * k / 10; var b := TAU * (k + 1) / 10; m.quadra([Vector3(cx + cos(a) * R, cy + sin(a) * R, Z + q[3]), Vector3(cx + cos(b) * R, cy + sin(b) * R, Z + q[3]), Vector3(cx + cos(b) * R, cy + sin(b) * R, Z + q[3] + l * gr), Vector3(cx + cos(a) * R, cy + sin(a) * R, Z + q[3] + l * gr)], Vector3(cos(a), sin(a), 0), T.call(172, 84, 175, 88))
+	poe(m, "carro"); mancha(Vector3(X + 2.55, .012, Z), Vector2(5.4, 2.4)); barreira.append(Rect2(X - .15, Z - 1.0, 5.3, 2.0)); caixas.append(AABB(Vector3(X + .1, 0, Z - .84), Vector3(4.9, 1.1, 1.68))); caixas.append(AABB(Vector3(X + 1.9, 1.0, Z - .6), Vector3(1.8, .62, 1.2)))
+func poco() -> void:
+	var C := Vector3(-5.2, 0, .4); var m := Malha.new()
+	for k in 10:
+		var a := TAU * k / 10; var b := TAU * (k + 1) / 10; var P := func(t, r, y) -> Vector3: return C + Vector3(cos(t) * r, y, sin(t) * r)
+		m.quadra([P.call(a, .72, .62), P.call(b, .72, .62), P.call(b, .78, 0), P.call(a, .78, 0)], Vector3(cos(a), .2, sin(a)).normalized(), Rect2(k * .2, .1, .2, .85), Vector2i.ONE, Color.WHITE, Color(.7, .7, .7)); m.quadra([P.call(a, .72, .62), P.call(b, .72, .62), P.call(b, .52, .62), P.call(a, .52, .62)], Vector3.UP, Rect2(k * .2, .2, .2, .25)); m.quadra([P.call(a, .52, .62), P.call(b, .52, .62), P.call(b, .5, .1), P.call(a, .5, .1)], -Vector3(cos(a), 0, sin(a)), Rect2(k * .2, .1, .2, .85), Vector2i.ONE, Color(.4, .4, .45), Color(.05, .05, .08))
+		m.quadra([P.call(a, .5, .12), P.call(b, .5, .12), C + Vector3(0, .12, 0), C + Vector3(0, .12, 0)], Vector3.UP, Rect2(0, 0, .1, .1), Vector2i.ONE, Color(.05, .05, .08), Color(.05, .05, .08))
+	poe(m, "poco_pedra"); m = Malha.new()
+	for x: float in [-.66, .66]: m.barra(C + Vector3(x, 0, 0), C + Vector3(x, 1.95, 0), .055)
+	m.barra(C + Vector3(-.8, 1.35, 0), C + Vector3(.8, 1.35, 0), .08); m.barra(C + Vector3(.8, 1.35, 0), C + Vector3(.95, 1.35, 0), .02); m.barra(C + Vector3(.95, 1.35, 0), C + Vector3(.95, 1.08, .1), .02); m.barra(C + Vector3(0, 1.3, 0), C + Vector3(0, .95, 0), .012); m.caixa(C + Vector3(-.12, .72, -.12), C + Vector3(.12, .96, .12)); escura(m); poe(m, "viga")
+	m = Malha.new(); for z: int in [-1, 1]: m.quadra([C + Vector3(-.92, 2.35, 0), C + Vector3(.92, 2.35, 0), C + Vector3(1.0, 1.78, .72 * z), C + Vector3(-1.0, 1.78, .72 * z)], Vector3(0, .7, .7 * z), Rect2(0, 0, 1, 1), Vector2i(3, 2))
+	poe(m, "poco_telha"); mancha(C + Vector3(0, .012, 0), Vector2(2.2, 2.0)); redondos.append([C.x, C.z, 1.0]); caixas.append(AABB(C - Vector3(.75, 0, .75), Vector3(1.5, .62, 1.5)))
+func mancha(p: Vector3, t: Vector2) -> MeshInstance3D: var m := Malha.new(); m.quadra([Vector3(-t.x / 2, 0, -t.y / 2), Vector3(t.x / 2, 0, -t.y / 2), Vector3(t.x / 2, 0, t.y / 2), Vector3(-t.x / 2, 0, t.y / 2)], Vector3.UP, Rect2(0, 0, 1, 1), Vector2i(2, 2)); var o := poe(m, "chao", "ps1_sombra"); o.position = p; return o
+func mata() -> void:                                             # pinheiros: placas com o desenho do jogo, viradas para a câmera em cada corte
+	var R := RandomNumberGenerator.new(); R.seed = 11; var tam := [Vector2(136, 263), Vector2(165, 291), Vector2(116, 215), Vector2(144, 319)]; var L := [[Vector3(-3.6, 0, -2.6), "seca", Vector2(217, 211)]]
+	for _n in 900:
+		var p := Vector3(R.randf_range(-34, 40), 0, R.randf_range(-34, 34)); var j := R.randi_range(0, 3)
+		if p.x > -10.5 and p.x < 13.5 and p.z > -5.4 and p.z < 10.5 or absf(p.z - 3.5) < 3.2: continue
+		if L.any(func(q): return Vector2(q[0].x - p.x, q[0].z - p.z).length() < 1.7): continue
+		if CAMERAS.any(func(c): return Vector2(c[0].x - p.x, c[0].z - p.z).length() < 3.5): continue
+		L.append([p, "pinheiro%d" % (j + 1), tam[j] * R.randf_range(.95, 1.35)])
+	var M := {}
+	for q in L:
+		var t: Vector2 = q[2] / 49.0; var o := MeshInstance3D.new(); var m := Malha.new(); m.quadra([Vector3(-t.x / 2, t.y, 0), Vector3(t.x / 2, t.y, 0), Vector3(t.x / 2, -.04, 0), Vector3(-t.x / 2, -.04, 0)], Vector3(0, .5, .5), Rect2(0, 0, 1, 1), Vector2i(1, 3), Color(1.0, 1.0, 1.0), Color(.86, .88, .9)); o.mesh = m.pronta()
+		if not M.has(q[1]): M[q[1]] = material(tex(q[1]))
+		o.material_override = M[q[1]]; o.position = q[0]; add_child(o); placas.append(o)
+	redondos.append([-3.6, -2.6, .4]); var m := Malha.new()
+	for _n in 420:
+		var p := Vector3(R.randf_range(-12, 15), 0, R.randf_range(-7, 10)); if absf(p.z - 3.5 - .5 * sin(p.x * .33 + 1)) < 1.9 or barreira.any(func(b): return b.grow(-.1).has_point(Vector2(p.x, p.z))): continue
+		var w := R.randf_range(.22, .42); var a := R.randf() * PI
+		for k in 2: var d := Vector3(cos(a + k * PI / 2), 0, sin(a + k * PI / 2)) * w; var y := Vector3(0, w * 1.3, 0); m.quadra([p - d + y, p + d + y, p + d, p - d], Vector3(0, .8, .3), Rect2(.02, .02, .96, .96))
+	poe(m, "mato")
+
+# ---------- quem anda
+func nova() -> void:
+	if homem: homem.queue_free(); h.sombra.queue_free()
+	for z in zumbis: z.g.queue_free(); z.sombra.queue_free()
+	zumbis = []; gotas = []; homem = Gente.new(); add_child(homem); homem.monta(tex("homem")); h = {p = Vector2(.2, 3.2), v = Vector2.ZERO, giro = 0.0, fase = .25, vida = 4, tiros = PENTE, rec = 0.0, mira = 0.0, sobe = 0.0, espera = 0.0, coice = 0.0, soco = 0.0, golpe = 0, bateu = false, dor = 0.0, morto = 0.0, empurra = Vector2.ZERO, firme = 0.0, corre = false, sombra = mancha(Vector3.ZERO, Vector2(.95, .7)), alvo3 = Vector3(3, 1, 3), quem = null, mortos = 0}
+	atual = -1; camera(); for p in [Vector2(-6.8, 3.4), Vector2(9.6, 2.6), Vector2(2.4, -4.4)]: nasce(p)
+func nasce(p: Vector2) -> void: var g := Gente.new(); add_child(g); g.monta(tex("zumbi"), .88, false); zumbis.append({g = g, p = p, giro = 0.0, fase = randf(), vida = 4.0, dor = 0.0, bote = 0.0, cai = 0.0, geme = randf_range(1, 5), vel = randf_range(.5, .72), empurra = Vector2.ZERO, sombra = mancha(Vector3.ZERO, Vector2(.95, .7))})
+func anda_para(p: Vector2, d: Vector2, r: float) -> Vector2:     # encosta e escorrega
+	p += d
+	for b in barreira:
+		var q: Rect2 = b.grow(r); if not q.has_point(p): continue
+		var f := [p.x - q.position.x, q.end.x - p.x, p.y - q.position.y, q.end.y - p.y]; var k: int = f.find(f.min()); if k < 2: p.x = q.position.x if k == 0 else q.end.x
+		else: p.y = q.position.y if k == 2 else q.end.y
+	for c in redondos: var e := p - Vector2(c[0], c[1]); if e.length() < c[2] + r: p = Vector2(c[0], c[1]) + e.normalized() * (c[2] + r)
+	return p.clamp(Vector2(-7.4, -4.6), Vector2(10.0, 6.6))
+func camera() -> void:                                           # corte seco quando ele sai da área da câmera
+	if atual >= 0 and (CAMERAS[atual][3] as Rect2).grow(.45).has_point(h.p): return
+	var n := maxi(0, atual)
+	for k in CAMERAS.size(): if CAMERAS[k][3].has_point(h.p): n = k; break
+	if n == atual: return
+	atual = n; var c: Array = CAMERAS[n]; cam.position = c[0]; cam.look_at(c[1]); cam.fov = c[2]
+	for o in placas: var d: Vector3 = cam.position - o.position; o.rotation.y = atan2(d.x, d.z)
+func toca(n: String, db := 0.0) -> void: if not mudo: var p: AudioStreamPlayer = get_node("s%d" % vez); vez = (vez + 1) % 8; p.stream = sons[n]; p.volume_db = db - 4; p.play()
+func respinga(p: Vector3, n: int, d: Vector3) -> void: for k in n: gotas.append([p, d * randf_range(.3, 1.6) + Vector3(randf_range(-.6, .6), randf_range(0, 1.6), randf_range(-.6, .6)), randf_range(.5, 1.1), [Color("7b3c3c"), Color("4a1a1c"), Color("934a4c")][k % 3]])
+
+func mirado() -> void:                                           # o que está debaixo da mira
+	var o := cam.project_ray_origin(alvo); var d := cam.project_ray_normal(alvo); var longe := 40.0; h.quem = null
+	if d.y < -.01: longe = minf(longe, -o.y / d.y)
+	for b in caixas: var q = b.intersects_segment(o, o + d * longe); if q != null: longe = minf(longe, o.distance_to(q))
+	for z in zumbis:
+		if z.vida <= 0: continue
+		for k in [[Gente.CABECA, .15, .10], [Gente.PEITO, .24, .08], [Gente.PELVE, .22, 0.0], [Gente.CANELA_D, .16, 0.0], [Gente.CANELA_E, .16, 0.0]]:
+			var c: Vector3 = z.g.esq.global_transform * z.g.esq.get_bone_global_pose(k[0]) * Vector3(0, k[2], 0); var t := (c - o).dot(d); if t > 0 and t < longe + .3 and (o + d * t).distance_to(c) < k[1]: longe = t; h.quem = z; h.parte = k[0]
+	h.alvo3 = o + d * longe
+func atira() -> void:
+	if h.morto > 0 or h.rec > 0 or h.espera > 0 or h.soco > 0: return
+	h.firme = .8; h.mira = 3.0
+	if h.sobe < .85: h.pede = true; return
+	h.pede = false
+	if h.tiros <= 0: toca("seco"); recarrega(); return
+	h.tiros -= 1; h.espera = .24; h.coice = 1.0; brilho = .06; toca("tiro", 2); mirado()
+	if h.quem: fere(h.quem, 9.0 if h.parte == Gente.CABECA else 1.0 if h.parte == Gente.PEITO or h.parte == Gente.PELVE else .7, h.alvo3, 1.1); toca("acerta")
+	if h.tiros <= 0: recarrega()
+func recarrega() -> void: if h.rec <= 0 and h.tiros < PENTE and h.morto <= 0 and h.soco <= 0: h.rec = RECARGA; h.mira = 3.0; toca("tira")
+func soca() -> void:
+	if h.morto > 0 or h.rec > 0 or h.soco > 0: return
+	h.soco = .42; h.bateu = false; h.golpe = 1 - h.golpe; h.pede = false; toca("golpe", -4); var m = null; var k := 1.9
+	for z in zumbis: if z.vida > 0 and z.p.distance_to(h.p) < k: k = z.p.distance_to(h.p); m = z
+	if m: h.giro = atan2(m.p.x - h.p.x, m.p.y - h.p.y)
+func fere(z: Dictionary, quanto: float, onde: Vector3, forca: float) -> void:
+	var d: Vector2 = (z.p - h.p).normalized(); z.vida -= quanto; z.dor = .4; z.bote = 0; z.empurra = d * forca * 2.4; respinga(onde, 10, Vector3(d.x, .4, d.y)); if z.vida <= 0: h.mortos += 1; z.cai = .001; z.giro = atan2(-d.x, -d.y)
+
+func _physics_process(dt: float) -> void:
+	tempo += dt; brilho -= dt; var F := homem; h.espera -= dt; h.firme -= dt; h.dor -= dt; h.coice = maxf(0, h.coice - dt / .15); h.mira = maxf(0, h.mira - dt)
+	if h.morto > 0:
+		h.morto += dt; F.cai(minf(1, h.morto / 1.0)); F.aplica(dt, 14)
+		if h.morto > 2.2 and h.morto - dt <= 2.2: morreu.emit(h.mortos)
+	else:
+		var dir := direcao.limit_length(1); var frente := -cam.global_transform.basis.z; frente.y = 0
+		if dir.length() < .15 or absf(dir.angle_to(dir_velha)) > .6: base = Basis.looking_at(frente.normalized()); dir_velha = dir              # depois do corte ele segue reto até você mudar o comando
+		var m3 := base * Vector3(dir.x, 0, dir.y); var quer := Vector2(m3.x, m3.z); var livre: bool = h.soco <= 0 and h.rec <= 0; var corre: bool = correr and livre and h.firme <= 0 and dir.length() > .15
+		if corre: h.mira = 0.0
+		h.v = h.v.move_toward(quer * (3.0 if corre else .95 if h.mira > 0 else 1.35) * (.2 if h.soco > 0 else 1.0), dt * 15); h.empurra *= exp(-9 * dt); var antes: Vector2 = h.p; h.p = anda_para(h.p, (h.v + h.empurra) * dt, .24)
+		var fez: float = (h.p - antes - h.empurra * dt).length(); var andando: bool = h.v.length() > .15 and fez > dt * .1; h.corre = h.v.length() > 1.9 and h.mira <= 0
+		mirado(); var para: Vector2 = Vector2(h.alvo3.x, h.alvo3.z) - h.p
+		if h.mira > 0 and h.soco <= 0 and para.length() > .5: h.giro = lerp_angle(h.giro, atan2(para.x, para.y), 1 - exp(-18 * dt))
+		elif andando and h.soco <= 0: h.giro = lerp_angle(h.giro, atan2(h.v.x, h.v.y), 1 - exp(-13 * dt))
+		var olha := Vector2(sin(h.giro), cos(h.giro)); var pisou := floori(h.fase * 2)
+		if andando: h.fase += fez / (2.05 if h.corre else 1.08) * (-1.0 if h.v.dot(olha) < -.2 else 1.0)
+		if andando and floori(h.fase * 2) != pisou: toca("passo", -3 if h.corre else -8)
+		if h.corre: F.corre(h.fase)
+		elif andando: F.anda(h.fase)
+		else: F.parado(tempo); h.fase = .25
+		h.sobe = clampf(h.sobe + (dt / .16 if h.mira > 0 and h.soco <= 0 else -dt / .2), 0, 1); if h.get("pede", false) and h.sobe >= .85: atira()
+		if h.sobe > .01 and h.soco <= 0:
+			var p := Vector3(h.p.x, 0, h.p.y); var baixo := p + Vector3(olha.x * .5, .1, olha.y * .5); var a: Vector3 = h.alvo3 if para.length() > .5 else p + Vector3(olha.x * 2, 1.2, olha.y * 2); a = baixo.lerp(a, smoothstep(0, 1, h.sobe))
+			if h.rec > 0: a = a.lerp(baixo, sin((1 - h.rec / RECARGA) * PI) * .55)
+			F.aponta(a, h.coice)
+		if h.soco > 0:
+			h.soco = maxf(0, h.soco - dt); var u: float = 1 - h.soco / .42; F.soco(u, h.golpe)
+			if u > .42 and not h.bateu:
+				h.bateu = true
+				for z in zumbis:
+					var e: Vector2 = z.p - h.p
+					if z.vida > 0 and e.length() < 1.25 and e.normalized().dot(olha) > .4: fere(z, .8 + .8 * h.golpe, Vector3(z.p.x - e.normalized().x * .15, 1.45, z.p.y - e.normalized().y * .15), 1.8 + h.golpe * .6); toca("soco", 3); if h.golpe == 0: break
+		if h.rec > 0: var r: float = h.rec; h.rec -= dt; if r > .45 and h.rec <= .45: toca("poe")
+		if h.rec <= 0 and h.rec + dt > 0 and h.tiros < PENTE and h.get("rr", false): h.tiros = PENTE
+		h.rr = h.rec > 0
+		F.aplica(dt, 40 if h.soco > 0 else 26 if h.sobe > .5 else 20); camera()
+	F.position = Vector3(h.p.x, 0, h.p.y); F.rotation.y = h.giro; h.sombra.position = Vector3(h.p.x, .014, h.p.y); F.mat.set_shader_parameter("apaga", .25 if h.dor > .75 else 0.0)
+	for z in zumbis.duplicate(): zumbi(z, dt)
+	if comecou and h.morto <= 0: onda -= dt; if onda < 0 and zumbis.filter(func(z): return z.vida > 0).size() < 4: onda = 6.0; nasce([Vector2(-7.3, 3.4), Vector2(9.9, 2.6), Vector2(-3, 6.5), Vector2(3.0, -4.4)].filter(func(p): return p.distance_to(h.p) > 5).pick_random())
+	for k in range(gotas.size() - 1, -1, -1): var g: Array = gotas[k]; g[1].y -= 9.8 * dt; g[0] += g[1] * dt; g[2] -= dt; if g[0].y < .02: g[0].y = .02; g[1] = Vector3.ZERO
+	gotas = gotas.filter(func(g): return g[2] > 0); riscos()
+func zumbi(z: Dictionary, dt: float) -> void:
+	var g: Gente = z.g; g.position = Vector3(z.p.x, 0, z.p.y); g.rotation.y = z.giro; z.sombra.position = Vector3(z.p.x, .013, z.p.y)
+	if z.cai > 0:
+		var antes: float = z.cai; z.cai += dt; g.cai(minf(1, z.cai / .85)); g.aplica(dt, 16); z.empurra *= exp(-6 * dt); z.p = anda_para(z.p, z.empurra * dt, .2)
+		if antes < .7 and z.cai >= .7: toca("corpo")
+		if z.cai > 14: g.queue_free(); z.sombra.queue_free(); zumbis.erase(z)
+		return
+	var e: Vector2 = h.p - z.p; z.geme -= dt; if z.geme < 0: z.geme = randf_range(4, 9); toca("geme%d" % (randi() % 3), -6 - e.length())
+	z.empurra *= exp(-7 * dt); z.p = anda_para(z.p, z.empurra * dt, .24); g.arrasta(z.fase, tempo + z.vel * 40, 0.0)
+	if z.dor > 0: z.dor -= dt; g.leva(1 - z.dor / .4)
+	elif z.bote > 0:
+		var a: float = z.bote; z.bote -= dt; g.arrasta(z.fase, tempo, 1 - z.bote / .8)
+		if a > .36 and z.bote <= .36 and e.length() < 1.05 and h.morto <= 0 and h.dor <= 0: h.vida -= 1; h.dor = .9; h.empurra = e.normalized() * 2.5; toca("dor"); respinga(Vector3(h.p.x, 1.4, h.p.y), 8, Vector3(e.x, .3, e.y)); if h.vida <= 0: h.morto = .001
+	elif not comecou or h.morto > 0: pass
+	elif e.length() < .8: z.bote = .8
+	else:
+		var d := e.normalized(); for o in zumbis: if o != z and o.vida > 0 and o.p.distance_to(z.p) < 1.1: d += (z.p - o.p).normalized() * (1.1 - o.p.distance_to(z.p)) * 3.5
+		var novo := anda_para(z.p, d.normalized() * z.vel * dt, .24); if novo.distance_to(z.p) < z.vel * dt * .4: novo = anda_para(z.p, Vector2(-d.y, d.x) * z.vel * dt * (1.0 if z.vel > .6 else -1.0), .24)
+		z.fase += novo.distance_to(z.p) / .74; z.p = novo
+	if e.length() > .1: z.giro = lerp_angle(z.giro, atan2(e.x, e.y), 1 - exp(-5 * dt))
+	g.aplica(dt, 18)
+func riscos() -> void:                                           # laser, clarão e sangue
+	risco.clear_surfaces(); var arma: bool = h.sobe >= .85 and h.rec <= 0 and h.morto <= 0 and h.soco <= 0 and comecou
+	if arma: risco.surface_begin(Mesh.PRIMITIVE_LINES); var b := homem.boca(); risco.surface_set_color(Color("e0474c")); risco.surface_add_vertex(b); risco.surface_set_color(Color("e0474c")); risco.surface_add_vertex(h.alvo3); risco.surface_end()
+	if gotas.is_empty() and brilho <= 0: return
+	risco.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var x := cam.global_transform.basis.x; var y := cam.global_transform.basis.y; var L := gotas.map(func(g): return [g[0], .022, g[3]])
+	if brilho > 0: var b := homem.boca(); var d: Vector3 = (h.alvo3 - b).normalized(); for k in 4: L.append([b + d * k * .09, [.10, .08, .05, .03][k], [Color("fcccc5"), Color("e5d0a9")][k / 2]])
+	for g in L:
+		for q in [-x - y, x - y, x + y, -x - y, x + y, -x + y]: risco.surface_set_color(g[2]); risco.surface_add_vertex(g[0] + q * g[1])
+	risco.surface_end()
