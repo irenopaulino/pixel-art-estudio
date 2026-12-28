@@ -86,5 +86,5 @@ def pinta(nome):
     p = Image.new('RGBA', (W, H)); E = np.array([cena.o.rgb(c) for c in ('17141f', '17141f', '22242b', '22242b')])
     for n, dx, desce in frente:
         i, ax, ay = grade.le(f'pinheiro_perto{n}'); a = np.array(i); luz = a[..., :3].astype(int).sum(-1); a[..., :3] = np.where((luz > 190)[..., None], (51, 58, 60), np.where((luz > 150)[..., None], (34, 36, 43), (23, 20, 31))); a[a[..., 3] == 0] = 0; i = Image.fromarray(a, 'RGBA'); i = ImageOps.mirror(i) if dx < 0 else i; b = Image.new('RGBA', (W, H)); b.paste(i, (W // 2 + dx - i.width // 2, H - ALTO + ALTO + desce - ay), i); p.alpha_composite(b)
-    t = Tela(W, H); mata.frente(t, W, 401, H, random.Random(nome)); p.alpha_composite(t.img()); p.quantize(16, dither=0).save(f'{G}/p_{nome}.png', optimize=True)
+    t = Tela(W, H); mata.frente(t, W, 401, H, random.Random(nome)); p.alpha_composite(t.img()); p.save(f'{G}/p_{nome}.png', optimize=True)
     return nome
