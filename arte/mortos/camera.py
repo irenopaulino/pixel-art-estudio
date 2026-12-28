@@ -6,7 +6,7 @@ from PIL import Image, ImageOps
 import cena, grade, mata, limpeza
 from cena import Tela
 from materiais import neblina
-W, H, ALTO, HOR, CHAO, PROF, OLHO = 900, 420, 90, 175, 287, 300, 112
+W, H, ALTO, HOR, CHAO, PROF, OLHO = 1240, 420, 90, 175, 287, 300, 112
 RAIA = 205                                                  # quanto se anda para o fundo dentro de uma tela
 # nome: (x do meio, onde comeca o fundo, moldura da frente: [(pinheiro, x na tela a partir do meio, quanto desce)])
 CAMERAS = {
@@ -28,7 +28,7 @@ def cor_chao():
 def pinta(nome):
     import mapa
     cx, f0, frente = CAMERAS[nome]; R = random.Random(nome); G = mapa.G; T = mapa.planta(True)
-    o = Image.new('RGBA', (W, H)); o.paste(Image.open(f'{G}/ceu.png').crop((R.randint(0, 200), 0, 1100, H)).crop((0, 0, W, H)), (0, 0))
+    o = Image.new('RGBA', (W, H)); o.paste(Image.open(f'{G}/ceu.png').crop((R.randint(0, 200), 0, 1500, H)).crop((0, 0, W, H)), (0, 0))
     for n, y in (('mata_a', 68), ('mata_b', 70)): i = Image.open(f'{G}/{n}.png'); o.alpha_composite(i.crop((R.randint(0, i.width - W), 0, i.width, 130)).crop((0, 0, W, 130)), (0, y + ALTO))
     # chao: cada linha e uma distancia
     topo = HOR + 17; y, px = np.mgrid[topo:H - ALTO, 0:W].astype(float); s = (y + .5 - HOR) / OLHO; f = PROF / s - PROF + f0; x = (px - W / 2) / s + cx

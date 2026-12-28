@@ -12,7 +12,7 @@ signal morreu(quantos: int)
 const VAO_F := 17.0                                              # distância entre fileiras de capim
 const VAO_X := 13.0
 const MEIA := 318.0                                              # meia largura de cada tela
-const QUADRO := Vector2(900, 90)                                 # largura do cenário pintado e quanto dele é céu acima da tela
+const QUADRO := Vector2(1240, 90)                                 # largura do cenário pintado e quanto dele é céu acima da tela
 const CEL := 160.0
 const QUANTOS := 22                                              # zumbis no mapa inteiro
 const LASER := Color("e0474c")
@@ -69,8 +69,8 @@ func nova() -> void:
 	heroi = Heroi.new(); heroi.mundo = self; heroi.x = mapa.inicio[0]; heroi.f = mapa.inicio[1]; heroi.alvo = Vector2(larg / 2 + 70, 236); $Gente.add_child(heroi); filma(camera_de(heroi.x, heroi.f)); corte = 0
 	for i in QUANTOS: nasce(i < 1)
 
-func tamanho(w: float, h: float) -> void:                        # sobra de tela: céu em cima, chão escuro embaixo
-	larg = w; alt = h; sobra = h - 330 if h < 330 else minf(90, floorf((h - 330) / 2)); position.y = sobra
+func tamanho(w: float, h: float) -> void:                        # janela alta: a cena fica no meio, com faixa escura em cima e embaixo, como cinema
+	larg = w; alt = h; sobra = h - 330 if h < 330 else floorf((h - 330) / 2); position.y = sobra
 	if heroi: filma(atual)
 
 ## Fonte do jogo, sem borda borrada.
@@ -304,6 +304,7 @@ func desenha_efeitos() -> void:
 			for i in 13: var e := maxf(1, roundf(T[i] * s)); E.draw_rect(Rect2((linha.boca + linha.u * i * s - Vector2(e, e) / 2).round(), Vector2(e, e)), Color("fcccc5" if i < 5 else "e5d0a9" if i < 9 else "d3b48a"))
 	for g in gotas: var s := persp.proj(g.f); E.draw_rect(Rect2((pe(g) - Vector2(0, g.h * s)).round(), Vector2(2, 1) if g.g > 0 else Vector2(1 + int(g.t * 3) % 2, 1)), g.c)
 	if grade: desenha_grade(E)
+	if sobra > QUADRO.y: E.draw_rect(Rect2(0, -sobra, larg, sobra - QUADRO.y), Color("22242b"))
 	if corte > 0: E.draw_rect(Rect2(0, -sobra, larg, alt), Color("17141f"))                     # um instante preto no corte
 	if H.dor > .6: E.draw_rect(Rect2(0, -sobra, larg, alt), Color("7b3c3c", .35))
 	if not H.morto and (not toque or r): reticulo(E, r)

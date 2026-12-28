@@ -120,7 +120,7 @@ def tons():
 
 def fundos():
     """ceu com morros, a linha de mata la no fundo e a beira escura da frente"""
-    H, W = 420, 1100; t = Tela(W, H); R = random.Random(11); t.bloco(0, 0, W, H, 'b5c6b3'); t.bloco(0, 0, W, 106, 'a4b4a2'); x = 0
+    H, W = 420, 1500; t = Tela(W, H); R = random.Random(11); t.bloco(0, 0, W, H, 'b5c6b3'); t.bloco(0, 0, W, 106, 'a4b4a2'); x = 0
     while x < W: d = R.randint(4, 14); t.bloco(x, 106, d, R.randint(0, 8), 'a4b4a2'); x += d
     for y, c, amp in ((74, 'a4b4a2', 5), (120, '8ea193', 7)):
         x, b = 0, y
@@ -143,7 +143,7 @@ if __name__ == '__main__':
     T = planta(); N = ['silo', 'cabana', 'pinheiro_perto2', 'pinheiro_perto4', 'pinheiro_perto1', 'pinheiro_perto3', 'carro', 'seca', 'carroca', 'poco', 'covas']
     with mp.get_context('fork').Pool(4) as p: r = p.map(_faz, [('folha', n) for n in N] + [('fundos',), ('grama',), ('chao', T), ('tons',)], 1)
     import camera; C = camera.CAMERAS; F = dict(r[:len(N)]); json.dump(F, open(f'{G}/folhas.json', 'w'))
-    perto = lambda q: 'pinheiro' not in q[0] or any(-20 < q[2] - f0 < camera.RAIA + 40 and abs(q[1] - cx) < 700 for cx, f0, _ in C.values())
+    perto = lambda q: 'pinheiro' not in q[0] or any(-20 < q[2] - f0 < camera.RAIA + 40 and abs(q[1] - cx) < 1100 for cx, f0, _ in C.values())
     json.dump({'larg': L, 'fundo': D, 'esc': ESC, 'grama': GRAMA, 'inicio': [1075, 312], 'raia': camera.RAIA, 'cameras': [[n, x, f] for n, (x, f, _) in C.items()], 'pe': PE, 'folhas': F, 'coisas': [q for q in T if perto(q)]}, open(f'{G}/mapa.json', 'w'), separators=(',', ':'))
     with mp.get_context('fork').Pool(4) as p: p.map(camera.pinta, C, 1)
     os.remove(f'{G}/folhas.json'); print(sum(map(perto, T)), 'coisas', len(C), 'cameras', sum(os.path.getsize(f'{G}/{f}') for f in os.listdir(G)) // 1024, 'KB')
