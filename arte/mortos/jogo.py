@@ -55,7 +55,7 @@ salva(t.img(), 'chao', 1)
 t = Tela(larg(1.15), H); mata.frente(t, t.w, 311 + ALTO, H, random.Random(9)); salva(t.img(), 'beira', 1.15)
 
 # folha de gente: linha = pessoa; colunas 0-7 andando, 8 parado de lado, 9 de frente. Pe sempre na linha 90, corpo no meio de 64
-for quem in ('mulher', 'homem'):
+for quem in ('homem',):
     im = Image.new('RGBA', (640, 92))
     q = [andar.passo(Tela, quem, i).img() for i in (*range(8), None)] + [getattr(gente, quem)(Tela).img()]
     for i, a in enumerate(q):

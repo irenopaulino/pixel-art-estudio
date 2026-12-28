@@ -105,7 +105,7 @@ def cena():
     t.cola(mata.cabana2(Tela), -26, 80)
     mata.areia(t, trilha, baixo, C)
     mata.tufos(t, trilha, ((6, 9, ('647571', '70857d', '70857d')), (3, 7, ('70857d', '8ea193')), (0, 5, ('8ea193', '8ea193', 'a4b4a2')), (-2, 3, ('a4b4a2', 'b5c6b3'))), C, .93, porta)
-    for q, x in ((gente.mulher(Tela), 248), (gente.homem(Tela), 300)):
+    for q, x in ((gente.homem(Tela), 300),):
         for i, (d, n) in enumerate(((2, 46), (6, 40), (12, 30))): t.bloco(x + d, 286 + i, n, 1, '8c6b4a')
         t.cola(q, x, 200)
     ilha = [y + 8 + int(5 * abs((x % 97) / 48 - 1)) for x, y in enumerate(baixo)]          # grama da frente entra na areia em linguas
