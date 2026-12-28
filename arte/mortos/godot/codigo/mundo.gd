@@ -19,7 +19,7 @@ const LASER := Color("e0474c")
 
 var info: Dictionary; var quadros: Dictionary; var mapa: Dictionary; var arte := {}; var larg := 640.0; var alt := 360.0; var sobra := 15.0; var cam := 0.0; var cam_x := 0.0; var fundo := 0.0; var corte := 0.0; var conta := 0; var vez := 0; var atual := 0; var raia := 205.0; var tempo := 0.0
 var heroi: Heroi; var zumbis: Array = []; var corpos: Array = []; var gotas: Array = []; var pocas: Array = []; var capsulas: Array = []; var mortos := 0; var onda := 8.0; var clarao := 0.0; var linha := {}; var comecou := false
-var direcao := Vector2.ZERO; var correr := false; var parado := false; var toque := false; var arrastando := false; var sons := {}; var mudo := false
+var direcao := Vector2.ZERO; var correr := false; var parado := false; var toque := false; var sons := {}; var mudo := false
 var coisas: Array[Coisa] = []; var na_tela: Array[Coisa] = []; var miolos := {}; var tampas := []; var celas := {}; var vao := ShaderMaterial.new(); var esc: Array = []; var chao_img: Image
 var capim: PackedByteArray; var capim_n := 0; var capim_f := 0; var folha_grama: Texture2D; var fileiras: Array[Capim] = []; var nevoas: Array[ColorRect] = []; var ar: Array = []
 
@@ -362,7 +362,7 @@ func desenha_efeitos() -> void:
 	if sobra > QUADRO.y: E.draw_rect(Rect2(0, -sobra, larg, sobra - QUADRO.y), Color("22242b"))
 	if corte > 0: E.draw_rect(Rect2(0, -sobra, larg, alt), Color("17141f"))                     # um instante preto no corte
 	if H.dor > .6: E.draw_rect(Rect2(0, -sobra, larg, alt), Color("7b3c3c", .35))
-	if not H.morto and (not toque or r): reticulo(E, r)
+	if not H.morto and H.mirar: reticulo(E, r)
 func reticulo(E: CanvasItem, r: Dictionary) -> void:            # fecha quando o laser está em cima de alguém
 	var p := heroi.alvo.round(); var a := (2 if r and r.z else 4) + roundi(heroi.coice * 4)
 	for k in [[Color("17141f"), 1], [Color("fcccc5"), 0]]:

@@ -11,10 +11,18 @@ const CICLO_CORRE := 100.0
 
 var mundo; var x := 0.0; var f := 0.0; var bafo := 2.0; var d := 1; var vista := "frente"; var mirando := "lado"; var fase := .25; var anda := false; var corre := false; var q := 32; var xa := 0.0; var fa := 0.0; var vx := INF; var vf := INF; var xr := 0.0; var fr := 0.0; var lateral := true
 var vida := 4; var tiros := PENTE; var rec := 0.0; var espera := 0.0; var coice := 0.0; var mira := 0.0; var sobe := 0.0; var dor := 0.0; var morto := false; var pede := false
-var soco := 0.0; var golpe := 0; var bateu := false; var segura := 0.0; var firme := 0.0
+var soco := 0.0; var golpe := 0; var bateu := false; var segura := 0.0
 var vel := Vector2.ZERO; var empurrao := Vector2.ZERO; var alvo := Vector2(300, 236)
 
-func levanta() -> void: mira = BAIXA
+## Um toque levanta a arma, outro solta. Mirando ele anda devagar; de arma baixa anda solto e corre.
+var mirar := false
+func troca_mira() -> void:
+	if morto: return
+	mirar = not mirar; pede = false
+	if not mirar or not mundo.toque: return
+	var s: float = mundo.persp.escala(f); var l := float(d); var k := INF      # no toque a mira nasce na altura do peito; de frente, para o lado do zumbi mais perto
+	if vista == "frente": for z in mundo.zumbis: if z.visible and absf(z.x - x) + absf(z.f - f) < k: k = absf(z.x - x) + absf(z.f - f); l = 1.0 if z.x > x else -1.0
+	alvo = mundo.pe(self) + (Vector2(0, -120) if vista == "costas" else Vector2(l * 120, -62)) * s
 
 func olha_mira() -> void:                                        # de lado, de costas para a mata ou de frente para a câmera
 	var s: float = mundo.persp.escala(f); var p: Vector2 = alvo - mundo.pe(self) + Vector2(0, 62 * s); var larg := (30.0 if mirando == "lado" else 42.0) * s
@@ -23,16 +31,14 @@ func olha_mira() -> void:                                        # de lado, de c
 
 func passo(dt: float, dir: Vector2) -> void:
 	if morto: dor -= dt; return
-	var P: Perspectiva = mundo.persp; var F: Fisica = mundo.fisica; var armado := mira > 0; dir = dir.limit_length(1)
+	var P: Perspectiva = mundo.persp; var F: Fisica = mundo.fisica; var armado := mirar; mira = BAIXA if mirar else 0.0; dir = dir.limit_length(1)
 	alvo = alvo.clamp(Vector2(3, 3 - mundo.sobra), Vector2(mundo.larg - 3, 300))
-	firme -= dt; var quer: bool = mundo.correr and dir.length() > .15 and firme <= 0 and rec <= 0 and soco <= 0
-	if quer: mira = 0; armado = false
+	var quer: bool = mundo.correr and dir.length() > .15 and not armado and soco <= 0
 	if soco > 0: soca_passo(dt); dir *= .25
 	elif armado: olha_mira()
 	elif dir.length() > .15:
 		if absf(dir.x) > absf(dir.y) * .45: vista = "lado"; d = int(signf(dir.x))
 		else: vista = "frente" if dir.y > 0 else "costas"; d = 1
-	if mundo.toque and not mundo.arrastando and not armado and absf(dir.x) > .3 and (alvo.x - mundo.pe(self).x) * dir.x < 0: alvo.x = 2 * mundo.pe(self).x - alvo.x
 	vel = vel.move_toward(dir * (F.velocidade_correndo if quer else F.velocidade_mirando if armado else F.velocidade), F.velocidade / F.arranque * dt)     # peso: demora um instante para sair e parar
 	if empurrao.length() > .5: mundo.move(self, empurrao.x * dt, 0, false); empurrao *= exp(-F.freio_recuo * dt)
 	anda = false; bafo -= dt
@@ -54,7 +60,6 @@ func passo(dt: float, dir: Vector2) -> void:
 		if corre: mundo.barulho(self, 300.0)                     # correr chama quem está por perto
 	var n: int = mundo.info.corre if corre else mundo.info.passos
 	q = posmod(floori(fase * n), n) if anda else int(mundo.info.passos)
-	if rec <= 0 and not mundo.arrastando: mira = maxf(0, mira - dt)
 	sobe = clampf(sobe + (dt / .13 if mira > 0 else -dt / (.1 if quer else .25)), 0, 1); espera -= dt; coice = maxf(0, coice - dt / .13); dor -= dt
 	if pede and sobe > .9: espera = 0; atira()
 	if rec > 0:
@@ -75,8 +80,8 @@ func cano() -> Dictionary:
 	return {i = int(M.ini) + i, boca = boca, u = u, n = maxf(6, (alvo - boca).dot(u)), giro = rad_to_deg(preso)}
 
 func atira() -> void:
-	if morto or rec > 0 or espera > 0 or soco > 0: return
-	firme = .8; var pronto := sobe > .9; levanta(); olha_mira()
+	if not mirar or morto or rec > 0 or espera > 0 or soco > 0: return
+	var pronto := sobe > .9; olha_mira()
 	if not pronto: pede = true; return
 	pede = false
 	if tiros <= 0: mundo.toca("seco", mundo.pe(self)); recarrega(); return
@@ -85,7 +90,7 @@ func atira() -> void:
 
 func recarrega() -> void:
 	if morto or rec > 0 or soco > 0 or tiros == PENTE: return
-	rec = RECARGA; levanta(); mundo.toca("tira", mundo.pe(self))
+	rec = RECARGA; mundo.toca("tira", mundo.pe(self))
 
 ## Direto com a mão livre, depois coronhada. Vira sozinho para o zumbi mais perto.
 func soca() -> void:

@@ -20,8 +20,9 @@ func area(nome: String) -> Rect2:
 	match nome:
 		"alavanca": return Rect2(m, size.y - m - u * 2.1, u * 2.1, u * 2.1)
 		"atira": return Rect2(size.x - m - u * 1.8, size.y - m - u, u * 1.8, u)
-		"recarrega": return Rect2(size.x - m * 1.7 - u * 2.9, size.y - m - u, u * 1.1, u)
+		"recarrega": return Rect2(size.x - m * 1.7 - u * 2.9, size.y - m * 1.7 - u * 2, u * 1.1, u)
 		"soca": return Rect2(size.x - m - u * 1.8, size.y - m * 1.7 - u * 2, u * 1.8, u)
+		"mirar": return Rect2(size.x - m * 1.7 - u * 3.6, size.y - m - u, u * 1.8, u)
 		"mapa": return Rect2(size.x - 176 * ui, 4 * ui, 40 * ui, 40 * ui)
 		"mapinha": return Rect2(Vector2(8, 32) * ponto, Vector2(cartinha.get_size()) * ponto)
 		"cheia": return Rect2(size.x - 44 * ui, 4 * ui, 40 * ui, 40 * ui)
@@ -33,7 +34,7 @@ func area(nome: String) -> Rect2:
 
 func gi() -> float: return maxf(.8, minf(size.x / 440, size.y / 330))                       # tamanho da tela de início
 func na_tela(p: Vector2) -> Vector2: return p / ponto - Vector2(0, mundo.sobra)
-func inicio() -> void: mundo.comecou = true; Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
+func inicio() -> void: mundo.comecou = true
 func tela_cheia() -> void:                                       # no navegador quem pede é a página, porque ele só aceita na hora do toque
 	if OS.has_feature("web"):
 		var J = JavaScriptBridge.get_interface("window")
@@ -52,11 +53,12 @@ func _input(e: InputEvent) -> void:
 			KEY_SPACE: mundo.heroi.atira()
 			KEY_R: mundo.heroi.recarrega()
 			KEY_E: mundo.heroi.soca()
+			KEY_Q: mundo.heroi.troca_mira()
 			KEY_M: mundo.mudo = not mundo.mudo
 	elif e is InputEventMouseMotion:
-		if not mundo.toque: mundo.heroi.alvo = na_tela(e.position); mundo.heroi.levanta()
+		if not mundo.toque: mundo.heroi.alvo = na_tela(e.position)
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_RIGHT:
-		if mundo.comecou and fim < 0 and not aberto: mundo.heroi.soca()
+		if mundo.comecou and fim < 0 and not aberto: mundo.heroi.troca_mira()
 	elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT and not (mundo.toque and e.device == -1): mundo.toque = false; clique(e.position, -1)
 	elif e is InputEventScreenTouch:
 		if e.pressed:
@@ -64,10 +66,10 @@ func _input(e: InputEvent) -> void:
 			clique(e.position, e.index)
 		else:
 			if e.index == alav: alav = -1; alav_v = Vector2.ZERO; fundo_alav = false
-			if e.index == dedo: dedo = -1; mundo.arrastando = false
+			if e.index == dedo: dedo = -1
 	elif e is InputEventScreenDrag:
 		if e.index == alav: puxa(e.position)
-		elif e.index == dedo: mundo.heroi.alvo += e.relative / ponto * 1.25; mundo.heroi.levanta()
+		elif e.index == dedo: mundo.heroi.alvo += e.relative / ponto * 1.25
 
 func clique(p: Vector2, i: int) -> void:
 	if area("cheia").has_point(p): tela_cheia(); return
@@ -82,15 +84,16 @@ func clique(p: Vector2, i: int) -> void:
 	if i < 0: mundo.heroi.alvo = na_tela(p); mundo.heroi.atira(); return
 	if area("alavanca").has_point(p): alav = i; puxa(p)
 	elif area("soca").has_point(p): mundo.heroi.soca()
-	elif area("atira").has_point(p): mundo.heroi.atira()
+	elif area("mirar").has_point(p): mundo.heroi.troca_mira()
+	elif mundo.heroi.mirar and area("atira").has_point(p): mundo.heroi.atira()
 	elif area("recarrega").has_point(p): mundo.heroi.recarrega()
-	else: dedo = i; mundo.arrastando = true; mundo.heroi.levanta()
+	elif mundo.heroi.mirar: dedo = i
 
 var fundo_alav := false                                          # alavanca puxada até o fim: corre
 func puxa(p: Vector2) -> void: var q := area("alavanca"); var v := (p - q.get_center()) / (q.size.x * .34); alav_v = v.limit_length(1); fundo_alav = v.length() > (1.05 if fundo_alav else 1.3)
-func abre_mapa() -> void: aberto = not aberto; mundo.parado = aberto; pisca = 0; alav = -1; alav_v = Vector2.ZERO; fundo_alav = false; dedo = -1; mundo.arrastando = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if aberto else Input.MOUSE_MODE_HIDDEN
+func abre_mapa() -> void: aberto = not aberto; mundo.parado = aberto; pisca = 0; alav = -1; alav_v = Vector2.ZERO; fundo_alav = false; dedo = -1
 func recomeca() -> void: fim = -1; mundo.nova()
-func abre_ajustes() -> void: $Ajustes.visible = not $Ajustes.visible; mundo.grade = false; $Ajustes.atualiza(); Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if $Ajustes.visible or not mundo.comecou else Input.MOUSE_MODE_HIDDEN
+func abre_ajustes() -> void: $Ajustes.visible = not $Ajustes.visible; mundo.grade = false; $Ajustes.atualiza()
 
 func _process(dt: float) -> void:
 	var T := func(a, b) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
@@ -98,7 +101,8 @@ func _process(dt: float) -> void:
 	if V.stream_paused != quieto: V.stream_paused = quieto       # so quando muda: no navegador cada ordem dessas cria uma copia do som na memoria
 	mundo.direcao = alav_v if alav >= 0 else Vector2(T.call(KEY_D, KEY_RIGHT) - T.call(KEY_A, KEY_LEFT), T.call(KEY_S, KEY_DOWN) - T.call(KEY_W, KEY_UP))
 	mundo.correr = fundo_alav or Input.is_physical_key_pressed(KEY_SHIFT)
-	recado -= dt; pisca += dt
+	recado -= dt; pisca += dt; var seta_m := Input.MOUSE_MODE_HIDDEN if mundo.comecou and mundo.heroi.mirar and fim < 0 and not aberto and not $Ajustes.visible else Input.MOUSE_MODE_VISIBLE      # sem mira, o mouse volta a ser seta
+	if Input.mouse_mode != seta_m: Input.mouse_mode = seta_m
 	$Painel.queue_redraw()
 
 func tamanho_letra(tam: float) -> int: return 16 * maxi(1, roundi(tam * ui / 16.0))        # so multiplo de 16: cada ponto da letra fica inteiro
@@ -115,8 +119,9 @@ func desenha() -> void:
 	P.draw_string_outline(fonte, Vector2(60, 27) * k, "%d/12" % cheio, 0, -1, 16 * ponto, 2 * ponto, Color("17141f")); P.draw_string(fonte, Vector2(60, 27) * k, "%d/12" % cheio, 0, -1, 16 * ponto, Color("e5d0a9"))
 	if mundo.toque and fim < 0:
 		var q := area("alavanca"); P.draw_rect(q, Color("333a3c", .6)); P.draw_rect(q, Color("17141f"), false, 3 * ui); var m := Vector2(36, 36) * ui; caixa(Rect2(q.get_center() - m / 2 + alav_v * q.size.x * (.42 if fundo_alav else .3), m), "934a4c" if fundo_alav else "847c73")
-		caixa(area("soca"), "333a3c"); texto("Socar", area("soca").get_center(), 17, "d3dcc0"); caixa(area("atira"), "4a1a1c"); texto("Atirar", area("atira").get_center(), 17, "d3dcc0"); caixa(area("recarrega"), "333a3c"); c = area("recarrega").get_center()
+		caixa(area("soca"), "333a3c"); texto("Socar", area("soca").get_center(), 17, "d3dcc0"); caixa(area("mirar"), "934a4c" if H.mirar else "333a3c"); texto("Soltar" if H.mirar else "Mirar", area("mirar").get_center(), 17, "d3dcc0"); caixa(area("recarrega"), "333a3c"); c = area("recarrega").get_center()
 		for i in 3: P.draw_rect(Rect2(c + Vector2(-5.5 + i * 4, -5) * z, Vector2(3, 10) * z), Color("d3dcc0"))
+		if H.mirar: caixa(area("atira"), "4a1a1c"); texto("Atirar", area("atira").get_center(), 17, "d3dcc0")
 	desenha_recado()
 	if aberto: desenha_mapa()
 	if fim >= 0:
@@ -170,8 +175,8 @@ func escreve(t: String, y: float, tam: int, cor: String) -> void:
 	var s := 16 * maxi(1, floori(tam * gi() / 16.0)); var w := fonte.get_string_size(t, 0, -1, s).x; $Painel.draw_string(fonte, (size / 2 + Vector2(-w / 2, y * gi() + s * .32)).round(), t, 0, -1, s, Color(cor))
 func desenha_inicio() -> void:                                   # as instruções ficam aqui; durante o jogo nada cobre a mira
 	var P := $Painel; P.draw_rect(Rect2(Vector2.ZERO, size), Color("17141f", .8)); escreve("A Cabana na Mata", -118, 32, "d3dcc0")
-	var L := ["Alavanca: andar    Até o fim: correr", "Arrastar o dedo: mirar", "Toque no mapinha: abrir o mapa", "Saia pela borda para trocar de tela"] if mundo.toque else ["WASD: andar    Shift: correr    Mouse: mirar", "Clique: atirar    E: socar    R: recarregar", "Tab: mapa    M: som    F: tela cheia", "Saia pela borda para trocar de tela"]
+	var L := ["Alavanca: andar    Até o fim: correr", "Mirar: anda devagar    Soltar: corre", "Arrastar o dedo: mover a mira", "Toque no mapinha: abrir o mapa"] if mundo.toque else ["WASD: andar    Shift: correr", "Botão direito: mirar e soltar a mira", "Clique: atirar    E: socar    R: recarregar", "Tab: mapa    M: som    F: tela cheia"]
 	if mundo.toque and size.y > size.x: L[3] = "Vire o celular de lado"
-	for i in 4: escreve(L[i], -76 + i * 25, 16, "d3dcc0" if i < 3 else "d3b48a")
+	for i in 4: escreve(L[i], -76 + i * 25, 16, "d3b48a" if i == 1 else "d3dcc0")
 	for b in [["abre_cheia", "4a1a1c", "Jogar em tela cheia", 61], ["abre_assim", "333a3c", "Jogar sem tela cheia", 120]]: P.draw_rect(area(b[0]), Color("17141f")); P.draw_rect(area(b[0]).grow(-3 * gi()), Color(b[1])); escreve(b[2], b[3], 16, "d3dcc0")
 	desenha_recado()

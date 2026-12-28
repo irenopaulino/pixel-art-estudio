@@ -11,7 +11,7 @@ func _physics_process(_dt: float) -> bool:
 	k += 1; var h: Dictionary = M.h
 	if modo == "cameras":
 		h.vida = 4
-		if k % 20 == 1: h.p = [Vector2(.4, 3.1), Vector2(4.6, 2.6), Vector2(-.6, .9), Vector2(-4.6, 2.0 - 3.2)][k / 20 % 4]; h.giro = .5; h.mira = 3.0 if k / 20 % 2 else 0.0; M.alvo = Vector2(120, 130)
+		if k % 20 == 1: h.p = [Vector2(.4, 3.1), Vector2(4.6, 2.6), Vector2(-.6, .9), Vector2(-4.6, 2.0 - 3.2)][k / 20 % 4]; h.giro = .5; h.mirar = k / 20 % 2 == 1; M.alvo = Vector2(120, 130)
 		if k % 20 == 15: foto()
 		return k > 80
 	if modo == "corpo":                                          # poses de perto
@@ -19,7 +19,7 @@ func _physics_process(_dt: float) -> bool:
 		h.p = Vector2(.4, 4.2); M.cam.position = Vector3(1.0, 1.25, 7.4); M.cam.look_at(Vector3(1.0, .95, 4.2)); M.cam.fov = 40; h.v = Vector2.ZERO; var q := k / 12
 		h.giro = [.0, 1.57, .8, PI][q % 4]; h.fase = k * .021
 		if q >= 4 and q < 12: M.homem.corre(k * .03) if q >= 8 else M.homem.anda(k * .021); M.homem.aplica(.1, 60)
-		if q == 12: h.mira = 3.0; M.alvo = Vector2(300, 60)
+		if q == 12: h.mirar = true; M.alvo = Vector2(300, 60)
 		if q >= 13 and k % 26 == 0: h.giro = 1.57; M.soca()
 		if (k % 12 == 9 and q < 13) or (q >= 13 and k % 4 == 0): foto()
 		return k > 220
@@ -30,11 +30,18 @@ func _physics_process(_dt: float) -> bool:
 		if k == 8: T.call("abre_assim", 0, false); print("toque comecou ", M.comecou)
 		if k == 12: T.call("alavanca", 1, true); var e := InputEventScreenDrag.new(); e.index = 1; e.position = P.area("alavanca").get_center() + Vector2(P.area("alavanca").size.x * .5, 0); Input.parse_input_event(e)
 		if k == 40: print("toque correndo ", M.correr, " velocidade ", h.v.length()); foto(); T.call("alavanca", 1, false)
-		if k == 70: T.call("soca", 2, true); T.call("soca", 2, false)
-		if k == 74: print("toque soco ", h.soco > 0)
+		if k == 68: T.call("soca", 2, true); T.call("soca", 2, false)
+		if k == 71: print("toque soco ", h.soco > 0)
+		if k == 72: M.nova(); M.comecou = true
+		if k == 80: T.call("alavanca", 1, true); var e := InputEventScreenDrag.new(); e.index = 1; e.position = P.area("alavanca").get_center() + Vector2(P.area("alavanca").size.x * .5, 0); Input.parse_input_event(e)
+		if k == 95: T.call("mirar", 2, true); T.call("mirar", 2, false)
+		if k == 109: print("toque mirando ", h.mirar, " velocidade ", h.v.length()); foto()
+		if k == 137: T.call("mirar", 2, true); T.call("mirar", 2, false)
+		if k == 160: print("toque soltou ", not h.mirar, " velocidade ", h.v.length()); foto(); return true
 		if k == 110: T.call("atira", 2, true); T.call("atira", 2, false)
-		if k == 135: print("toque balas ", h.tiros); return true
+		if k == 135: print("toque balas ", h.tiros)
 	if modo == "luta":
+		h.mirar = true
 		var z = null; for o in M.zumbis: if o.vida > 0 and (z == null or o.p.distance_to(h.p) < z.p.distance_to(h.p)): z = o
 		if z: var c: Vector3 = (z.g.esq.global_transform * z.g.esq.get_bone_global_pose(2)).origin; M.alvo = M.cam.unproject_position(c); if k % 20 == 0 and not M.cam.is_position_behind(c): M.atira(); tiros += 1
 		M.direcao = Vector2.from_angle(k * .004) if k / 200 % 2 else Vector2.ZERO; if k % 150 == 0: foto()

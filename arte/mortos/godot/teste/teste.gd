@@ -11,6 +11,14 @@ func foto() -> void:
 func _physics_process(dt: float) -> bool:
 	if M == null: M = P.mundo; M.comecou = modo != "fisica" and modo != "ajuste"; return false
 	t += dt; k += 1; var H = M.heroi
+	if modo in ["luta", "parado"]: H.mirar = true
+	if modo == "solta":                                          # botoes: mirar deixa lento, soltar deixa correr
+		H.vida = 4; H.dor = 1.0; M.toque = true; M.direcao = Vector2(-1, 0) if k % 240 < 120 else Vector2.RIGHT; P.fundo_alav = true; M.correr = true
+		if k in [30, 90, 150]: P.clique(P.area("mirar").get_center(), 5)
+		if k == 60: P.clique(P.area("atira").get_center(), 6)
+		if k in [28, 58, 88, 118, 148, 175]: print("k ", k, " mirando ", H.mirar, " velocidade ", roundi(H.vel.length()), " balas ", H.tiros); foto()
+		if k == 125: P.clique(P.area("atira").get_center(), 6); M.direcao = Vector2.ZERO
+		return k > 180
 	if modo == "luta":
 		var z = null; var perto = null
 		for o in M.zumbis:
@@ -30,7 +38,7 @@ func _physics_process(dt: float) -> bool:
 	elif modo == "fisica":
 		if k == 5:
 			for i in 3: var z = M.nasce(); z.rasteja = false; z.q = 3; z.x = H.x - 130 + i * 110; z.f = H.f + [20.0, 70.0, 140.0][i]; z.d = 1; z.dor = 9.0; z.q = 3
-			H.levanta()
+			H.mirar = true
 		if k == 9: for i in 3: var z = M.zumbis[-3 + i]; M.derruba(z, {parte = ["cabeca", "tronco", "perna"][i], u = Vector2(-1, -.1), fim = M.pe(z) - Vector2(0, [72, 50, 20][i]) * M.persp.escala(z.f)})
 		if k in [10, 22, 34, 46, 70, 130]: foto()
 		if k == 420: foto()
@@ -44,7 +52,7 @@ func _physics_process(dt: float) -> bool:
 		if k % 20 == 0:
 			var i := k / 20 - 1
 			if i >= 16: print("maior dobra ", snappedf(get_meta("pior", 0.0), .01)); return true
-			H.levanta(); H.alvo = M.pe(H) + Vector2(0, -64) + Vector2.from_angle(-i * PI / 8) * 60
+			H.mirar = true; H.alvo = M.pe(H) + Vector2(0, -64) + Vector2.from_angle(-i * PI / 8) * 60
 		if k % 12 == 10 and k > 12:
 			var c: Dictionary = H.cano(); var g := rad_to_deg(atan2(-c.u.y, c.u.x * H.d)); set_meta("pior", maxf(get_meta("pior", 0.0), absf(wrapf(g - c.giro, -180, 180))))
 			if k / 12 % 2: foto()
@@ -101,12 +109,12 @@ func _physics_process(dt: float) -> bool:
 		var perto = null; M.mortos = M.mortos
 		for o in M.zumbis: if perto == null or Vector2(o.x - H.x, o.f - H.f).length() < Vector2(perto.x - H.x, perto.f - H.f).length(): perto = o
 		var eu := Vector2(H.x, H.f); var la := Vector2(perto.x, perto.f); var v: Vector2 = M.caminho(eu, la) - eu; M.direcao = Vector2(v.x, -v.y).normalized() if eu.distance_to(la) > 170 else Vector2.ZERO
-		if perto.visible and eu.distance_to(la) < 330 and not M.coberto(perto): var j: Array = M.info.juntas[perto.q]; H.alvo = H.alvo.lerp(M.pe(perto) + Vector2(j[2] * perto.d, (j[3] + j[5]) / 2.0) * M.persp.escala(perto.f), .12); H.levanta(); if k % 26 == 0: H.atira()
+		if perto.visible and eu.distance_to(la) < 330 and not M.coberto(perto): var j: Array = M.info.juntas[perto.q]; H.alvo = H.alvo.lerp(M.pe(perto) + Vector2(j[2] * perto.d, (j[3] + j[5]) / 2.0) * M.persp.escala(perto.f), .12); H.mirar = true; if k % 26 == 0: H.atira()
 		if k % 4 == 0: foto()
 		if t > 17: return true
 	elif modo == "parada":                                       # o cenario nao pode andar enquanto o homem anda na mesma tela
 		var D := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2(1, -1), Vector2(-1, 1)]; M.direcao = D[(k / 170) % 6]; H.vida = 4; H.dor = 1.0; H.alvo = Vector2(M.larg * fmod(t, 1.0), 220)
-		if k % 50 == 0: H.levanta(); H.atira()
+		if k % 50 == 0: H.mirar = true; H.atira()
 		var agora := [M.cam_x, M.fundo]; var antes = get_meta("cam", agora)
 		if agora != antes: set_meta("trocas", get_meta("trocas", 0) + 1); if M.corte <= .05: set_meta("mexeu", get_meta("mexeu", 0) + 1)
 		set_meta("cam", agora)
