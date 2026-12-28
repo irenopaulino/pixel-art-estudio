@@ -1,7 +1,7 @@
 """Pessoas do estilo travado, nas medidas da referencia (altura 88):
 cabeca 12 de largura e 14 de altura (6 cabecas), ombro que cai aos poucos, pernas em A com vao, pe pequeno,
 roupa quase preta nas laterais com listras claras so no meio."""
-import random
+import math, random
 K = '1b140f'
 PELE = {'s': '7b3c3c', 'm': 'ab7d79', 'l': 'd4a3a9', 'b': 'fcccc5', 'd': '4a1a1c'}
 
@@ -104,7 +104,7 @@ def solta_contorno(t, R, preto=.5):
     t.p.update(troca)
     return t
 
-def homem(Tela):
+def homem(Tela, bracos=True):
     R, t = random.Random(3), Tela(42, 90)
     JAQ, CAL, BOTA = (K, '33231c', '5b3c24', '8c6b4a'), ('3b3332', '636463', '847c73', '9b8b83'), (K, '33231c', '544233')
     parte(t, [(12, 41), (20, 41), (20, 47), (18, 57), (16, 68), (15, 84), (10, 84), (10, 72), (11, 58)], CAL, '012231', R)
@@ -119,9 +119,10 @@ def homem(Tela):
     parte(t, [(17, 14), (13, 17), (11, 20), (11, 32), (12, 43), (18, 43), (18, 30), (17, 21)], JAQ, '0112032', R)              # jaqueta
     parte(t, [(22, 14), (26, 16), (29, 20), (29, 32), (28, 43), (23, 43), (22, 30), (23, 21)], JAQ, '2302110', R)
     for x, y in ((15, 16), (15, 17), (16, 18), (16, 19), (24, 16), (24, 17), (24, 18)): t.px(x, y, JAQ[3])                       # gola
-    parte(t, [(13, 17), (10, 19), (8, 27), (6, 40), (10, 40), (12, 30), (12, 22)], JAQ, '01210', R, .12)
-    parte(t, [(27, 17), (30, 19), (32, 28), (33, 40), (29, 40), (28, 30), (28, 22)], JAQ, '01210', R, .12)
-    mapa(t, MAO_E, 6, 41, PC); mapa(t, MAO_D, 30, 41, PC)
+    if bracos:
+        parte(t, [(13, 17), (10, 19), (8, 27), (6, 40), (10, 40), (12, 30), (12, 22)], JAQ, '01210', R, .12)
+        parte(t, [(27, 17), (30, 19), (32, 28), (33, 40), (29, 40), (28, 30), (28, 22)], JAQ, '01210', R, .12)
+        mapa(t, MAO_E, 6, 41, PC); mapa(t, MAO_D, 30, 41, PC)
     for x in range(18, 23):
         for y in range(13, 16): t.px(x, y, PELE['s'] if x < 21 else PELE['m'])
     mapa(t, HOMEM, 14, 0, dict(PC, H='17141f', h='33231c'))
@@ -151,3 +152,93 @@ def mulher(Tela):
         for y in range(13, 17): t.px(x, y, PELE['s'] if x < 21 else PELE['m'])
     mapa(t, MULHER, 14, 0, dict(PC, H='33231c', h='5b3c24', j='8c6b4a'))
     return solta_contorno(t, random.Random(4))
+
+NUCA = '''
+...KKKKKKK..
+..KHHHhHHHK.
+.KHHhhhHHHHK
+.KHHhhHHHHHK
+.KHHhHHhHHHK
+.KHHHHHhHHHK
+.KsHHHHHHHsK
+.KmHHHHHHHmK
+..KHHHHHHHK.
+..KHHHHHHHK.
+...KHHHHHK..
+...KsmmmsK..
+...KsmmmsK..
+...KsmmmsK..'''
+
+def costas(Tela, pernas=True, arma=True, bracos=True):
+    """homem de costas mirando para dentro da mata: mesmo molde; a arma aparece por cima do ombro direito. Tela 48x100, corpo deslocado (3, 10)"""
+    R, b = random.Random(3), Tela(48, 100)
+    class Desloca:
+        p = b.p
+        def px(s, x, y, c): b.px(x + 3, y + 10, c)
+    t = Desloca()
+    JAQ, CAL, BOTA = (K, '33231c', '5b3c24', '8c6b4a'), ('3b3332', '636463', '847c73', '9b8b83'), (K, '33231c', '544233')
+    if pernas:
+        parte(t, [(12, 41), (20, 41), (20, 47), (18, 57), (16, 68), (15, 84), (10, 84), (10, 72), (11, 58)], CAL, '012231', R)
+        parte(t, [(20, 41), (28, 41), (29, 56), (31, 69), (32, 84), (27, 84), (26, 70), (23, 57), (20, 47)], CAL, '012321', R)
+        for x in (14, 24):
+            for i in range(4): t.px(x + i, 47, CAL[0])
+        parte(t, [(10, 83), (15, 83), (15, 87), (9, 87)], BOTA, '0121', R); parte(t, [(27, 83), (32, 83), (33, 87), (27, 87)], BOTA, '0121', R)
+    if not bracos: pass
+    elif arma:
+        for y in range(5, 12):                                  # pistola vista por tras, com a massa de mira
+            for x in range(30, 34): t.px(x, y, '17141f' if x in (30, 33) or y in (5, 11) else '847c73' if x == 31 and y < 9 else '636463')
+        t.px(31, 4, '17141f'); mapa(t, 'KmmmK\nmlblm\nsmlms\nKsmsK', 29, 11, PC)
+        parte(t, [(29, 16), (34, 15), (36, 24), (32, 26)], JAQ, '01210', R, .1)                                                     # antebraco sobe ate a arma
+        parte(t, [(11, 18), (7, 22), (6, 28), (10, 30), (14, 24)], JAQ, '01210', R, .1)
+    else:
+        parte(t, [(13, 17), (10, 19), (8, 27), (6, 40), (10, 40), (12, 30), (12, 22)], JAQ, '01210', R, .12)
+        parte(t, [(27, 17), (30, 19), (32, 28), (33, 40), (29, 40), (28, 30), (28, 22)], JAQ, '01210', R, .12)
+        mapa(t, MAO_E, 6, 41, PC); mapa(t, MAO_D, 30, 41, PC)
+    parte(t, [(17, 14), (24, 14), (29, 18), (30, 24), (29, 32), (28, 43), (12, 43), (11, 32), (10, 24), (12, 18)], JAQ, '01122322110', R, .1)
+    if arma and bracos: parte(t, [(27, 17), (30, 18), (35, 25), (32, 28), (27, 24)], JAQ, '01210', R, .1)
+    for y in range(17, 42):
+        if y % 6: t.px(20 + (y > 30), y, JAQ[1])
+    for x in range(13, 28): t.px(x, 39, JAQ[1])
+    mapa(t, NUCA, 14, 0, dict(PC, H='17141f', h='33231c'))
+    return b
+
+def pernas_v(t, f, vem):
+    """pernas andando para a camera (vem) ou para longe. O pe que pisa anda 7 pontos na tela, igual ao chao"""
+    CAL, BOTA = ('3b3332', '636463', '847c73', '9b8b83'), (K, '33231c', '544233')
+    from andar import osso
+    def uma(l, g):
+        g %= 1; ar = 0 if g < .5 else math.sin(math.pi * (g - .5) / .5); a = g / .5 if g < .5 else 1 - (g - .5) / .5
+        y = 86 + (3 - 7 * a if vem else -4 + 7 * a) - 4 * ar; x = 20 + l * 5.6; j = (20 + l * 6, (44 + y) / 2 - 1.5 * ar)
+        C = CAL if (y > 85) else (CAL[0], CAL[0], CAL[1], CAL[2])
+        parte(t, [(x - 2.5, y - 2), (x + 2.5, y - 2), (x + 3 + l * .5, y + 1), (x - 3 + l * .5, y + 1)], BOTA, '0121', random.Random(5), 0)
+        parte(t, osso(j, (x, y - 2), 6.8, 5.4), C, '012321', random.Random(6), .03); parte(t, osso((20 + l * 4, 42), j, 8.4, 7), C, '012321', random.Random(7), .03)
+    L = [(-1, f + .5), (1, f)]
+    for l, g in (L if (f % 1 < .25 or f % 1 > .75) == vem else L[::-1]): uma(l, g)
+
+def topo(Tela, vista, mira):
+    """so da cintura para cima, no molde de 42 de largura (centro 20)"""
+    t = Tela(60, 110)
+    if vista == 'costas':
+        q = costas(Tela, False, mira, not mira); t.p = {(x + 6, y): c for (x, y), c in q.p.items()}
+    else:
+        q = homem(Tela, not mira); t.p = {(x + 9, y + 10): c for (x, y), c in q.p.items() if y <= 43 or y <= 46 and (x < 11 or x > 29) and not mira}
+    if not mira:                                            # pistola baixa na mao direita dele
+        x0 = 41 if vista == 'costas' else 16
+        for y in range(56, 64):
+            for x in range(3): t.px(x0 + x, y, '17141f' if y in (56, 63) or x == 0 else '636463' if x == 1 else '3b3332')
+    return t
+
+def vertical(Tela, vista, mira, i):
+    """i 0-7 andando, 8 parado. Devolve no mesmo molde de topo()"""
+    t = Tela(60, 110); d = Tela(42, 92); sobe = 0
+    if i == 8:
+        q = homem(Tela) if vista == 'frente' else None
+        if q: d.p = {k: c for k, c in q.p.items() if k[1] > 41 and 9 < k[0] < 34 and not (k[1] <= 46 and (k[0] < 11 or k[0] > 29))}
+        else: d.p = {(x - 3, y - 10): c for (x, y), c in costas(Tela, True, False).p.items() if y > 51 and not (y <= 56 and (x < 14 or x > 32))}
+    else: pernas_v(d, i / 8, vista == 'frente'); sobe = round(1.3 * abs(math.sin(2 * math.pi * i / 8)))
+    t.cola(d, 9, 10); u = topo(Tela, vista, mira)
+    for (x, y), c in u.p.items(): t.px(x, y - sobe, c)
+    for (x, y), c in u.p.items():                           # braco balanca um ponto para cada lado
+        b = 0 if mira or i == 8 or y < 34 or 20 < x < 38 else round(math.sin(2 * math.pi * i / 8 + (math.pi if x > 29 else 0)))
+        t.px(x, y - sobe + b, c)
+    return t

@@ -102,3 +102,69 @@ def quadros():
     for q, tr, cb, a, b, p, l in (((57, 62), -10, -34, (30, 70), (52, 96), 60, 70), ((53, 73), -26, -52, (52, 88), (70, 104), 64, 73), ((50, 86), -46, -74, (30, 70), (84, 110), 72, 80), ((50, 94), -76, -84, (-60, -40), (60, 90), 84, 88), ((50, 95), -88, -90, (-78, -86), (80, 86), 90, 92)):   # 14-18 cai de costas
         Q.append(dict(reto=min(1, (q[1] - 60) / 26), q=q, tronco=tr, cabeca=cb, bp=a, bl=b, pp=(p, CHAO - 3, -8 if q[1] < 80 else -50), pl=(l, CHAO - 3, -8 if q[1] < 80 else -40)))
     return Q
+
+CARA_F = '''
+...KHHHHK....
+..KHhjjhHHK..
+.KHhjjhhhhHK.
+.KHhllhhhbHK.
+KHhmlblHlbmHK
+KHhKKslsKKmHK
+KHhKdmlmdKsHK
+KHhsmlblmsHhK
+KhHHmsdsmlHhK
+KhHKmddddmHhK
+KHhKsdKKdsKHK
+KhHKKsddsKHhK
+.KHK.KKKK.KHK
+.KhK......KhK
+..K.......KK.'''
+
+NUCA_F = '''
+...KHHHHK....
+..KHhjjhHHK..
+.KHhjjhhhhHK.
+.KHhjhhhhhHK.
+KHhjhhHhhhhHK
+KHhjhHhhHhhHK
+KHhhhHhhHjhHK
+KHhHhHhhHjhhK
+KhHHhHjhHhHhK
+KHhHhhjhHhHhK
+KHhKhhjhhKhHK
+KhHKHhhHhKHhK
+.KHK.KHhK.KHK
+.KhK..KK..KhK
+..K.......KK.'''
+
+def frente(Tela, i, vai=False):
+    """vindo para a camera, 8 quadros: o pe que avanca desce na tela, o que fica sobe; ombros caem de lado a cada passo"""
+    t = Tela(LX, LY); f = (-i if vai else i) / 8; s = math.sin(2 * math.pi * f); q = (60 + 1.6 * s, 58 + .8 * math.cos(4 * math.pi * f))
+    e = lambda T: (T[0], T[0], T[1], T[1])
+    def perna(l, g, C, sd):
+        g %= 1
+        y = CHAO - 1 - 5 * (g / .5) if g < .5 else CHAO - 6 + 5 * ((g - .5) / .5); ar = 0 if g < .5 else 4 * math.sin(math.pi * (g - .5) / .5)
+        P = (60 + l * 5.5, y - 2 - ar); j = (60 + l * 5.8 + .8 * s, (q[1] + P[1]) / 2 - 1 - ar * .6)
+        tira(t, (P[0], P[1] - 1), (P[0] + l * 1.5, P[1] + 3), lambda u: (2.6 + u * .6, 2.6 + u * .6), lambda u, k, w: BOTA[1 + (k > .5 and u < .6)], -1, .8, sd)
+        tira(t, j, P, lambda u: (3.1 - u * .4, 3 - u * .4), roupa(C, sd, .1), -1, .5, sd); tira(t, (q[0] + l * 3.2, q[1] - 2), j, lambda u: (4 - u * .8, 4 - u * .8), roupa(C, sd + 1, .1), -1, .5, sd)
+    perna(-1, f + .5, e(CALCA) if .25 < f < .75 else CALCA, 11); perna(1, f, CALCA, 21)
+    omb = (60 + 3.4 * s, 31 + .8 * math.cos(4 * math.pi * f))
+    def braco(l, a, b, s2):
+        o = (omb[0] + l * 8, omb[1] + 3 + l * 1.6 * s); c = (o[0] + l * 13 * math.sin(math.radians(a)), o[1] + 12 * math.cos(math.radians(a))); m = (c[0] + l * 12 * math.sin(math.radians(b)), c[1] + 11 * math.cos(math.radians(b)))
+        tira(t, c, m, lambda u: (2.4 - u * .5, 2.3 - u * .5), roupa(PELE, s2, .26), -1, .45, s2); tira(t, o, c, lambda u: (3 - u * .4, 3 - u * .4), roupa(TRONCO, s2 + 2, .16, .1), -1, .45, s2)
+        for n, g in enumerate((-22, 2, 26)):
+            for r in range(1, 5): t.px(round(m[0] + l * r * math.sin(math.radians(b + g))), round(m[1] + r * math.cos(math.radians(b + g))), PELE[2] if r < 4 else PELE[1])
+    braco(-1, 16 + 6 * s, -4 + 8 * s, 6)
+    tira(t, (q[0], q[1] + 2), (omb[0], omb[1] - 1), lambda u: (5.6 + 3.6 * u ** .8 - 2.5 * max(0, u - .85) / .15, 5.6 + 3.6 * u ** .8 - 2.5 * max(0, u - .85) / .15), roupa(TRONCO, 31, .24, .12), 1, .55, 31)
+    braco(1, 20 - 6 * s, 30 - 14 * s, 5)
+    cab = (omb[0] + 2.4 * math.sin(2 * math.pi * f - .8), omb[1] - 5)
+    carimbo(t, NUCA_F if vai else CARA_F, cab[0], cab[1], 11 * math.sin(2 * math.pi * f - .8) + 6, CARA, 6, 7)
+    return t, [round(v) for v in (*cab, *omb, *q)]
+
+def rasteja():
+    """8 quadros de arrasto e 1 morto; um braco puxa enquanto o outro alcanca. O ciclo anda 24"""
+    Q = []
+    for i in range(8):
+        s = math.sin(2 * math.pi * i / 8)
+        Q.append(dict(reto=1, q=(56, 95 - .6 * s), tronco=70 + 3 * s, cabeca=26 + 7 * s, bp=(66 + 34 * s, 78 + 24 * s), bl=(66 - 34 * s, 78 - 24 * s), pp=(18 + 3 * s, CHAO - 4, 80), pl=(20 - 3 * s, CHAO - 4, 80)))
+    return Q + [dict(reto=1, q=(56, 96), tronco=86, cabeca=84, bp=(100, 88), bl=(60, 84), pp=(18, CHAO - 4, 80), pl=(20, CHAO - 4, 80))]

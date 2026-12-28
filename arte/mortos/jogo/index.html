@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <title>Cabana na mata</title>
-<meta name="claude:search" content="Jogo de tiro em pixel art realista, visto de lado: um homem de barba com pistola e laser enfrenta zumbis que saem de uma mata de pinheiros com neblina, perto de uma cabana velha. A mira segue o mouse ou o dedo arrastando, e o tiro sai no clique ou no botão. Funciona no computador e no celular.">
+<meta name="claude:search" content="Jogo de tiro em pixel art realista, em 2.5D: um homem de barba com pistola e laser anda em todas as direções por uma mata de pinheiros com neblina e uma cabana velha, procurando zumbis que saem de trás das árvores ou rastejam no capim. A mira segue o mouse ou o dedo. Funciona no computador e no celular.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <style>
 @font-face{font-family:Prime;src:url(arte/courier-prime.woff2)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#22242b;color:#d3dcc0;font:17px/1.25 Prime,"Courier New",monospace;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 canvas{position:fixed;left:0;top:0;image-rendering:pixelated;display:block;touch-action:none;cursor:none}
-nav{position:fixed;left:0;right:0;bottom:12px;padding:0 12px;display:none;gap:10px;align-items:center;pointer-events:none}
+nav{position:fixed;left:0;right:0;bottom:12px;padding:0 12px;display:none;gap:10px;align-items:flex-end;pointer-events:none}
 .toque nav{display:flex}
 button{height:54px;min-width:62px;padding:0 14px;font:inherit;color:#d3dcc0;background:#333a3c;border:3px solid #17141f;border-radius:0;touch-action:none;cursor:pointer;pointer-events:auto}
 button.on,button:active{background:#5b3c24}
 button:focus-visible{outline:3px solid #d3b48a}
+#alavanca{width:112px;height:112px;background:#333a3c99;border:3px solid #17141f;pointer-events:auto;touch-action:none;position:relative}#pino{position:absolute;left:33px;top:33px;width:40px;height:40px;background:#847c73;border:3px solid #17141f;pointer-events:none}
 #recarrega{margin-left:auto}
 #atira{background:#4a1a1c;min-width:84px}#atira.on{background:#934a4c}
 svg{width:22px;height:22px;display:block;margin:auto;fill:currentColor;pointer-events:none}
@@ -25,21 +26,26 @@ svg{width:22px;height:22px;display:block;margin:auto;fill:currentColor;pointer-e
 <canvas id="c" role="img" aria-label="Mata de pinheiros com cabana, um homem armado e zumbis"></canvas>
 <p id="dica">Carregando…</p>
 <button id="som" aria-label="Som" aria-pressed="true"><svg viewBox="0 0 11 11"><path d="M0 4h2V3h1V2h1V1h1v9H4V9H3V8H2V7H0z"/><path id="ondas" d="M7 4h1v3H7zM9 2h1v7H9z"/></svg></button>
-<nav><button id="esq" aria-label="Andar para a esquerda"><svg viewBox="0 0 11 11"><path d="M8 0v11H7v-1H6V9H5V8H4V7H3V6H2V5h1V4h1V3h1V2h1V1h1V0z"/></svg></button><button id="dir" aria-label="Andar para a direita"><svg viewBox="0 0 11 11"><path d="M3 0v11h1v-1h1V9h1V8h1V7h1V6h1V5H8V4H7V3H6V2H5V1H4V0z"/></svg></button><button id="recarrega" aria-label="Recarregar"><svg viewBox="0 0 11 11"><path d="M1 1h1v1h1v5H0V2h1zM0 8h3v3H0zM5 1h1v1h1v5H4V2h1zM4 8h3v3H4zM9 1h1v1h1v5H8V2h1zM8 8h3v3H8z"/></svg></button><button id="atira">Atirar</button></nav>
+<nav><div id="alavanca" role="group" aria-label="Alavanca para andar em todas as direções"><i id="pino"></i></div><button id="recarrega" aria-label="Recarregar"><svg viewBox="0 0 11 11"><path d="M1 1h1v1h1v5H0V2h1zM0 8h3v3H0zM5 1h1v1h1v5H4V2h1zM4 8h3v3H4zM9 1h1v1h1v5H8V2h1zM8 8h3v3H8z"/></svg></button><button id="atira">Atirar</button></nav>
 <div id="fim"><h1>Você morreu</h1><p id="conta"></p><button id="denovo">Jogar de novo</button></div>
 <script>
 {
 const $ = i => document.getElementById(i), cv = $('c'), g = cv.getContext('2d');
-// Medidas em pontos do desenho e segundos. CICLO e ZCICLO são os de andar.py e zumbi.py: o pé não escorrega.
-const VEL = 62, VEL_MIRA = 44, CICLO = 52, ZCICLO = 30, DT = 1 / 60, CHAO = 287, PENTE = 12, RECARGA = 1.3, CADENCIA = .24, BAIXA = 3.5, LASER = '#e0474c';
-const tecla = {esq: false, dir: false, cima: false, baixo: false};
+// Medidas em pontos do desenho e segundos. O mundo tem x (lado) e f (fundo: 0 na trilha, cresce para dentro da mata).
+// Escala na distância f: K / (K + f). O chão sobe até o horizonte HOR. Ciclos de passo iguais aos da arte: o pé não escorrega.
+const VEL = 66, VEL_MIRA = 46, DT = 1 / 60, CHAO = 287, HOR = 175, K = 300, F_PERTO = -14, F_LONGE = 172, PENTE = 12, RECARGA = 1.3, CADENCIA = .24, BAIXA = 3.5, LASER = '#e0474c';
+const tecla = {esq: false, dir: false, cima: false, baixo: false}, alav = {x: 0, y: 0, id: null};
 let info, img = {}, V = {w: 440, h: 330, y: 0, s: 1}, cam = 0, treme = 0, tempo = 0, dica = 0, toque = matchMedia('(pointer:coarse)').matches, arrasta = null, mouse = null;
-let H, Z, po, poca, capsula, mortos, onda, clarao, linha;
+let vistaMira = 'lado', H, Z, po, poca, capsula, mortos, onda, clarao, linha, alvo;
+const esc = f => K / (K + f), chaoY = f => HOR + (CHAO - HOR) * esc(f), fundoDe = y => K * ((CHAO - HOR) / Math.max(1, y - HOR) - 1);
+const par = s => s >= .82 ? 1 : s <= .55 ? s : .55 + (s - .55) / .27 * .45;                 // quanto a câmera arrasta cada distância: igual às camadas do cenário
+const tela = o => V.w / 2 + (o.x - cam - V.w / 2) * par(esc(o.f));
 const folha = Array.from({length: 26}, (_, i) => ({x: i * 71 % 760, y: 60 + i * 47 % 190, s: 4 + i % 5 * 2, f: i}));
 const sorte = (a, b) => a + Math.random() * (b - a), prende = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function nova() {
-  H = {x: 609, d: 1, a: 0, v: 0, vida: 4, tiros: PENTE, rec: 0, espera: 0, coice: 0, mira: 0, sobe: 0, dor: 0, cai: 0, rx: 96, ry: -56};
+  H = {x: 640, f: 0, d: 1, vista: 'frente', a: 0, v: 0, q: 8, vida: 4, tiros: PENTE, rec: 0, espera: 0, coice: 0, mira: 0, sobe: 0, dor: 0, cai: 0};
+  alvo = {x: V.w / 2 + 70, y: 236}; vistaMira = 'lado';
   Z = []; po = []; poca = []; capsula = []; mortos = 0; onda = 1.2; clarao = 0; linha = null; $('fim').className = '';
 }
 function tamanho() {
@@ -60,111 +66,162 @@ function chiado(dur, freq, vol, tipo = 'lowpass', fim = freq) {
   const n = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain();
   n.buffer = b; f.type = tipo; f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(fim, t + dur); v.gain.value = vol; n.connect(f).connect(v).connect(ac.destination); n.start();
 }
-function tom(a, b, dur, vol, tipo = 'sine', em = 0) {
+function tom(a, b, dur, vol, tipo = 'sine', lado = 0) {
   if (!ac || mudo) return;
-  const t = ac.currentTime + em, o = ac.createOscillator(), v = ac.createGain();
-  o.type = tipo; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + Math.min(.03, dur / 4)); v.gain.exponentialRampToValueAtTime(.001, t + dur); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + dur);
+  const t = ac.currentTime, o = ac.createOscillator(), v = ac.createGain();
+  o.type = tipo; o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(b, t + dur); v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + Math.min(.03, dur / 4)); v.gain.exponentialRampToValueAtTime(.001, t + dur); const pn = ac.createStereoPanner ? ac.createStereoPanner() : null; o.connect(v); if (pn) { pn.pan.value = lado; v.connect(pn).connect(ac.destination); } else v.connect(ac.destination); o.start(t); o.stop(t + dur);
 }
 const som = {
   tiro() { chiado(.5, 5200, .55, 'lowpass', 240); tom(170, 42, .16, .6); }, seco() { chiado(.03, 3000, .3, 'highpass'); },
   tira() { chiado(.05, 2200, .3, 'bandpass'); }, poe() { chiado(.06, 1500, .4, 'bandpass'); setTimeout(() => chiado(.05, 3200, .35, 'bandpass'), 130); },
   acerta() { chiado(.12, 900, .5, 'lowpass', 200); }, passo() { chiado(.07, 520, .1); }, corpo() { chiado(.2, 260, .5); tom(80, 40, .15, .3); },
-  geme() { const f = sorte(70, 105); tom(f, f * .7, 1.1, .05, 'sawtooth'); tom(f * 1.02, f * .66, 1.1, .04, 'square'); }, dor() { tom(190, 95, .22, .22, 'sawtooth'); chiado(.12, 700, .3); }
+  geme(lado, perto) { const f = sorte(70, 105); tom(f, f * .7, 1.1, .02 + .06 * perto, 'sawtooth', lado); tom(f * 1.02, f * .66, 1.1, .02 + .04 * perto, 'square', lado); }, dor() { tom(190, 95, .22, .22, 'sawtooth'); chiado(.12, 700, .3); }
 };
 
-// ---------- mira: o laser sai do cano de verdade e para no primeiro corpo ou no chão
+// ---------- cabana: parede e telhado escondem quem está atrás; o pé dela ninguém atravessa
+const CAB = {x: 420, y: 80}, dentro = (P, x, y) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > y) !== (P[j][1] > y) && x < (P[j][0] - P[i][0]) * (y - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) d = !d; return d; };
+const SILHUETA = [[46, 32], [222, 42], [252, 104], [238, 106], [238, 182], [84, 192], [14, 180], [14, 104], [8, 102]].map(p => [p[0] + CAB.x, p[1] + CAB.y]);
+const PE = [[84, 196], [246, 186], [214, 168], [6, 176]].map(p => [p[0] + CAB.x, p[1] + CAB.y]);
+const naCabana = (x, y) => dentro(SILHUETA, x + cam, y), noPe = o => dentro(PE, tela(o) + cam, chaoY(o.f));
+const baseCabana = X => X < 504 ? 260 + (X - 434) * 12 / 70 : 272 - (X - 504) * 10 / 154;
+// camada: atrás de quais desenhos a pessoa aparece. -1 mata funda ... 4 na frente do capim da trilha
+function camada(o) {
+  const y = chaoY(o.f), X = tela(o) + cam;
+  if (y < 241) return -1; if (y < 246) return 0; if (y < 257) return 1;
+  if (y < (X > 428 && X < 664 ? baseCabana(X) : 260)) return 2;
+  return y < (info.trilha[Math.round(X / 8)] ?? 275) - 3 ? 3 : 4;
+}
+const coberto = o => camada(o) < 3;
+
+// ---------- mira: o laser sai do cano e vai até o ponto escolhido, inclusive para dentro da mata
+// Cano, braço e laser são uma linha só: acha o giro em que a linha do cano passa pelo alvo, e o laser sai nessa linha.
 function cano() {
-  const M = info.mira, sobe = info.sobe[H.q], ox = 1, oy = -69 - sobe;                      // ombro
-  const alvo = Math.atan2(-(H.ry - oy), Math.max(12, H.rx * H.d - ox)) * 180 / Math.PI;
-  const i = prende(Math.round((prende(alvo, -55, 60) - M.de) / M.passo), 0, M.cano.length - 1), c = M.cano[i];
-  const bx = c[0], by = c[1] + 1 - sobe, dx = H.rx * H.d - bx, dy = H.ry - by;
-  const base = (M.de + i * M.passo) * Math.PI / 180, r = dx > 14 ? prende(Math.atan2(-dy, dx), base - .09, base + .09) : base;
-  return {i, x: H.x + bx * H.d, y: CHAO + by, ux: Math.cos(r) * H.d, uy: -Math.sin(r)};
+  const s = esc(H.f), M = info.mira[vistaMira], sobe = info.sobe[H.q] || 0, hx = tela(H), y0 = chaoY(H.f);
+  const X = (alvo.x - hx) * H.d / s - M.eixo[0], Y = -((alvo.y - y0) / s - M.eixo[1] + sobe), D = Math.max(M.fora + 1, Math.hypot(X, Y));
+  const a = Math.atan2(Y, X) - Math.asin(M.fora / D), g = a * 180 / Math.PI, i = prende(Math.round((g - M.de) / M.passo), 0, M.cano.length - 1), c = M.cano[i];
+  const preso = (M.de + i * M.passo) * Math.PI / 180, x = hx + c[0] * H.d * s, y = y0 + (c[1] - sobe) * s;
+  let r = Math.atan2(-(alvo.y - y), (alvo.x - x) * H.d); const torto = Math.atan2(Math.sin(r - preso), Math.cos(r - preso)); r = preso + prende(torto, -.03, .03);   // no máximo 1,7 grau: não se vê
+  const ux = Math.cos(r) * H.d, uy = -Math.sin(r), n = Math.max(6, (alvo.x - x) * ux + (alvo.y - y) * uy);
+  return {i: M.ini + i, x, y, n, ux, uy, g: preso * 180 / Math.PI};
 }
 function parteAcertada(z, x, y) {                              // cabeça, tronco e pernas seguem o quadro que está na tela
-  const c = info.zumbi[z.q], X = (x - z.x) * z.d, Y = y - z.y;
-  if ((X - c[0]) ** 2 + (Y - c[1]) ** 2 < 56) return 'cabeca';
+  const s = esc(z.f), c = info.juntas[z.q], X = (x - tela(z)) * z.d / s, Y = (y - chaoY(z.f)) / s;
+  if ((X - c[0]) ** 2 + (Y - c[1]) ** 2 < 50) return 'cabeca';
   const vx = c[2] - c[4], vy = c[3] - c[5], k = prende(((X - c[4]) * vx + (Y - c[5]) * vy) / (vx * vx + vy * vy), 0, 1);
-  if ((X - c[4] - k * vx) ** 2 + (Y - c[5] - k * vy) ** 2 < 52) return 'tronco';
-  return Y > c[5] && Y < 0 && Math.abs(X - c[4] - 2) < 8 ? 'perna' : '';
+  if ((X - c[4] - k * vx) ** 2 + (Y - c[5] - k * vy) ** 2 < 56) return 'tronco';
+  return z.rasteja ? (X < c[4] && X > -44 && Y > -10 && Y < 2 ? 'perna' : '') : Y > c[5] && Y < 0 && Math.abs(X - c[4] - 2) < 9 ? 'perna' : '';
 }
 function raio() {
-  const c = cano(), vivos = Z.filter(z => z.vida > 0); let x = c.x, y = c.y;
-  for (let n = 0; n < 800; n++) {
-    x += c.ux; y += c.uy;
-    if (y > CHAO + 3) return {...c, fx: x, fy: y, chao: true};
-    if (x < cam - 4 || x > cam + V.w + 4 || y < -V.y - 4) return {...c, fx: x, fy: y};
-    for (const z of vivos) { const p = parteAcertada(z, x, y); if (p) return {...c, fx: x, fy: y, z, p}; }
+  const c = cano(), vivos = Z.filter(z => z.vida > 0).sort((a, b) => a.f - b.f), parede = naCabana(alvo.x, alvo.y);
+  // o que está debaixo da mira? um zumbi, a cabana, o chão ou a mata lá no fundo
+  let z1 = vivos.find(z => parteAcertada(z, alvo.x, alvo.y) && !(parede && coberto(z))), f1;
+  if (z1) f1 = z1.f; else if (parede && !coberto(H)) f1 = 50; else if (alvo.y > 238) f1 = prende(fundoDe(alvo.y), F_PERTO, 260); else f1 = 290;
+  const s0 = esc(H.f), s1 = esc(f1), passos = Math.ceil(c.n);
+  for (let n = 1; n <= passos; n++) {                          // quem estiver no caminho, na mesma profundidade, leva
+    const x = c.x + c.ux * n, y = c.y + c.uy * n, s = s0 + (s1 - s0) * n / c.n;
+    for (const z of vivos) if (Math.abs(esc(z.f) - s) < .035) { const p = parteAcertada(z, x, y); if (p) return {...c, fx: x, fy: y, z, p, s}; }
   }
-  return {...c, fx: x, fy: y};
+  const p = z1 && parteAcertada(z1, alvo.x, alvo.y), x = c.x + c.ux * c.n, y = c.y + c.uy * c.n;
+  return p && Math.hypot(x - alvo.x, y - alvo.y) < 4 ? {...c, fx: x, fy: y, z: z1, p, s: s1} : {...c, fx: x, fy: y, s: s1, chao: !parede && alvo.y > 238, parede};
 }
-const respinga = (x, y, n, cor, dx = 0, f = 60) => { for (let i = 0; i < n; i++) po.push({x, y, vx: dx * sorte(.2, 1) * f + sorte(-18, 18), vy: sorte(-f, f * .2), t: sorte(.25, .7), c: cor[i % cor.length], p: 150}); };
+const respinga = (x, y, n, cor, dx = 0, f = 60, chao = CHAO + 3) => { for (let i = 0; i < n; i++) po.push({x, y, vx: dx * sorte(.2, 1) * f + sorte(-18, 18), vy: sorte(-f, f * .2), t: sorte(.25, .7), c: cor[i % cor.length], p: 150, chao}); };
 const levanta = () => { H.mira = BAIXA; };
 
 function atira() {
   if (H.cai || H.rec || H.espera > 0) return;
-  const pronto = H.sobe > .9; levanta(); if (!pronto) { H.pede = true; return; }
+  const pronto = H.sobe > .9; levanta(); olhaMira(); if (!pronto) { H.pede = true; return; }
   H.pede = false;
   if (!H.tiros) { som.seco(); recarrega(); return; }
   const r = raio(); H.tiros--; H.espera = CADENCIA; H.coice = 1; clarao = .075; treme = 2; linha = {...r, t: .05}; som.tiro();
-  capsula.push({x: H.x + H.d * 18, y: r.y + 2, vx: -H.d * sorte(20, 45), vy: -sorte(60, 90), t: 5});
-  for (let i = 0; i < 4; i++) po.push({x: r.x + r.ux * 4, y: r.y, vx: r.ux * sorte(5, 26), vy: sorte(-16, -4), t: sorte(.3, .6), c: '#a4b4a2', p: -10});
-  if (r.chao) respinga(r.fx, CHAO, 9, ['#d3b48a', '#e5d0a9', '#8c6b4a'], 0, 55);
+  const e = esc(H.f), chao = chaoY(H.f);
+  capsula.push({x: r.x + cam - H.d * 8, y: r.y + 2, vx: -H.d * sorte(20, 45), vy: -sorte(60, 90), t: 5, chao: chao + 2});
+  for (let i = 0; i < 4; i++) po.push({x: r.x + cam + r.ux * 4, y: r.y, vx: r.ux * sorte(5, 26), vy: sorte(-16, -4), t: sorte(.3, .6), c: '#a4b4a2', p: -10, chao: 400});
+  if (r.chao) respinga(r.fx + cam, r.fy, 8, r.fy > 268 ? ['#d3b48a', '#e5d0a9', '#8c6b4a'] : ['#8ea193', '#70857d'], 0, 50 * r.s, r.fy + 2);
+  if (r.parede) respinga(r.fx + cam, r.fy, 7, ['#8c6b4a', '#a47254', '#33231c'], 0, 45, 266);
   if (r.z) {
-    const z = r.z, d = Math.sign(r.ux); som.acerta(); respinga(r.fx, r.fy, r.p === 'cabeca' ? 20 : 11, ['#7b3c3c', '#4a1a1c', '#934a4c'], d, r.p === 'cabeca' ? 95 : 65);
-    z.vida -= {cabeca: 9, tronco: 1, perna: .7}[r.p]; z.d = -d;
-    if (z.vida <= 0) { z.m = 0; mortos++; } else { z.dor = r.p === 'perna' ? .5 : .34; z.at = 0; z.x += d * 4; if (r.p === 'perna') z.vel *= .7; }
+    const z = r.z, d = Math.sign(tela(z) - tela(H)) || 1, pe = chaoY(z.f); som.acerta(); respinga(r.fx + cam, r.fy, r.p === 'cabeca' ? 18 : 10, ['#7b3c3c', '#4a1a1c', '#934a4c'], d, (r.p === 'cabeca' ? 90 : 62) * r.s, pe);
+    z.vida -= {cabeca: 9, tronco: 1, perna: .7}[r.p]; z.d = -d; z.solto = 0;
+    if (z.vida <= 0) { z.m = 0; mortos++; } else { z.dor = r.p === 'perna' ? .5 : .34; z.at = 0; const q = Math.hypot(z.x - H.x, z.f - H.f) || 1; z.x += (z.x - H.x) / q * 4; z.f += (z.f - H.f) / q * 4; if (r.p === 'perna') z.vel *= .7; }
   }
   if (!H.tiros) recarrega();
 }
 function recarrega() { if (H.cai || H.rec || H.tiros === PENTE) return; H.rec = RECARGA; levanta(); som.tira(); }
 
+// ---------- zumbis: surgem na neblina, atrás da cabana ou pelos lados; rondam entre as árvores e depois vêm
 function nasce() {
-  let l = Math.random() < .5 ? -1 : 1; const x = v => v < 0 ? Math.min(cam - 34, H.x - 120) : Math.max(cam + V.w + 34, H.x + 120);
-  if (mortos + Z.length === 0) l = 1;
-  if (x(l) < -30 || x(l) > info.mundo + 30) l = -l;
-  Z.push({x: x(l), y: CHAO + Math.round(sorte(-5, 2)), d: -l, a: sorte(0, 30), vel: sorte(15, 23) + Math.min(9, mortos * .4), vida: 4, dor: 0, at: 0, q: 0, geme: sorte(.5, 5)});
+  const t = Math.random(), n = mortos + Z.length, meia = V.w / 2, z = {d: 1, a: sorte(0, 30), vel: sorte(24, 34) + Math.min(10, mortos * .4), vida: 4, dor: 0, at: 0, q: 19, geme: sorte(.5, 4), rasteja: n > 1 && t < .28, nasceu: 0, solto: 0, foge: 0};
+  if (z.rasteja || n > 2 && t < .5) { const l = Math.random() < .5 ? -1 : 1; z.f = sorte(z.rasteja ? 8 : 20, 110); z.x = cam + meia + l * (meia + 46) / par(esc(z.f)); }
+  else { z.f = sorte(300, 350); z.x = cam + meia + sorte(-.85, .85) * meia / par(esc(z.f)); z.solto = sorte(10, 150); z.rumo = (Math.random() < .5 ? -1 : 1) * sorte(30, 160); }
+  if (z.x < -60 || z.x > info.mundo + 60) z.x = info.mundo - z.x;
+  if (z.rasteja) { z.vel = sorte(15, 21); z.vida = 3; } if (noPe(z)) z.f = 120; Z.push(z);
 }
+const CICLO_Z = z => z.rasteja ? 24 : 30;
 function zumbi(z) {
+  z.nasceu += DT;
   if (z.vida <= 0) {
-    const antes = z.m; z.m += DT; z.q = 14 + Math.min(4, Math.floor(z.m / .11));
-    if (antes < .4 && z.m >= .4) { som.corpo(); poca.push({x: z.x - z.d * 38, y: z.y + 1, t: 0}); respinga(z.x - z.d * 20, z.y, 6, ['#d3b48a', '#e5d0a9'], 0, 26); }
+    const antes = z.m; z.m += DT; z.q = z.rasteja ? 43 : 14 + Math.min(4, Math.floor(z.m / .11));
+    if (antes < .4 && z.m >= .4) { som.corpo(); if (z.f < 60) poca.push({x: z.x, d: z.d * (z.rasteja ? -26 : 38), f: z.f, t: 0}); }
     return;
   }
-  const dx = H.x - z.x, k = Math.abs(dx);
-  if ((z.geme -= DT) < 0) { z.geme = sorte(4, 9); if (k < V.w * .7) som.geme(); }
-  if (z.dor > 0) { z.dor -= DT; z.q = z.dor > .17 ? 12 : 13; return; }
+  const hx = H.x - z.x, hf = H.f - z.f, k = Math.hypot(hx, hf);
+  if ((z.geme -= DT) < 0) { z.geme = sorte(3.5, 8); som.geme(prende((tela(z) - V.w / 2) / V.w * 1.8, -1, 1), prende(1 - k / 330, .15, 1)); }
+  if (z.dor > 0) { z.dor -= DT; if (!z.rasteja) z.q = z.dor > .17 ? 12 : 13; return; }
   if (z.at > 0) {
-    const antes = z.at; z.at -= DT; const f = 1 - z.at / .8; z.q = f < .4 ? 8 : f < .55 ? 9 : f < .8 ? 10 : 11;
-    if (antes > .34 && z.at <= .34 && k < 40 && !H.cai && H.dor <= 0) {
-      H.vida--; H.dor = .9; H.x = prende(H.x + z.d * 13, 24, info.mundo - 24); treme = 4; som.dor(); respinga(H.x, CHAO - 60, 8, ['#7b3c3c', '#934a4c'], z.d, 45);
+    const antes = z.at; z.at -= DT; const f = 1 - z.at / .8; if (!z.rasteja) z.q = f < .4 ? 8 : f < .55 ? 9 : f < .8 ? 10 : 11; else z.q = 35 + Math.floor(f * 8) % 8;
+    if (antes > .34 && z.at <= .34 && Math.abs(hx) < 42 && Math.abs(hf) < 26 && !H.cai && H.dor <= 0) {
+      H.vida--; H.dor = .9; move(H, z.d * 13, 0); treme = 4; som.dor(); respinga(tela(H) + cam, chaoY(H.f) - 60 * esc(H.f), 8, ['#7b3c3c', '#934a4c'], z.d, 45, chaoY(H.f));
       if (H.vida <= 0) { H.cai = DT; som.corpo(); setTimeout(() => { $('conta').textContent = mortos === 1 ? '1 zumbi derrubado' : mortos + ' zumbis derrubados'; $('fim').className = 'on'; $('denovo').focus(); }, 1500); }
     }
     return;
   }
-  if (H.cai) { z.q = 13; return; }
-  z.d = Math.sign(dx) || z.d;
-  if (k < 34) { z.at = .8; z.q = 8; return; }
-  if (Z.some(o => o !== z && o.vida > 0 && (o.x - z.x) * z.d > 0 && Math.abs(o.x - z.x) < 15)) { z.q = Math.floor(z.a / ZCICLO * 8) % 8; return; }
-  const v = z.vel * DT; z.x += z.d * v; z.a += v; z.q = Math.floor(z.a / ZCICLO * 8) % 8;
+  if (H.cai) return;
+  if (Math.abs(hx) < 34 && Math.abs(hf) < 16) { z.at = .8; z.d = Math.sign(hx) || z.d; if (!z.rasteja) z.q = 8; return; }
+  // enquanto está solto anda de árvore em árvore; depois vai para o lado do homem
+  let tx = z.solto > 0 && z.f > 90 ? H.x + z.rumo - z.x : hx - Math.sign(hx || z.d) * 24, tf = z.solto > 0 && z.f > 90 ? -40 : hf;
+  if (z.foge > 0) { z.foge -= DT; tx = z.lado * 100; tf = 0; }
+  const n = Math.hypot(tx, tf) || 1, v = z.vel * DT, dx = tx / n * v, df = tf / n * v; z.solto -= v;
+  if (Z.some(o => o !== z && o.vida > 0 && Math.hypot(o.x - z.x - dx * 6, o.f - z.f - df * 6) < 13 && Math.hypot(o.x - H.x, o.f - H.f) < k)) { if (z.q > 34 || z.q < 8 || z.q > 18) return; z.q = 13; return; }
+  if (!move(z, dx, df, true) && !(z.foge > 0)) { z.foge = 1.6; z.lado = Math.sign(tela(z) + cam - 545) || 1; }
+  z.a += v; const q = Math.floor(z.a / CICLO_Z(z) * 8) % 8;
+  if (Math.abs(dx) > .15 * v) z.d = Math.sign(dx);
+  z.lateral = z.rasteja || Math.abs(dx) > Math.abs(df) * (z.lateral ? .7 : 1.1);              // folga para não ficar trocando de vista
+  if (!z.lateral) z.d = 1;
+  z.q = (z.rasteja ? 35 : z.lateral ? 0 : df < 0 ? 19 : 27) + q;
+}
+function move(o, dx, df, solto) {                              // não entra na cabana; encosta e escorrega pela parede
+  const era = noPe(o), x = o.x, f = o.f; let foi = false;
+  o.x = solto ? x + dx : prende(x + dx, 24, info.mundo - 24); if (noPe(o) && !era) o.x = x; else foi = foi || o.x !== x;
+  o.f = solto ? Math.max(F_PERTO, f + df) : prende(f + df, F_PERTO, F_LONGE); if (noPe(o) && !era) o.f = f; else foi = foi || o.f !== f;
+  return foi;
 }
 
+// para onde o corpo vira quando mira: de lado, de costas para a mata ou de frente para a câmera
+function olhaMira() {
+  const s = esc(H.f), dx = alvo.x - tela(H), dy = alvo.y - (chaoY(H.f) - 62 * s), larg = (vistaMira === 'lado' ? 30 : 42) * s;
+  if (Math.abs(dx) > 4) H.d = Math.sign(dx);
+  vistaMira = Math.abs(dx) > larg ? 'lado' : dy > 14 * s ? 'frente' : 'costas';
+}
 function passo() {
   tempo += DT;
-  const dir = H.cai ? 0 : tecla.dir - tecla.esq, armado = H.mira > 0;
-  if (mouse && !H.cai) { H.rx = mouse.x + cam - H.x; H.ry = mouse.y - V.y - CHAO; if (armado && Math.abs(H.rx) > 6) H.d = Math.sign(H.rx); }
-  if (tecla.cima || tecla.baixo) { mouse = null; H.ry += (tecla.baixo - tecla.cima) * 95 * DT; levanta(); }
-  H.ry = prende(H.ry, -200, 8);
-  if (dir && !(armado && (mouse || arrasta)) && dir !== H.d) { H.d = dir; H.rx = Math.abs(H.rx) * dir; }
-  if (dir) {
-    const v = (H.d !== dir ? VEL_MIRA * .8 : armado ? VEL_MIRA : VEL) * DT, x = prende(H.x + dir * v, 24, info.mundo - 24);
-    const preso = Z.some(z => z.vida > 0 && (z.x - H.x) * dir > 0 && Math.abs(z.x - x) < 14);
-    if (x !== H.x && !preso) {
-      const antes = Math.floor(H.a / 26); H.a += Math.abs(x - H.x) * dir * H.d; H.x = x; H.v = 1;
-      if (Math.floor(H.a / 26) !== antes) { som.passo(); respinga(H.x + dir * 8, CHAO, 3, ['#e5d0a9'], -dir, 14); }
+  let ax = H.cai ? 0 : alav.id !== null ? alav.x : tecla.dir - tecla.esq, ay = H.cai ? 0 : alav.id !== null ? alav.y : tecla.baixo - tecla.cima;
+  const forca = Math.hypot(ax, ay), armado = H.mira > 0; if (forca > 1) { ax /= forca; ay /= forca; }
+  if (mouse) { alvo.x = mouse.x; alvo.y = mouse.y - V.y; }
+  alvo.x = prende(alvo.x, 3, V.w - 3); alvo.y = prende(alvo.y, 3 - V.y, 300);
+  if (armado) olhaMira(); else if (forca > .15) { if (Math.abs(ax) > Math.abs(ay) * .45) { H.vista = 'lado'; H.d = Math.sign(ax); } else { H.vista = ay > 0 ? 'frente' : 'costas'; H.d = 1; } }
+  if (forca > .15) {
+    // sem mirar com o dedo, a mira acompanha o lado para onde ele anda
+    if (!mouse && !arrasta && !armado && Math.abs(ax) > .3 && (alvo.x - tela(H)) * ax < 0) alvo.x = 2 * tela(H) - alvo.x;
+    const v = (armado ? VEL_MIRA : VEL) * Math.min(1, forca) * DT, s = esc(H.f), x0 = H.x, f0 = H.f, tx = ax * v * s / par(s), tf = -ay * v * 1.15;
+    const preso = Z.some(z => z.vida > 0 && !z.rasteja && Math.hypot(z.x - x0 - tx * 5, z.f - f0 - tf * 5) < 13);
+    if (!preso && move(H, tx, tf)) {
+      const px = (H.x - x0) * par(s) / s, pf = (H.f - f0) * .75, vs = armado ? vistaMira : H.vista, antes = Math.floor(H.a / 26);
+      H.lateral = Math.abs(px) >= Math.abs(pf);                                                // qual perna usar: passada de lado ou de frente
+      const sent = vs === 'lado' || H.lateral ? (H.lateral ? Math.sign(px) * H.d : 1) : (vs === 'costas' ? Math.sign(pf) : -Math.sign(pf));
+      H.a += Math.hypot(px, pf) * sent; H.v = 1;
+      if (Math.floor(H.a / 26) !== antes) { som.passo(); if (camada(H) > 3) respinga(tela(H) + cam + Math.sign(ax) * 6, chaoY(H.f), 3, ['#e5d0a9'], -Math.sign(ax), 14, chaoY(H.f) + 2); }
     } else H.v = 0;
   } else { H.v = 0; H.a = 0; }
-  H.q = H.v ? (Math.floor(H.a / CICLO * 8) % 8 + 8) % 8 : 8;
+  H.q = H.v ? (Math.floor(H.a / 52 * 8) % 8 + 8) % 8 : 8;
   if (!H.rec && !arrasta) H.mira = Math.max(0, H.mira - DT);
   H.sobe = prende(H.sobe + (H.mira > 0 ? DT / .13 : -DT / .25), 0, 1); H.espera -= DT; H.coice = Math.max(0, H.coice - DT / .13); H.dor -= DT;
   if (H.pede && H.sobe > .9) { H.espera = 0; atira(); }
@@ -172,55 +229,65 @@ function passo() {
   if (H.cai) H.cai += DT;
   for (const z of Z) zumbi(z);
   const vivos = Z.filter(z => z.vida > 0).length;
-  if (dica && !H.cai && (onda -= DT) < 0 && vivos < Math.min(5, 1 + Math.floor(mortos / 3))) { nasce(); onda = Math.max(1.6, 4.5 - mortos * .12); }
+  if (dica && !H.cai && (onda -= DT) < 0 && vivos < Math.min(6, 2 + Math.floor(mortos / 3))) { nasce(); onda = Math.max(1.5, 4 - mortos * .12); }
   while (Z.length > 14) { const i = Z.findIndex(z => z.vida <= 0); if (i < 0) break; Z.splice(i, 1); poca.shift(); }
   for (const p of poca) p.t += DT;
-  for (let i = po.length; i--;) { const f = po[i]; f.x += f.vx * DT; f.y += f.vy * DT; f.vy += f.p * DT; if (f.y > CHAO + 3) { f.y = CHAO + 3; f.vx = f.vy = 0; } if ((f.t -= DT) < 0) po.splice(i, 1); }
-  for (let i = capsula.length; i--;) { const c = capsula[i]; c.x += c.vx * DT; c.y += c.vy * DT; c.vy += 320 * DT; if (c.y > CHAO + 2) { c.y = CHAO + 2; c.vy *= -.35; c.vx *= .5; } if ((c.t -= DT) < 0) capsula.splice(i, 1); }
+  for (let i = po.length; i--;) { const f = po[i]; f.x += f.vx * DT; f.y += f.vy * DT; f.vy += f.p * DT; if (f.y > f.chao) { f.y = f.chao; f.vx = f.vy = 0; } if ((f.t -= DT) < 0) po.splice(i, 1); }
+  for (let i = capsula.length; i--;) { const c = capsula[i]; c.x += c.vx * DT; c.y += c.vy * DT; c.vy += 320 * DT; if (c.y > c.chao) { c.y = c.chao; c.vy *= -.35; c.vx *= .5; } if ((c.t -= DT) < 0) capsula.splice(i, 1); }
   clarao -= DT; if (linha && (linha.t -= DT) < 0) linha = null; treme = Math.max(0, treme - DT * 22);
-  // a câmera abre para o lado da mira, sem sair do mundo
-  cam += (prende(H.x + H.d * V.w * .14 - V.w / 2, 0, info.mundo - V.w) - cam) * .06;
+  // a câmera olha para onde a mira aponta: serve para procurar
+  const olha = armado ? (alvo.x - V.w / 2) * .42 : H.vista === 'lado' ? H.d * V.w * .08 : 0;
+  cam += (prende(H.x + olha - V.w / 2, 0, info.mundo - V.w) - cam) * .05;
 }
 
 // ---------- desenho
-function heroi(c) {
-  const x = Math.round(H.x) - c, y = V.y + CHAO;
-  g.fillStyle = '#8c6b4a'; g.fillRect(x - 19, y, 38, 1); g.fillRect(x - 14, y + 1, 32, 1); g.fillRect(x - 8, y + 2, 20, 1);
-  if (H.dor > 0 && !H.cai && Math.floor(H.dor * 14) % 2) return;
-  g.save(); g.translate(x, y); g.scale(H.d, 1);
-  if (H.cai) { g.rotate(-Math.min(3, Math.floor(H.cai / .12)) * Math.PI / 6); g.drawImage(img.homem, 512, 0, 64, 92, -32, -86, 64, 92); g.restore(); return; }
-  const alto = H.sobe > .35, res = !H.v && Math.sin(tempo * 2.3) > .35 ? 1 : 0, l = alto ? 92 : 0;
-  if (res) { g.drawImage(img.homem, H.q * 64, l + 46, 64, 46, -32, -43, 64, 46); g.drawImage(img.homem, H.q * 64, l, 64, 46, -32, -88, 64, 46); }
-  else g.drawImage(img.homem, H.q * 64, l, 64, 92, -32, -89, 64, 92);
-  if (alto) {
-    let i = cano().i; const n = info.mira.cano.length - 1;
-    if (H.rec) { const f = 1 - H.rec / RECARGA; i = prende(i - Math.round(6 * Math.sin(Math.min(1, f * 1.25) * Math.PI)), 0, n); } else if (H.sobe < .9) i = Math.max(0, i - 5);
-    const k = Math.round(H.coice * 2); i = Math.min(n, i + (H.coice > .3 ? 1 : 0));
-    g.drawImage(img.mira, i * 96, 0, 96, 140, -40 - k, -118 - info.sobe[H.q] + res, 96, 140);
-  }
-  g.restore();
+const passoEscala = (f, max) => { const s = esc(f); let m = 0; for (let i = 1; i < max; i++) if (Math.abs(info.escalas[i] - s) < Math.abs(info.escalas[m] - s)) m = i; return m; };
+function quadro(nome, n, i, x, y, ox, oy, d) {                 // (ox, oy) = ponto do pé dentro da célula inteira
+  const F = info[nome], e = info.escalas[n], w = Math.round(F.w * e), h = Math.round(F.h * e);
+  g.save(); g.translate(x, y); if (d < 0) g.scale(-1, 1); g.drawImage(img[nome + n], i % F.col * w, Math.floor(i / F.col) * h, w, h, -Math.round(ox * e), -Math.round(oy * e), w, h); g.restore();
 }
-function morto(z, c) {
-  const x = Math.round(z.x) - c, y = V.y + z.y;
-  if (z.vida > 0) { g.fillStyle = '#8c6b4a'; g.fillRect(x - 15, y, 34, 1); g.fillRect(x - 10, y + 1, 26, 1); }
-  g.save(); g.translate(x, y); g.scale(z.d, 1); g.drawImage(img.zumbi, z.q * 130, 0, 130, 104, -60, -100, 130, 104); g.restore();
+function sombra(x, y, s, l, noCapim) { if (noCapim) return; g.fillStyle = '#8c6b4a'; for (const [a, i] of [[l, 0], [l * .8, 1], [l * .5, 2]]) g.fillRect(Math.round(x - a * s / 2), y + i, Math.round(a * s), 1); }
+function heroi() {
+  const x = Math.round(tela(H)), y = V.y + Math.round(chaoY(H.f)), n = passoEscala(H.f, 10), s = info.escalas[n], L = info.vistas;
+  sombra(x, y, s, 38, camada(H) < 4);
+  if (H.dor > 0 && !H.cai && Math.floor(H.dor * 14) % 2) return;
+  if (H.cai) { g.save(); g.translate(x, y); g.scale(H.d, 1); g.rotate(-Math.min(3, Math.floor(H.cai / .12)) * Math.PI / 6); quadro('homem', n, L.lado + 8, 0, 3, 40, 118, 1); g.restore(); return; }
+  const alto = H.sobe > .35, res = !H.v && Math.sin(tempo * 2.3) > .35 ? 1 : 0;
+  if (!alto) { const v = H.vista; quadro('homem', n, L[v] + H.q, x, y, 40, 118, v === 'lado' ? H.d : 1); return; }
+  const v = vistaMira, lat = H.v && H.lateral, dv = v === 'lado' || lat ? H.d : 1, m = info.mira[v];
+  let i = cano().i; const chega = H.sobe < .9 ? 14 : 0;
+  if (H.rec) i -= Math.round(13 * Math.sin(Math.min(1, (1 - H.rec / RECARGA) * 1.25) * Math.PI)); else i -= chega;
+  i = prende(i, m.ini, m.ini + m.cano.length - 1);
+  const c = cano(), k = Math.round(H.coice * 2.4), bx = x - Math.round(c.ux * k), by = y - Math.round(info.sobe[H.q] * s) - Math.round(c.uy * k) + res;    // o coice empurra na linha do cano
+  const braco = () => quadro('braco', n, i, bx, by, 40, 118, H.d), corpo = () => quadro('homem', n, (v === 'lado' ? L.ladoM : lat ? L[v + 'ML'] : L[v + 'M']) + H.q, x, y, 40, 118, dv);
+  if (v === 'costas') { braco(); corpo(); } else { corpo(); braco(); }
+}
+function morto(z) {
+  const x = Math.round(tela(z)), y = V.y + Math.round(chaoY(z.f)), n = passoEscala(z.f, 13);
+  if (z.vida > 0) sombra(x + (z.rasteja ? 0 : 3 * z.d), y, info.escalas[n], z.rasteja ? 60 : 34, camada(z) < 4);
+  if (z.nasceu < 1.6 && z.f > 200) g.globalAlpha = z.nasceu / 1.6;                             // sai da neblina
+  quadro('zumbi', n, z.q, x, y, 60, 100, z.d); g.globalAlpha = 1;
+}
+function gentes(c) {
+  const L = [...Z, H].filter(o => camada(o) === c).sort((a, b) => (a.vida <= 0) !== (b.vida <= 0) && a !== H && b !== H ? (a.vida <= 0 ? -1 : 1) : b.f - a.f);
+  for (const o of L) o === H ? heroi() : morto(o);
 }
 function laser(c) {
   if (H.sobe < .9 || H.rec || H.cai) return;
   const r = raio(), n = Math.hypot(r.fx - r.x, r.fy - r.y); g.fillStyle = LASER;
   for (let i = 2; i < n; i++) {                                 // fio de luz que cintila na neblina
     const b = Math.sin(i * .21 - tempo * 5) + Math.sin(i * .073 + tempo * 2.1); g.globalAlpha = b > .9 ? .95 : b > -.5 ? .62 : .38;
-    g.fillRect(Math.round(r.x + r.ux * i) - c, Math.round(r.y + r.uy * i) + V.y, 1, 1);
+    g.fillRect(Math.round(r.x + r.ux * i), Math.round(r.y + r.uy * i) + V.y, 1, 1);
   }
   g.globalAlpha = 1;
-  const x = Math.round(r.fx) - c, y = Math.round(r.fy) + V.y;
-  if (r.z || r.chao) { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = '#fcccc5'; g.fillRect(x, y, 1, 1); }
+  const x = Math.round(r.fx), y = Math.round(r.fy) + V.y;
+  { g.fillRect(x - 1, y, 3, 1); g.fillRect(x, y - 1, 1, 3); g.fillStyle = '#fcccc5'; g.fillRect(x, y, 1, 1); }
   return r;
 }
 function reticulo(r, c) {
   if (H.cai) return;
-  // no mouse a mira é o próprio cursor; no toque ela anda em cima do laser
-  let x, y; if (mouse) { x = Math.round(mouse.x); y = Math.round(mouse.y); } else { if (!r) return; const n = Math.min(Math.hypot(r.fx - r.x, r.fy - r.y), Math.max(40, Math.abs(H.rx) - 20)); x = Math.round(r.x + r.ux * n) - c; y = Math.round(r.y + r.uy * n) + V.y; }
+  if (!mouse && !r) return;                                    // no toque a mira só aparece com a arma levantada
+  const x = Math.round(alvo.x), y = Math.round(alvo.y) + V.y;
   const a = (r?.z ? 2 : 4) + Math.round(H.coice * 4), q = '#fcccc5';       // fecha quando o laser está em cima de alguém
   for (const [cor, o] of [['#17141f', 1], [q, 0]]) { g.fillStyle = cor;          // risco claro com borda escura: aparece em qualquer fundo
     for (const k of [-a - 4, a + 1]) { g.fillRect(x + k - o, y - o, 4 + 2 * o, 1 + 2 * o); g.fillRect(x - o, y + k - o, 1 + 2 * o, 4 + 2 * o); } }
@@ -234,15 +301,14 @@ function desenha() {
   g.imageSmoothingEnabled = false; g.fillStyle = '#22242b'; g.fillRect(0, 0, V.w, V.h);
   const c = Math.round(prende(cam + (treme > .5 ? Math.sin(tempo * 90) * treme : 0), 0, info.mundo - V.w)), y0 = V.y - info.alto; let r;
   for (const [n, f] of info.camadas) {
+    if (n === 'perto') gentes(-1); if (n === 'frente') gentes(0); if (n === 'fundo') gentes(1); if (n === 'chao') { gentes(2); gentes(3); }
     if (n === 'beira') {
-      for (const p of poca) { const k = Math.min(1, p.t / 5), w = Math.round(8 + 34 * k); g.fillStyle = '#7b3c3c'; g.fillRect(Math.round(p.x - w / 2) - c, V.y + p.y, w, 2); g.fillRect(Math.round(p.x - w / 2) + 5 - c, V.y + p.y - 1, w - 13, 4); g.fillStyle = '#934a4c'; g.fillRect(Math.round(p.x - w / 2) + 4 - c, V.y + p.y, Math.max(2, w - 16), 1); }
-      for (const z of Z) if (z.vida <= 0) morto(z, c);
-      g.fillStyle = '#d3b48a'; for (const p of capsula) { g.fillStyle = '#a47254'; g.fillRect(Math.round(p.x) - c, Math.round(p.y) + V.y, 2, 1); }
-      const V1 = Z.filter(z => z.vida > 0).sort((a, b) => a.y - b.y); for (const z of V1) if (z.y < CHAO) morto(z, c);
-      heroi(c); for (const z of V1) if (z.y >= CHAO) morto(z, c);
+      for (const p of poca) { const s = esc(p.f), k = Math.min(1, p.t / 5), w = Math.round((8 + 34 * k) * s), x = Math.round(tela(p) - p.d * s - w / 2), y = Math.round(chaoY(p.f)) + V.y + 1; if (y - V.y < 272) continue; g.fillStyle = '#7b3c3c'; g.fillRect(x, y, w, 2); g.fillRect(x + 5, y - 1, w - 13, 4); g.fillStyle = '#934a4c'; g.fillRect(x + 4, y, Math.max(2, w - 16), 1); }
+      gentes(4);
+      for (const p of capsula) { g.fillStyle = '#a47254'; g.fillRect(Math.round(p.x) - c, Math.round(p.y) + V.y, 2, 1); }
       r = laser(c);
-      if (linha) { g.fillStyle = '#e5d0a9'; const m = Math.hypot(linha.fx - linha.x, linha.fy - linha.y); for (let i = 14; i < m; i += 1) if (i % 9 < 6) g.fillRect(Math.round(linha.x + linha.ux * i) - c, Math.round(linha.y + linha.uy * i) + V.y, 1, 1); }
-      if (clarao > 0 && linha) for (let i = 0; i < 13; i++) { const e = [2, 4, 5, 5, 4, 5, 3, 3, 2, 2, 1, 1, 1][i]; g.fillStyle = i < 5 ? '#fcccc5' : i < 9 ? '#e5d0a9' : '#d3b48a'; g.fillRect(Math.round(linha.x + linha.ux * i - e / 2) - c, Math.round(linha.y + linha.uy * i - e / 2) + V.y, e, e); }
+      if (linha) { g.fillStyle = '#e5d0a9'; const m = Math.hypot(linha.fx - linha.x, linha.fy - linha.y); for (let i = 6; i < m; i++) if (i % 9 < 6) g.fillRect(Math.round(linha.x + linha.ux * i), Math.round(linha.y + linha.uy * i) + V.y, 1, 1); }
+      if (clarao > 0 && linha) { const s = esc(H.f); for (let i = 0; i < 13; i++) { const e = Math.max(1, Math.round([2, 4, 5, 5, 4, 5, 3, 3, 2, 2, 1, 1, 1][i] * s)); g.fillStyle = i < 5 ? '#fcccc5' : i < 9 ? '#e5d0a9' : '#d3b48a'; g.fillRect(Math.round(linha.x + linha.ux * i * s - e / 2), Math.round(linha.y + linha.uy * i * s - e / 2) + V.y, e, e); } }
       for (const p of po) { g.fillStyle = p.c; g.fillRect(Math.round(p.x) - c, Math.round(p.y) + V.y, p.p > 0 ? 2 : 3, p.p > 0 ? 1 : 2); }
     }
     g.drawImage(img[n], -Math.round(c * f), y0);
@@ -259,30 +325,31 @@ function laco(t) {
 }
 
 // ---------- controles
+const solta = () => { alav.x = alav.y = 0; alav.id = null; $('pino').style.transform = ''; };
 const comecou = () => { liga(); if (!dica) { dica = 1; setTimeout(() => $('dica').style.opacity = 0, 2500); } };
-const texto = () => { $('dica').textContent = toque ? 'Setas andam. Arraste o dedo na tela para mirar.' : 'A e D andam. Mouse mira, clique atira, R recarrega.'; };
+const texto = () => { $('dica').textContent = toque ? 'Alavanca anda para todo lado. Arraste o dedo na mata para procurar e mirar.' : 'WASD anda para todo lado. Mouse procura e mira, clique atira, R recarrega.'; };
 const porToque = v => { if (toque !== v) { toque = v; document.body.className = v ? 'toque' : ''; texto(); } };
 const pega = (el, e) => { try { el.setPointerCapture(e.pointerId); } catch {} };
 const mapa = {arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir', arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo'};
 addEventListener('keydown', e => { const k = e.key.toLowerCase(); if ($('fim').className) return; comecou(); if (mapa[k]) tecla[mapa[k]] = true; else if (k === ' ') { if (!e.repeat) atira(); } else if (k === 'r') recarrega(); else return; if (!e.ctrlKey && !e.metaKey) e.preventDefault(); });
 addEventListener('keyup', e => { const k = mapa[e.key.toLowerCase()]; if (k) tecla[k] = false; });
-addEventListener('blur', () => { for (const k in tecla) tecla[k] = false; $('esq').className = $('dir').className = ''; });
+addEventListener('blur', () => { for (const k in tecla) tecla[k] = false; solta(); });
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); comecou();
-  if (e.pointerType === 'mouse') { porToque(false); mouse = {x: e.clientX / V.s, y: e.clientY / V.s}; if (e.button === 0) { if (Math.abs(mouse.x + cam - H.x) > 6 && !H.cai) H.d = Math.sign(mouse.x + cam - H.x); atira(); } }
+  if (e.pointerType === 'mouse') { porToque(false); mouse = {x: e.clientX / V.s, y: e.clientY / V.s}; if (e.button === 0) { alvo.x = mouse.x; alvo.y = mouse.y - V.y; atira(); } }
   else { porToque(true); mouse = null; arrasta = {id: e.pointerId, x: e.clientX, y: e.clientY}; pega(cv, e); levanta(); }
 });
 cv.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { if (toque) return; mouse = {x: e.clientX / V.s, y: e.clientY / V.s}; if (H) levanta(); return; }   // celular solta mouse falso no canto
+  if (e.pointerType === 'mouse') { if (toque || !e.clientX && !e.clientY) return; mouse = {x: e.clientX / V.s, y: e.clientY / V.s}; if (H) levanta(); return; }   // celular solta mouse falso no canto
   if (arrasta?.id !== e.pointerId) return;
-  H.rx += (e.clientX - arrasta.x) / V.s * 1.25; H.ry += (e.clientY - arrasta.y) / V.s * 1.25; arrasta.x = e.clientX; arrasta.y = e.clientY;
-  H.rx = prende(H.rx, -V.w * .55, V.w * .55); if (Math.abs(H.rx) > 10 && !H.cai) H.d = Math.sign(H.rx); levanta();
+  alvo.x += (e.clientX - arrasta.x) / V.s * 1.25; alvo.y += (e.clientY - arrasta.y) / V.s * 1.25; arrasta.x = e.clientX; arrasta.y = e.clientY; levanta();
 });
-for (const s of ['pointerup', 'pointercancel']) cv.addEventListener(s, e => { if (arrasta?.id === e.pointerId) { arrasta = null; if (Math.abs(H.rx) < 60) H.rx = 60 * H.d; } });
-for (const n of ['esq', 'dir']) {
-  const b = $(n), f = v => () => { tecla[n] = v; b.className = v ? 'on' : ''; };
-  b.addEventListener('pointerdown', e => { e.preventDefault(); comecou(); pega(b, e); f(true)(); });
-  for (const s of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(s, f(false));
+for (const s of ['pointerup', 'pointercancel']) cv.addEventListener(s, e => { if (arrasta?.id === e.pointerId) arrasta = null; });
+{
+  const b = $('alavanca'), puxa = e => { const q = b.getBoundingClientRect(); let x = e.clientX - q.left - q.width / 2, y = e.clientY - q.top - q.height / 2; const n = Math.hypot(x, y), m = 38; if (n > m) { x *= m / n; y *= m / n; } alav.x = x / m; alav.y = y / m; $('pino').style.transform = `translate(${x}px,${y}px)`; };
+  b.addEventListener('pointerdown', e => { e.preventDefault(); comecou(); alav.id = e.pointerId; pega(b, e); puxa(e); });
+  b.addEventListener('pointermove', e => { if (alav.id === e.pointerId) puxa(e); });
+  for (const s of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(s, e => { if (alav.id === e.pointerId) solta(); });
 }
 for (const [n, f] of [['atira', atira], ['recarrega', recarrega]]) $(n).addEventListener('pointerdown', e => { e.preventDefault(); comecou(); f(); });
 $('som').addEventListener('click', e => { mudo = !mudo; liga(); $('ondas').style.display = mudo ? 'none' : ''; $('som').setAttribute('aria-pressed', !mudo); $('som').blur(); });
@@ -292,12 +359,12 @@ window.claude?.hot?.snapshot(() => ({mortos, mudo}));
 async function comeca(s) {
   try {
     info = await (await fetch('arte/mundo.json')).json();
-    await Promise.all([...info.camadas.map(c => c[0]), 'homem', 'mira', 'zumbi'].map(n => new Promise((ok, ruim) => { const i = img[n] = new Image(); i.onload = ok; i.onerror = ruim; i.src = `arte/${n}.png`; })));
+    await Promise.all([...info.camadas.map(c => c[0]), ...info.escalas.map((_, i) => 'zumbi' + i), ...info.escalas.slice(0, 10).flatMap((_, i) => ['homem' + i, 'braco' + i])].map(n => new Promise((ok, ruim) => { const i = img[n] = new Image(); i.onload = ok; i.onerror = ruim; i.src = `arte/${n}.png`; })));
   } catch { $('dica').textContent = 'A arte não carregou. Recarregue a página.'; return; }
-  nova(); H.q = 8; if (s?.mortos) mortos = s.mortos; if (s?.mudo) $('som').click();
-  tamanho(); addEventListener('resize', tamanho); cam = prende(H.x - V.w / 2, 0, info.mundo - V.w);
+  tamanho(); nova(); if (s?.mortos) mortos = s.mortos; if (s?.mudo) $('som').click();
+  addEventListener('resize', tamanho); cam = prende(H.x - V.w / 2, 0, info.mundo - V.w);
   document.body.className = toque ? 'toque' : ''; texto();
-  if (new URLSearchParams(location.search).has('teste')) window.teste = {H: () => H, Z: () => Z, raio, V, cam: () => cam, mortos: () => mortos};
+  if (new URLSearchParams(location.search).has('teste')) window.teste = {cano, vista: () => vistaMira, H: () => H, Z: () => Z, raio, V, tela, chaoY, esc, nasce, camada, juntas: z => info.juntas[z.q], alvo: () => alvo, cam: () => cam, mortos: () => mortos};
   requestAnimationFrame(t => { ultimo = t; laco(t); });
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(comeca) : comeca(window.claude?.hot?.data);

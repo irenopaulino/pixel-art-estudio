@@ -66,22 +66,30 @@ KppK.......
 KKKK.......'''
 CP = {'K': '17141f', 'c': '847c73', 'g': '636463', 'p': '3b3332', 'r': '7b3c3c'}
 
-def mira(Tela, graus):
-    """bracos e pistola apontando; graus positivos = para cima. Tela 96x140, deslocada (10, 30) do corpo. Devolve o desenho e a boca do cano"""
+# giro dos bracos em cada vista, no molde 64x92 (centro 30): ombro de tras, ombro da frente, alcance ate o punho
+GIRO = {'lado': ((33, 20), (29, 21), 19), 'costas': ((23, 20), (38, 19), 13), 'frente': ((38, 20), (22, 20), 13)}
+EIXO = {'lado': (31, 19), 'costas': (37, 18), 'frente': (30, 22)}
+FORA = 6.5                                                  # distancia da linha do cano ate a linha que passa pelo eixo
+
+def mira(Tela, graus, vista='lado'):
+    """bracos e pistola num angulo qualquer (positivo = para cima). Tudo gira junto em volta do eixo: cano, bracos e laser sao paralelos.
+    Tela 96x140, deslocada (10, 30) do corpo. Devolve o desenho e a boca do cano"""
     from zumbi import carimbo
     t, a = Tela(96, 140), math.radians(-graus); X, Y = 10, 30
+    tras, perto, alcance = GIRO[vista]; ex, ey = EIXO[vista]
     JAQ = (K, '33231c', '5b3c24', '8c6b4a'); R = lambda s: random.Random(s)
     g = lambda u, v, o: (o[0] + u * math.cos(a) - v * math.sin(a), o[1] + u * math.sin(a) + v * math.cos(a))
-    punho = g(19, -2, (X + 31, Y + 19))
+    punho = g(alcance, -2.5, (X + ex, Y + ey))
     def braco(o, T, s, desce):
-        alvo = g(-3, 1, punho); x, y = alvo[0] - o[0], alvo[1] - o[1]; D = min(math.hypot(x, y), 21.4); q = math.atan2(y, x)
+        alvo = g(-3, 1, punho); x, y = alvo[0] - o[0], alvo[1] - o[1]; D = max(2, min(math.hypot(x, y), 21.4)); q = math.atan2(y, x)
         c = math.acos(max(-1, min(1, (11.5 ** 2 + D * D - 10.5 ** 2) / (23 * D)))) * desce; e = (o[0] + 11.5 * math.cos(q + c), o[1] + 11.5 * math.sin(q + c))
         parte(t, osso(e, alvo, 5.4, 4.6), T, '01210', R(s), .05); parte(t, osso(o, e, 6.4, 5.6), T, '01210', R(s + 1), .05)
-    braco((X + 33, Y + 20), (K, K, '33231c', '33231c'), 18, .5)
-    carimbo(t, PISTOLA, *punho, -graus, CP, 2, 5)
-    braco((X + 29, Y + 21), JAQ, 28, 1)
+    braco((X + tras[0], Y + tras[1]), (K, K, '33231c', '33231c') if vista != 'frente' else JAQ, 18, .5 if vista == 'lado' else -1 if vista == 'frente' else 1)
+    if vista != 'frente': carimbo(t, PISTOLA, *punho, -graus, CP, 2, 5)
+    braco((X + perto[0], Y + perto[1]), JAQ, 28, 1)
+    if vista == 'frente': carimbo(t, PISTOLA, *punho, -graus, CP, 2, 5)
     carimbo(t, 'KmlK\nmlbl\nsmlK\n.KK.', *punho, -graus, PC, 2, 1)
-    b = g(9, -4, punho); return t, (round(b[0] - X), round(b[1] - Y))
+    b = g(9, -4, punho); return t, (round(b[0] - X - 30, 1), round(b[1] - Y - 88, 1))
 
 def passo(Tela, quem, i, arma='', bracos=True):
     """i de 0 a 7 = andando; i None = parado de lado"""

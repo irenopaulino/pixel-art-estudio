@@ -2,7 +2,7 @@
 Mundo largo em camadas; os pinheiros sao poucos modelos repetidos e espelhados."""
 import os, random, json, math
 from PIL import Image, ImageOps
-import cena, mata, andar, zumbi
+import cena, mata, andar, zumbi, gente
 from cena import Tela, D
 S = D + '/jogo/arte'; os.makedirs(S, exist_ok=True)
 MUNDO, VISTA, ALTO, H = 1240, 760, 90, 420                  # ALTO = folga em cima para tela em pe
@@ -22,21 +22,28 @@ for y, c, amp in ((74, 'a4b4a2', 5), (120, '8ea193', 7)):
         x += d
 salva(t.img(), 'ceu', .06)
 
-def mata_camada(nome, f, modelos, y, lugares, *k):
+def mata_camada(nome, f, modelos, y, lugares, *k, piso=None):
     M = [mata.pinheiro2(Tela, w, h, *k[:3], k[3] + i, *k[4:]).img() for i, (w, h) in enumerate(modelos)]
     im = Image.new('RGBA', (larg(f), H))
     for n, x in enumerate(lugares):
         m = M[(n * 3 + n // 4) % len(M)]; m = ImageOps.mirror(m) if n % 5 in (1, 2) else m
         q = Image.new('RGBA', im.size); q.paste(m, (x - m.width // 2, y + ALTO - m.height), m); im = Image.alpha_composite(im, q)
-    im.paste(cena.o.rgb(k[0]) + (255,), (0, y + ALTO - 2, im.width, H)); salva(im, nome, f)
+    im.paste(cena.o.rgb(k[0]) + (255,), (0, y + ALTO - 2, im.width, H))
+    if piso:                                                # chao da mata subindo para o fundo: e onde os zumbis pisam
+        r, g = random.Random(k[3]), Tela(im.width, H); b = [v + ALTO for v in mata.onda(r, im.width, piso[0], 3)]
+        mata.tufos(g, b, ((0, 9, piso[1]), (-6, 7, piso[1][1:])), r)
+        for x in range(im.width): g.bloco(x, b[x] + 5, 1, H, piso[1][-1])
+        for _ in range(im.width // 5): x = r.randint(0, im.width - 9); g.bloco(x, b[x] + r.randint(8, 26), r.randint(4, 14), r.randint(1, 2), r.choice(piso[1]))
+        im = Image.alpha_composite(im, g.img())
+    salva(im, nome, f)
 def espalha(w, a, b, s):
     r, x, l = random.Random(s), 8, []
     while x < w: l.append(x); x += r.randint(a, b)
     return l
 mata_camada('longe', .18, [(52, 128), (46, 104), (56, 142), (60, 166)], 262, espalha(larg(.18), 22, 54, 1), '8ea193', '8ea193', [], 20)
-mata_camada('meio', .34, [(70, 152), (62, 118), (74, 176), (84, 196)], 264, espalha(larg(.34), 30, 92, 2), '70857d', '647571', [], 40, '8ea193')
-F = larg(.55); mata_camada('perto', .55, [(100, 206), (110, 236), (98, 214), (120, 250)], 266, [x for x in espalha(F, 46, 130, 7)], '425359', '333a3c', [], 60, '647571')
-F = larg(.8); mata_camada('frente', .8, [(130, 262), (104, 196), (190, 322), (190, 334)], 268, [4, 74, 130, 330, 392, 640, 700, 960, 1022, 1080, F - 10], '22242b', '17141f', ['333a3c', '4c5b5c', '425359', '647571'], 80, '425359')
+mata_camada('meio', .34, [(70, 152), (62, 118), (74, 176), (84, 196)], 264, espalha(larg(.34), 30, 92, 2), '70857d', '647571', [], 40, '8ea193', piso=(231, ('647571', '70857d', '70857d')))
+F = larg(.55); mata_camada('perto', .55, [(100, 206), (110, 236), (98, 214), (120, 250)], 266, [x for x in espalha(F, 46, 130, 7)], '425359', '333a3c', [], 60, '647571', piso=(241, ('425359', '4c5b5c', '4c5b5c')))
+F = larg(.8); mata_camada('frente', .8, [(130, 262), (104, 196), (190, 322), (190, 334)], 268, [4, 74, 130, 330, 392, 640, 700, 960, 1022, 1080, F - 10], '22242b', '17141f', ['333a3c', '4c5b5c', '425359', '647571'], 80, '425359', piso=(258, ('333a3c', '425359', '425359')))
 
 C, t, CX = random.Random(21), Tela(MUNDO, H), 420
 Y = lambda l: [v + ALTO for v in l]
@@ -46,6 +53,7 @@ for x in range(CX + 14, CX + 240): trilha[x] = max(trilha[x], 266 + ALTO) if abs
 mata.tufos(t, trilha, ((22, 16, ('333a3c', '425359')), (17, 13, ('425359', '4c5b5c')), (12, 11, ('4c5b5c', '647571'))), C)
 for x in range(MUNDO): t.bloco(x, trilha[x] - 20, 1, 9, '4c5b5c'); t.bloco(x, trilha[x] - 12, 1, 14, '647571')
 t.cola(mata.cabana2(Tela), CX, 80 + ALTO)
+salva(t.img(), 'fundo', 1); t = Tela(MUNDO, H)
 mata.areia(t, trilha, baixo, C)
 mata.tufos(t, trilha, ((6, 9, ('647571', '70857d', '70857d')), (3, 7, ('70857d', '8ea193')), (0, 5, ('8ea193', '8ea193', 'a4b4a2')), (-2, 3, ('a4b4a2', 'b5c6b3'))), C, .93, lambda x: abs(x - m) < 31)
 ilha = [y + 8 + int(5 * abs((x % 97) / 48 - 1)) for x, y in enumerate(baixo)]
@@ -54,16 +62,43 @@ for x in range(MUNDO): t.bloco(x, ilha[x] + 5, 1, H, '647571')
 salva(t.img(), 'chao', 1)
 t = Tela(larg(1.15), H); mata.frente(t, t.w, 311 + ALTO, H, random.Random(9)); salva(t.img(), 'beira', 1.15)
 
-# homem.png: 0-7 andando com a pistola baixa, 8 parado; segunda linha igual sem bracos, para a mira ir por cima. Pe na linha 90
-im = Image.new('RGBA', (576, 184))
-for i in range(9):
-    for l, b in enumerate((True, False)): q = andar.passo(Tela, 'homem', i if i < 8 else None, 'pistola', b).img(); im.paste(q, (i * 64 + 2, l * 92 + 2), q)
-im.save(S + '/homem.png', optimize=True)
+info['trilha'] = [v - ALTO for v in trilha[::8]]
+PAL = Image.new('P', (1, 1)); q = [v for c in sorted(cena.PAL) for v in cena.o.rgb(c)]; PAL.putpalette((q * 9)[:768])
+info['escalas'] = [1, .96, .92, .88, .84, .8, .76, .72, .68, .64, .58, .52, .46]
+
+def folhas(nome, quadros, w, h, colunas, ate):
+    """uma folha por distancia: ja menor, com neblina e so com cores da paleta. Celula sempre do mesmo tamanho relativo"""
+    info[nome] = {'w': w, 'h': h, 'col': colunas}
+    for n, e in enumerate(info['escalas'][:ate]):
+        a, b = round(w * e), round(h * e); q = max(0, (.86 - e) * 1.75); im = Image.new('RGBA', (a * colunas, b * -(-len(quadros) // colunas)))
+        for i, m in enumerate(quadros):
+            m = m if e == 1 else m.convert('RGBa').resize((a, b), Image.BOX).convert('RGBA'); al = m.getchannel('A').point(lambda v: 255 if v > 110 else 0); c = m.convert('RGB')
+            if q: c = Image.blend(c, Image.new('RGB', c.size, cena.o.rgb('4c5b5c' if e > .6 else '647571')), q)
+            if e < 1: c = c.quantize(palette=PAL, dither=0).convert('RGB')
+            im.paste(c, (i % colunas * a, i // colunas * b), al)
+        im.save(f'{S}/{nome}{n}.png', optimize=True)
+
+# homem: celula 96x140, pe em (40, 118). A ordem das vistas vai no json
+def cel(t, dx, dy): c = Tela(96, 140); c.cola(t, dx, dy); return c
+def lado(i, b): return cel(andar.passo(Tela, 'homem', i if i < 8 else None, 'pistola', b), 10, 31)
+def vert(v, m, i): return cel(gente.vertical(Tela, v, m, i), 11, 21)
+def misto(v, i):                                            # anda de lado com o tronco virado para a mira
+    c = Tela(96, 140); c.p = {k: x for k, x in lado(i, False).p.items() if k[1] > 73}; c.cola(cel(gente.topo(Tela, v, True), 11, 21), 0, -info['sobe'][i]); return c
 info['sobe'] = [round(1.4 * abs(math.sin(2 * math.pi * i / 8))) for i in range(8)] + [1]
-G = list(range(-55, 61, 5)); im = Image.new('RGBA', (96 * len(G), 140)); info['mira'] = {'de': -55, 'passo': 5, 'cano': []}
-for i, a in enumerate(G): t, b = andar.mira(Tela, a); q = t.img(); im.paste(q, (i * 96, 0), q); info['mira']['cano'].append([b[0] - 30, b[1] - 88])
-im.save(S + '/mira.png', optimize=True)
-Q = zumbi.quadros(); im = Image.new('RGBA', (zumbi.LX * len(Q), zumbi.LY)); info['zumbi'] = []
-for i, p in enumerate(Q): t, c = zumbi.desenha(Tela, p); q = t.img(); im.paste(q, (i * zumbi.LX, 0), q); info['zumbi'].append([v - (60, 100)[n % 2] for n, v in enumerate(c)])
-im.save(S + '/zumbi.png', optimize=True)
+Q, V = [], {}
+def poe(nome, l): V[nome] = len(Q); Q.extend(l)
+poe('lado', [lado(i, True) for i in range(9)]); poe('ladoM', [lado(i, False) for i in range(9)])
+for v in ('frente', 'costas'):
+    poe(v, [vert(v, False, i) for i in range(9)]); poe(v + 'M', [vert(v, True, i) for i in range(9)]); poe(v + 'ML', [misto(v, i) for i in range(8)])
+info['mira'] = {}; B = []
+for v, de, ate, p in (('lado', -80, 80, 2), ('costas', -40, 96, 2), ('frente', -100, 40, 2)):
+    G = [andar.mira(Tela, a, v) for a in range(de, ate + 1, p)]
+    info['mira'][v] = {'ini': len(B), 'de': de, 'passo': p, 'eixo': [andar.EIXO[v][0] - 30, andar.EIXO[v][1] - 88], 'fora': andar.FORA, 'cano': [b for _, b in G]}; B += [t for t, _ in G]
+info['vistas'] = V; folhas('braco', [t.img() for t in B], 96, 140, 32, 10)
+folhas('homem', [t.img() for t in Q], 96, 140, 32, 10)
+
+# zumbi: 0-18 de lado, 19-26 vindo, 27-34 indo, 35-42 rastejando, 43 rastejante morto. Pe em (60, 100)
+F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()] + [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(8)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
+info['juntas'] = [[v - (60, 100)[n % 2] for n, v in enumerate(c)] for _, c in F]
+folhas('zumbi', [t.img() for t, _ in F], 130, 104, 22, 13)
 json.dump(info, open(S + '/mundo.json', 'w')); print(sum(os.path.getsize(S + '/' + f) for f in os.listdir(S)) // 1024, 'KB')
