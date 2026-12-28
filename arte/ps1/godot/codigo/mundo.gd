@@ -13,6 +13,7 @@ const SOCO := .55                                                 # segundos de 
 static var lista: Array = []; static var tela := Vector2(426, 240); static var quem := "homem"
 var cam := Camera3D.new(); var atual := -1; var tempo := 0.0; var barreira: Array = []; var redondos: Array = []; var caixas: Array = []; var laser := MeshInstance3D.new(); var risco := ImmediateMesh.new(); var placas: Array = []; var brilho := 0.0
 var homem: Gente; var h := {}; var zumbis: Array = []; var gotas: Array = []; var direcao := Vector2.ZERO; var correr := false; var comecou := false; var mudo := false; var alvo := Vector2(260, 130); var base := Basis.IDENTITY; var dir_velha := Vector2.ZERO; var sons := {}; var vez := 0; var onda := 0.0; var toque := false
+var congela := 0.0; var treme := 0.0; var chute := Vector2.ZERO; var fagulhas: Array = []; var nodoas: Array = []; var claro := 0.0
 
 static func material(t: Texture2D, sh := "ps1") -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://codigo/%s.gdshader" % sh); m.set_shader_parameter("tex", t); m.set_shader_parameter("neblina", NEBLINA); m.set_shader_parameter("grade", tela); lista.append(m); return m
@@ -27,9 +28,10 @@ func tamanho(t: Vector2) -> void:
 
 func _ready() -> void:
 	lista = []; cam.near = .08; cam.far = 90; add_child(cam); cam.make_current(); chao(); cabana(); carro(); poco(); mata()
+	var im := Image.create(1, 1, false, Image.FORMAT_RGB8); im.fill(Color("6a2a2a")); tinta_sangue = material(ImageTexture.create_from_image(im)); tinta_sangue.render_priority = 0
 	laser.mesh = risco; var ml := StandardMaterial3D.new(); ml.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; ml.vertex_color_use_as_albedo = true; ml.vertex_color_is_srgb = true; laser.material_override = ml; laser.extra_cull_margin = 90; laser.layers = 1; add_child(laser)
-	for n in ["tiro", "seco", "tira", "poe", "acerta", "passo", "golpe", "soco", "corpo", "dor", "geme0", "geme1", "geme2"]: sons[n] = load("res://som/%s.wav" % n)
-	for _i in 8: var p := AudioStreamPlayer.new(); p.name = "s%d" % _i; add_child(p)
+	for n in ["tiro", "seco", "tira", "poe", "acerta", "passo", "golpe", "soco", "cabeca", "capsula", "passo0", "passo1", "passo2", "corpo", "dor", "geme0", "geme1", "geme2"]: sons[n] = load("res://som/%s.wav" % n)
+	for _i in 12: var p := AudioStreamPlayer.new(); p.name = "s%d" % _i; add_child(p)
 	var v := AudioStreamPlayer.new(); var w: AudioStreamWAV = load("res://som/vento.wav"); w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_end = w.data.size() / 2; v.stream = w; v.volume_db = -10; v.name = "Vento"; add_child(v); v.play(); nova()
 
 # ---------- cenário
@@ -124,9 +126,11 @@ func mata() -> void:                                             # pinheiros: pl
 func nova() -> void:
 	if homem: homem.queue_free(); h.sombra.queue_free()
 	for z in zumbis: z.g.queue_free(); z.sombra.queue_free()
-	zumbis = []; gotas = []; homem = Gente.new(); add_child(homem); homem.monta(tex(quem), 1.0, true, quem); h = {p = Vector2(.2, 3.2), v = Vector2.ZERO, giro = 0.0, fase = .25, vida = 4, tiros = PENTE, rec = 0.0, mira = 0.0, mirar = false, sobe = 0.0, espera = 0.0, coice = 0.0, soco = 0.0, golpe = 0, bateu = false, dor = 0.0, morto = 0.0, empurra = Vector2.ZERO, corre = false, sombra = mancha(Vector3.ZERO, Vector2(.95, .7)), alvo3 = Vector3(3, 1, 3), quem = null, mortos = 0}
+	zumbis = []; gotas = []; fagulhas = []; for n in nodoas: n.queue_free()
+	nodoas = []; homem = Gente.new(); add_child(homem); homem.monta(tex(quem), 1.0, true, quem); h = {p = Vector2(.2, 3.2), v = Vector2.ZERO, giro = 0.0, fase = .25, vida = 4, tiros = PENTE, rec = 0.0, mira = 0.0, mirar = false, sobe = 0.0, espera = 0.0, coice = 0.0, soco = 0.0, golpe = 0, bateu = false, dor = 0.0, morto = 0.0, empurra = Vector2.ZERO, corre = false, sombra = mancha(Vector3.ZERO, Vector2(.95, .7)), alvo3 = Vector3(3, 1, 3), quem = null, mortos = 0}
 	atual = -1; camera(); for p in [Vector2(-6.8, 3.4), Vector2(9.6, 2.6), Vector2(2.4, -4.4)]: nasce(p)
-func nasce(p: Vector2) -> void: var g := Gente.new(); add_child(g); g.monta(tex("zumbi"), .88, false); zumbis.append({g = g, p = p, giro = 0.0, fase = randf(), vida = 4.0, dor = 0.0, bote = 0.0, cai = 0.0, geme = randf_range(1, 5), vel = randf_range(.5, .72), empurra = Vector2.ZERO, sombra = mancha(Vector3.ZERO, Vector2(.95, .7))})
+var nascidos := 0
+func nasce(p: Vector2) -> void: var g := Gente.new(); add_child(g); var tipo := "podre" if FileAccess.file_exists("res://gente/podre.json") and (nascidos % 2 == 0) else "zumbi"; nascidos += 1; g.monta(tex(tipo), .88, false, tipo); zumbis.append({g = g, p = p, giro = 0.0, fase = randf(), vida = 4.0, dor = 0.0, bote = 0.0, cai = 0.0, geme = randf_range(1, 5), vel = randf_range(.9, 1.15), manca = 0.0, empurra = Vector2.ZERO, sombra = mancha(Vector3.ZERO, Vector2(.95, .7))})
 func anda_para(p: Vector2, d: Vector2, r: float) -> Vector2:     # encosta e escorrega
 	p += d
 	for b in barreira:
@@ -142,7 +146,7 @@ func camera() -> void:                                           # corte seco qu
 	if n == atual: return
 	atual = n; var c: Array = CAMERAS[n]; cam.position = c[0]; cam.look_at(c[1]); abre()
 	for o in placas: var d: Vector3 = cam.position - o.position; o.rotation.y = atan2(d.x, d.z)
-func toca(n: String, db := 0.0) -> void: if not mudo: var p: AudioStreamPlayer = get_node("s%d" % vez); vez = (vez + 1) % 8; p.stream = sons[n]; p.volume_db = db - 4; p.play()
+func toca(n: String, db := 0.0) -> void: if not mudo: var p: AudioStreamPlayer = get_node("s%d" % vez); vez = (vez + 1) % 12; p.stream = sons[n]; p.pitch_scale = randf_range(.93, 1.07); p.volume_db = db - 4; p.play()
 func respinga(p: Vector3, n: int, d: Vector3) -> void: for k in n: gotas.append([p, d * randf_range(.3, 1.6) + Vector3(randf_range(-.6, .6), randf_range(0, 1.6), randf_range(-.6, .6)), randf_range(.5, 1.1), [Color("7b3c3c"), Color("4a1a1c"), Color("934a4c")][k % 3]])
 
 func mirado() -> void:                                           # o que está debaixo da mira
@@ -158,13 +162,29 @@ func troca_mira() -> void:                                       # um toque leva
 	if h.morto > 0: return
 	h.mirar = not h.mirar; h.pede = false; if not h.mirar or not toque: return
 	var f := Vector3(h.p.x + sin(h.giro) * 3, 1.3, h.p.y + cos(h.giro) * 3); var t := Vector2((get_viewport() as SubViewport).size); alvo = t / 2 if cam.is_position_behind(f) else cam.unproject_position(f).clamp(t * .12, t * .88)
+## Tudo que faz o golpe pesar: o tempo prende um instante, a câmera sacode, o aparelho vibra.
+func impacto(para: float, sacode: float, vibra := 0) -> void:
+	congela = maxf(congela, para); treme = minf(1, treme + sacode); if vibra > 0 and toque and not mudo: Input.vibrate_handheld(vibra)
+func fagulha(p: Vector3, v: Vector3, vida: float, tam: float, cor: Color, tipo := 0) -> void: if fagulhas.size() < 90: fagulhas.append([p, v, vida, tam, cor, tipo, vida])      # tipo 0 fumaça e poeira, 1 cápsula
+func poeira(p: Vector3, n: int, f: float) -> void: for k in n: fagulha(p + Vector3(randf_range(-.1, .1), .03, randf_range(-.1, .1)), Vector3(randf_range(-f, f), randf_range(.15, .5) * f, randf_range(-f, f)), randf_range(.25, .5), randf_range(.03, .06), [Color("a98a66"), Color("c4a57c"), Color("8f7355")][k % 3])
+func suja(p: Vector3, t: float) -> void:                         # sangue que fica no chão
+	var m := Malha.new(); var c := Vector3(p.x, .013 + randf() * .004, p.z); var g := randf() * TAU; var R := []
+	for k in 9: var a := g + TAU * k / 9; R.append(c + Vector3(cos(a), 0, sin(a)) * t * randf_range(.45, 1.0))
+	for k in 9: m.quadra([c, c, R[k], R[(k + 1) % 9]], Vector3.UP, Rect2(0, 0, 1, 1))
+	var o := MeshInstance3D.new(); o.mesh = m.pronta(); o.material_override = tinta_sangue; add_child(o); nodoas.append(o); if nodoas.size() > 36: nodoas.pop_front().queue_free()
+var tinta_sangue: ShaderMaterial
 func atira() -> void:
 	if not h.mirar or h.morto > 0 or h.rec > 0 or h.espera > 0 or h.soco > 0: return
 	if h.sobe < .85: h.pede = true; return
 	h.pede = false
 	if h.tiros <= 0: toca("seco"); recarrega(); return
-	h.tiros -= 1; h.espera = .24; h.coice = 1.0; brilho = .06; toca("tiro", 2); mirado()
-	if h.quem: fere(h.quem, 9.0 if h.parte == Gente.CABECA else 1.0 if h.parte == Gente.PEITO or h.parte == Gente.PELVE else .7, h.alvo3, 1.1); toca("acerta")
+	h.tiros -= 1; h.espera = .24; h.coice = 1.0; brilho = .05; claro = 1.0; toca("tiro", 4); mirado(); impacto(0, .22, 25)
+	var b := homem.boca(); var d: Vector3 = (h.alvo3 - b).normalized(); var lado := d.cross(Vector3.UP).normalized(); homem.tranco(Gente.PEITO, -d, 3.4); homem.tranco(Gente.CABECA, -d, 1.6); chute += Vector2(0, 1.6); h.empurra -= Vector2(d.x, d.z) * .35
+	fagulha(b - d * .14 + Vector3(0, .03, 0), lado * randf_range(1.0, 1.7) + Vector3(0, randf_range(1.5, 2.2), 0) - d * .4, 1.6, .016, Color("d3a85a"), 1)
+	for k in 4: fagulha(b + d * .06 * k, d * (1.1 - k * .2) + Vector3(0, .25 + .1 * k, 0), randf_range(.25, .55), .03 + .012 * k, Color("b9beb4") if k % 2 else Color("98a19a"))
+	if h.quem: fere(h.quem, 9.0 if h.parte == Gente.CABECA else 1.0 if h.parte == Gente.PEITO or h.parte == Gente.PELVE else .7, h.alvo3, 1.3, h.parte); toca("cabeca" if h.parte == Gente.CABECA else "acerta", 3)
+	else:                                                        # bala na madeira, na lata ou na terra levanta lasca
+		for k in 6: fagulha(h.alvo3 - d * .04, -d * randf_range(.4, 1.6) + Vector3(randf_range(-.8, .8), randf_range(.3, 1.6), randf_range(-.8, .8)), randf_range(.2, .45), randf_range(.018, .04), [Color("a98a66"), Color("6e5236"), Color("c4a57c")][k % 3])
 	if h.tiros <= 0: recarrega()
 static func tem_outro() -> bool: return FileAccess.file_exists("res://gente/casual.json")
 func troca_homem() -> void:                                      # os dois homens lado a lado para escolher
@@ -176,26 +196,40 @@ func soca() -> void:
 	h.soco = SOCO; h.bateu = false; h.golpe = 1 - h.golpe; h.pede = false; toca("golpe", -4); var m = null; var k := 1.9
 	for z in zumbis: if z.vida > 0 and z.p.distance_to(h.p) < k: k = z.p.distance_to(h.p); m = z
 	if m: h.giro = atan2(m.p.x - h.p.x, m.p.y - h.p.y)
-func fere(z: Dictionary, quanto: float, onde: Vector3, forca: float) -> void:
-	var d: Vector2 = (z.p - h.p).normalized(); z.vida -= quanto; z.dor = .4; z.bote = 0; z.empurra = d * forca * 2.4; respinga(onde, 10, Vector3(d.x, .4, d.y)); if z.vida <= 0: h.mortos += 1; z.cai = .001; z.giro = atan2(-d.x, -d.y)
+func fere(z: Dictionary, quanto: float, onde: Vector3, forca: float, parte := Gente.PEITO) -> void:
+	var d: Vector2 = (z.p - h.p).normalized(); var d3 := Vector3(d.x, .12, d.y); var testa := parte == Gente.CABECA; z.vida -= quanto; z.dor = .55; z.bote = 0; z.empurra = d * forca * 1.7
+	respinga(onde, 26 if testa else 14, d3 * 1.8 + Vector3(0, .5 if testa else .2, 0)); respinga(onde, 5, -d3 * .8); suja(Vector3(z.p.x + d.x * randf_range(.3, .9), 0, z.p.y + d.y * randf_range(.3, .9)), randf_range(.14, .28)); h.acertou = .14
+	var ombro: int = parte; if parte == Gente.PEITO: var l: Vector3 = z.g.global_transform.affine_inverse() * onde; ombro = Gente.BRACO_D if l.x < -.05 else Gente.BRACO_E if l.x > .05 else Gente.PEITO
+	z.g.tranco(Gente.PEITO, d3, 7.0 * forca); z.g.tranco(ombro if ombro < Gente.COXA_D else Gente.PELVE, d3, 8.0 * forca); z.g.tranco(Gente.CABECA, -d3 if parte != Gente.CABECA else d3, 5.0); z.g.torce((-1.0 if ombro == Gente.BRACO_D else 1.0 if ombro == Gente.BRACO_E else 0.0) * -9.0 * forca)
+	if parte >= Gente.COXA_D: z.manca = 1.6; z.g.assenta(2.2)
+	if z.vida <= 0: h.mortos += 1; z.cai = .001; z.g.morre(d3, 3.6 if testa else 2.4 * forca, parte); impacto(.085, .3, 45)
+	else: impacto(.045, .1, 20)
 
+func sacode(dt: float) -> void:                                   # tremor em pontos inteiros da tela: parado, a imagem fica limpa
+	treme = maxf(0, treme - dt * 2.6); chute *= exp(-13 * dt); var f := treme * treme * 9; var s := Vector2(sin(Time.get_ticks_msec() * .071) + sin(Time.get_ticks_msec() * .113), sin(Time.get_ticks_msec() * .089) + sin(Time.get_ticks_msec() * .131)) * f * .5 + chute
+	var u := 2 * tan(deg_to_rad(cam.fov) / 2) * cam.near / (tela.x if cam.keep_aspect == Camera3D.KEEP_WIDTH else tela.y); cam.h_offset = roundf(s.x) * u * 40; cam.v_offset = roundf(s.y) * u * 40
 func _physics_process(dt: float) -> void:
-	tempo += dt; brilho -= dt; var F := homem; h.espera -= dt; h.dor -= dt; h.coice = maxf(0, h.coice - dt / .15); h.mira = 1.0 if h.mirar else 0.0
+	sacode(dt); if congela > 0: congela -= dt; dt *= .04
+	var luz := claro; claro = maxf(0, claro - dt * 14); if luz > 0: var b := homem.boca(); for m in lista: m.set_shader_parameter("clarao", Vector4(b.x, b.y, b.z, claro))
+	tempo += dt; brilho -= dt; h.acertou = maxf(0, h.get("acertou", 0.0) - dt); var F := homem; h.espera -= dt; h.dor -= dt; h.coice = maxf(0, h.coice - dt / .15); h.mira = 1.0 if h.mirar else 0.0
 	if h.morto > 0:
-		h.morto += dt; F.cai(minf(1, h.morto / 1.5)); F.aplica(dt, 14)
+		if not F.morto: F.morre(Vector3(h.empurra.x, 0, h.empurra.y).normalized(), 1.6); impacto(.12, .5, 120)
+		h.morto += dt; F.aplica(dt); if F.caiu and not h.get("tombou", false): h.tombou = true; toca("corpo", 4); poeira(Vector3(h.p.x, 0, h.p.y), 10, 1.0); impacto(0, .25)
 		if h.morto > 2.2 and h.morto - dt <= 2.2: morreu.emit(h.mortos)
 	else:
 		var dir := direcao.limit_length(1); var frente := -cam.global_transform.basis.z; frente.y = 0
 		if dir.length() < .15 or absf(dir.angle_to(dir_velha)) > .6: base = Basis.looking_at(frente.normalized()); dir_velha = dir              # depois do corte ele segue reto até você mudar o comando
 		var m3 := base * Vector3(dir.x, 0, dir.y); var quer := Vector2(m3.x, m3.z); var corre: bool = correr and h.soco <= 0 and not h.mirar and dir.length() > .15
-		h.v = h.v.move_toward(quer * (3.0 if corre else .95 if h.mira > 0 else 1.35) * (.2 if h.soco > 0 else 1.0), dt * 15); h.empurra *= exp(-9 * dt); var antes: Vector2 = h.p; h.p = anda_para(h.p, (h.v + h.empurra) * dt, .24)
+		h.v = h.v.move_toward(quer * (4.0 if corre else .95 if h.mira > 0 else 1.45) * (.2 if h.soco > 0 else 1.0), dt * (13.0 if corre or h.v.length() > 1.9 else 9.0)); F.folego = move_toward(F.folego, 1.0 if h.corre else 0.0, dt * (.22 if h.corre else .10)); h.empurra *= exp(-9 * dt); var antes: Vector2 = h.p; h.p = anda_para(h.p, (h.v + h.empurra) * dt, .24)
 		var fez: float = (h.p - antes - h.empurra * dt).length(); var andando: bool = h.v.length() > .15 and fez > dt * .1; h.corre = h.v.length() > 1.9 and h.mira <= 0
 		mirado(); var para: Vector2 = Vector2(h.alvo3.x, h.alvo3.z) - h.p
 		if h.mira > 0 and h.soco <= 0 and para.length() > .5: h.giro = lerp_angle(h.giro, atan2(para.x, para.y), 1 - exp(-18 * dt))
-		elif andando and h.soco <= 0: h.giro = lerp_angle(h.giro, atan2(h.v.x, h.v.y), 1 - exp(-13 * dt))
+		elif andando and h.soco <= 0: h.giro = lerp_angle(h.giro, atan2(h.v.x, h.v.y), 1 - exp(-(9.0 if h.corre else 11.0) * dt))
 		var olha := Vector2(sin(h.giro), cos(h.giro)); var pisou := floori(h.fase * 2)
 		if andando: h.fase += fez / F.passada("corre" if h.corre else "devagar" if h.mira > 0 else "anda") * (-1.0 if h.v.dot(olha) < -.2 and h.mira > 0 else 1.0)
-		if andando and floori(h.fase * 2) != pisou: toca("passo", -3 if h.corre else -8)
+		if andando and floori(h.fase * 2) != pisou:
+			toca("passo%d" % (randi() % 3), -2 if h.corre else -9); F.assenta(.42 if h.corre else .14)
+			if h.corre: poeira(Vector3(h.p.x, 0, h.p.y) - Vector3(olha.x, 0, olha.y) * .25, 4, .55); treme = maxf(treme, .16)
 		if h.corre: F.corre(h.fase)
 		elif andando and h.mira > 0: var l: Vector2 = h.v if h.v.dot(olha) >= -.2 else -h.v; F.ronda(h.fase, clampf(angle_difference(h.giro, atan2(l.x, l.y)), -1.2, 1.2))
 		elif andando: F.anda(h.fase)
@@ -207,47 +241,59 @@ func _physics_process(dt: float) -> void:
 			F.aponta(a, h.coice, h.sobe)
 		if h.soco > 0:
 			h.soco = maxf(0, h.soco - dt); var u: float = 1 - h.soco / SOCO; F.soco(u, h.golpe)
+			if u > .12 and u < .45: h.p = anda_para(h.p, olha * 1.9 * dt, .24)      # o corpo vai junto com o golpe
 			if u > .42 and not h.bateu:
 				h.bateu = true
 				for z in zumbis:
 					var e: Vector2 = z.p - h.p
-					if z.vida > 0 and e.length() < 1.25 and e.normalized().dot(olha) > .4: fere(z, .8 + .8 * h.golpe, Vector3(z.p.x - e.normalized().x * .15, 1.45, z.p.y - e.normalized().y * .15), 1.8 + h.golpe * .6); toca("soco", 3); if h.golpe == 0: break
+					if z.vida > 0 and e.length() < 1.25 and e.normalized().dot(olha) > .4: fere(z, .8 + .8 * h.golpe, Vector3(z.p.x - e.normalized().x * .15, 1.45, z.p.y - e.normalized().y * .15), 1.7 + h.golpe * .5); toca("soco", 5); impacto(.09, .35, 40); F.tranco(Gente.PEITO, -Vector3(e.x, 0, e.y).normalized(), 2.0); if h.golpe == 0: break
 		if h.rec > 0: var r: float = h.rec; h.rec -= dt; if r > .45 and h.rec <= .45: toca("poe")
 		if h.rec <= 0 and h.rec + dt > 0 and h.tiros < PENTE and h.get("rr", false): h.tiros = PENTE
 		h.rr = h.rec > 0
-		F.aplica(dt, 40 if h.soco > 0 else 26 if h.sobe > .5 else 20); camera()
+		F.aplica(dt); camera()
 	F.position = Vector3(h.p.x, 0, h.p.y); F.rotation.y = h.giro; h.sombra.position = Vector3(h.p.x, .014, h.p.y); F.mat.set_shader_parameter("apaga", .25 if h.dor > .75 else 0.0)
 	for z in zumbis.duplicate(): zumbi(z, dt)
 	if comecou and h.morto <= 0: onda -= dt; if onda < 0 and zumbis.filter(func(z): return z.vida > 0).size() < 4: onda = 6.0; nasce([Vector2(-7.3, 3.4), Vector2(9.9, 2.6), Vector2(-3, 6.5), Vector2(3.0, -4.4)].filter(func(p): return p.distance_to(h.p) > 5).pick_random())
 	for k in range(gotas.size() - 1, -1, -1): var g: Array = gotas[k]; g[1].y -= 9.8 * dt; g[0] += g[1] * dt; g[2] -= dt; if g[0].y < .02: g[0].y = .02; g[1] = Vector3.ZERO
-	gotas = gotas.filter(func(g): return g[2] > 0); riscos()
+	gotas = gotas.filter(func(g): return g[2] > 0)
+	for g in fagulhas:
+		g[2] -= dt; g[0] += g[1] * dt
+		if g[5] == 1:                                              # cápsula quica e tilinta
+			g[1].y -= 9.8 * dt; if g[0].y < .02 and g[1].y < -.4: g[1] = Vector3(g[1].x * .5, -g[1].y * .35, g[1].z * .5); toca("capsula", -8)
+			g[0].y = maxf(g[0].y, .02)
+		else: g[1] *= exp(-3.5 * dt)
+	fagulhas = fagulhas.filter(func(g): return g[2] > 0); riscos()
 func zumbi(z: Dictionary, dt: float) -> void:
 	var g: Gente = z.g; g.position = Vector3(z.p.x, 0, z.p.y); g.rotation.y = z.giro; z.sombra.position = Vector3(z.p.x, .013, z.p.y)
 	if z.cai > 0:
-		var antes: float = z.cai; z.cai += dt; g.cai(minf(1, z.cai / 1.5)); g.aplica(dt, 16); z.empurra *= exp(-6 * dt); z.p = anda_para(z.p, z.empurra * dt, .2)
-		if antes < .7 and z.cai >= .7: toca("corpo")
+		var antes: float = z.cai; z.cai += dt; g.aplica(dt); var pe: Vector3 = g.global_transform * g.raiz; z.sombra.position = Vector3(pe.x, .013, pe.z)
+		if g.caiu and not z.get("tombou", false): z.tombou = true; toca("corpo", 2 - e_longe(pe)); poeira(Vector3(pe.x, 0, pe.z), 9, .9); treme = maxf(treme, .22)
+		if antes < 1.4 and z.cai >= 1.4: var c: Vector3 = g.global_transform * g.gpos[Gente.PEITO]; suja(c, .42)
 		if z.cai > 14: g.queue_free(); z.sombra.queue_free(); zumbis.erase(z)
 		return
 	var e: Vector2 = h.p - z.p; z.geme -= dt; if z.geme < 0: z.geme = randf_range(4, 9); toca("geme%d" % (randi() % 3), -6 - e.length())
-	z.empurra *= exp(-7 * dt); z.p = anda_para(z.p, z.empurra * dt, .24); g.arrasta(z.fase, tempo + z.vel * 40, 0.0)
-	if z.dor > 0: z.dor -= dt; g.leva(1 - z.dor / .4)
+	z.empurra *= exp(-7 * dt); z.p = anda_para(z.p, z.empurra * dt, .24); z.manca = maxf(0, z.manca - dt); g.arrasta(z.fase, tempo + z.vel * 40, 0.0, smoothstep(3.4, 1.3, e.length()) if comecou and h.morto <= 0 else 0.0)
+	if z.dor > 0: z.dor -= dt; z.fase -= z.empurra.length() * dt / g.passada("zumbi%d" % g.jeito)
 	elif z.bote > 0:
-		var a: float = z.bote; z.bote -= dt; g.arrasta(z.fase, tempo, 1 - z.bote / .8)
-		if a > .36 and z.bote <= .36 and e.length() < 1.05 and h.morto <= 0 and h.dor <= 0: h.vida -= 1; h.dor = .9; h.empurra = e.normalized() * 2.5; toca("dor"); respinga(Vector3(h.p.x, 1.4, h.p.y), 8, Vector3(e.x, .3, e.y)); if h.vida <= 0: h.morto = .001
+		var a: float = z.bote; z.bote -= dt; if z.bote < .6 and z.bote > .35 and e.length() > .55: z.p = anda_para(z.p, e.normalized() * 1.7 * dt, .24)
+		g.arrasta(z.fase, tempo, 1 - z.bote / .8)
+		if a > .36 and z.bote <= .36 and e.length() < 1.05 and h.morto <= 0 and h.dor <= 0: h.vida -= 1; h.dor = .9; h.empurra = e.normalized() * 3.4; toca("dor"); toca("soco", 2); impacto(.10, .6, 90); homem.tranco(Gente.PEITO, Vector3(e.x, .1, e.y).normalized(), 9.0); homem.tranco(Gente.CABECA, Vector3(e.x, 0, e.y).normalized(), 6.0); suja(Vector3(h.p.x, 0, h.p.y), .2); respinga(Vector3(h.p.x, 1.4, h.p.y), 8, Vector3(e.x, .3, e.y)); if h.vida <= 0: h.morto = .001
 	elif not comecou or h.morto > 0: pass
 	elif e.length() < .8: z.bote = .8
 	else:
 		var d := e.normalized(); for o in zumbis: if o != z and o.vida > 0 and o.p.distance_to(z.p) < 1.1: d += (z.p - o.p).normalized() * (1.1 - o.p.distance_to(z.p)) * 3.5
-		var novo := anda_para(z.p, d.normalized() * z.vel * dt, .24); if novo.distance_to(z.p) < z.vel * dt * .4: novo = anda_para(z.p, Vector2(-d.y, d.x) * z.vel * dt * (1.0 if z.vel > .6 else -1.0), .24)
+		var pressa: float = z.vel * g.ritmo() * (.45 if z.manca > 0 else 1.0); var novo := anda_para(z.p, d.normalized() * pressa * dt, .24); if novo.distance_to(z.p) < pressa * dt * .4: novo = anda_para(z.p, Vector2(-d.y, d.x) * pressa * dt * (1.0 if z.vel > 1 else -1.0), .24)
 		z.fase += novo.distance_to(z.p) / g.passada("zumbi%d" % g.jeito); z.p = novo
-	if e.length() > .1: z.giro = lerp_angle(z.giro, atan2(e.x, e.y), 1 - exp(-5 * dt))
-	g.aplica(dt, 18)
+	if e.length() > .1: z.giro = lerp_angle(z.giro, atan2(e.x, e.y), 1 - exp(-3.5 * dt))
+	g.aplica(dt)
+func e_longe(p: Vector3) -> float: return cam.global_position.distance_to(p) * .8
 func riscos() -> void:                                           # laser, clarão e sangue
 	risco.clear_surfaces(); var arma: bool = h.sobe >= .85 and h.rec <= 0 and h.morto <= 0 and h.soco <= 0 and comecou
-	if arma: risco.surface_begin(Mesh.PRIMITIVE_LINES); var b := homem.boca(); risco.surface_set_color(Color("e0474c")); risco.surface_add_vertex(b); risco.surface_set_color(Color("e0474c")); risco.surface_add_vertex(h.alvo3); risco.surface_end()
-	if gotas.is_empty() and brilho <= 0: return
-	risco.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var x := cam.global_transform.basis.x; var y := cam.global_transform.basis.y; var L := gotas.map(func(g): return [g[0], .022, g[3]])
-	if brilho > 0: var b := homem.boca(); var d: Vector3 = (h.alvo3 - b).normalized(); for k in 4: L.append([b + d * k * .09, [.10, .08, .05, .03][k], [Color("fcccc5"), Color("e5d0a9")][k / 2]])
+	if arma: risco.surface_begin(Mesh.PRIMITIVE_LINES); var b := homem.boca(); risco.surface_set_color(Color("e0474c")); risco.surface_add_vertex(b); risco.surface_set_color(Color("e0474c")); risco.surface_add_vertex(h.alvo3 if h.coice < .05 else b + homem.para_onde() * b.distance_to(h.alvo3)); risco.surface_end()
+	if gotas.is_empty() and brilho <= 0 and fagulhas.is_empty(): return
+	risco.surface_begin(Mesh.PRIMITIVE_TRIANGLES); var x := cam.global_transform.basis.x; var y := cam.global_transform.basis.y; var L := gotas.map(func(g): return [g[0], .018 + .02 * g[2], g[3]])
+	for g in fagulhas: L.append([g[0], g[3] * (1.0 if g[5] == 1 else 1.6 - .9 * g[2] / g[6]), g[4]])
+	if brilho > 0: var b := homem.boca(); var d: Vector3 = (h.alvo3 - b).normalized(); for k in 4: L.append([b + d * (k * .10 + .03), [.13, .10, .07, .04][k], [Color("fff3d0"), Color("f0c878")][k / 2]]); L.append([b + d * .08 + (x * cos(k * 1.57 + .8) + y * sin(k * 1.57 + .8)) * .13, .035, Color("f0c878")])
 	for g in L:
 		for q in [-x - y, x - y, x + y, -x - y, x + y, -x + y]: risco.surface_set_color(g[2]); risco.surface_add_vertex(g[0] + q * g[1])
 	risco.surface_end()

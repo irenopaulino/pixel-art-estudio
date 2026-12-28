@@ -101,8 +101,15 @@ func desenha() -> void:
 		var q := area("alavanca"); P.draw_rect(q, Color("333a3c", .6)); P.draw_rect(q, Color("17141f"), false, 3 * ui); var m := Vector2(36, 36) * ui; caixa(Rect2(q.get_center() - m / 2 + alav_v * q.size.x * (.42 if fundo_alav else .3), m), "934a4c" if fundo_alav else "847c73")
 		caixa(area("soca"), "333a3c"); texto("Socar", area("soca").get_center()); caixa(area("mirar"), "934a4c" if h.mirar else "333a3c"); texto("Soltar" if h.mirar else "Mirar", area("mirar").get_center()); caixa(area("recarrega"), "333a3c"); c = area("recarrega").get_center(); for i in 3: P.draw_rect(Rect2(c + Vector2(-5.5 + i * 4, -5) * z, Vector2(3, 10) * z), Color("d3dcc0"))
 		if h.mirar: caixa(area("atira"), "4a1a1c"); texto("Atirar", area("atira").get_center())
+	if h.dor > .55 and fim < 0:                                  # levou mordida: a borda da tela fecha em vermelho
+		var b := roundf((h.dor - .55) / .35 * 9) * k
+		for r in [Rect2(0, 0, size.x, b), Rect2(0, size.y - b, size.x, b), Rect2(0, 0, b, size.y), Rect2(size.x - b, 0, b, size.y)]: P.draw_rect(r, Color("6a1a1c", .85))
 	if fim < 0 and h.morto <= 0 and h.mirar:
 		var p: Vector2 = mundo.alvo.floor() * k; var a := 2 if h.quem else 4
 		for g in [[Color("17141f"), 1], [Color("fcccc5"), 0]]: for q in [-a - 4, a + 1]: P.draw_rect(Rect2(p + Vector2(q - g[1], -g[1]) * k, Vector2(4 + 2 * g[1], 1 + 2 * g[1]) * k), g[0]); P.draw_rect(Rect2(p + Vector2(-g[1], q - g[1]) * k, Vector2(1 + 2 * g[1], 4 + 2 * g[1]) * k), g[0])
+	if h.get("acertou", 0.0) > 0 and h.mirar:                    # marca de acerto em volta da mira
+		var p: Vector2 = mundo.alvo.floor() * k
+		for a in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+			for j in 3: P.draw_rect(Rect2(p + a * (4 + j) * k, Vector2(k, k)), Color("e0474c"))
 	if recado > 0: texto("Este aparelho não deixa abrir em tela cheia.", Vector2(size.x / 2, 60 * ui))
 	if fim >= 0: P.draw_rect(Rect2(Vector2.ZERO, size), Color("17141f", .8)); texto("Você morreu", size / 2 - Vector2(0, 46 * ui)); texto("%d zumbi%s" % [fim, " derrubado" if fim == 1 else "s derrubados"], size / 2); texto("Toque para jogar de novo", size / 2 + Vector2(0, 50 * ui), "d3b48a")

@@ -33,9 +33,34 @@ func _physics_process(_dt: float) -> bool:
 		if k == 185: M.troca_mira()
 		if k == 200 or k == 240: h.giro = 1.57; M.soca()
 		if k == 285: h.morto = .001
-		M.cam.position = Vector3(h.p.x, 1.05, h.p.y + 3.0); M.cam.look_at(Vector3(h.p.x, .93, h.p.y)); M.cam.fov = 40
+		var q: Vector3 = M.homem.global_transform * M.homem.raiz if h.morto > 0 else Vector3(h.p.x, 0, h.p.y); M.cam.position = Vector3(q.x, 1.05, q.z + 3.0); M.cam.look_at(Vector3(q.x, .93 if h.morto <= 0 else .6, q.z)); M.cam.fov = 40
 		if k < 130 and k % 6 == 0 or k >= 130 and k % 5 == 0: foto()
 		return k > 350
+	if modo == "rosto":                                          # cara de cada um, de perto, como sai no jogo
+		h.vida = 4; for z in M.zumbis: if z != M.zumbis[0] and z != M.zumbis[1]: z.p = Vector2(-8, 7)
+		h.p = Vector2(-3, 4.4); h.giro = .3; M.zumbis[0].p = Vector2(3, 4.4); M.zumbis[1].p = Vector2(3, 6.2); for z in M.zumbis: z.bote = 0.0
+		var g = [M.homem, M.homem, M.zumbis[0].g, M.zumbis[1].g][mini(k / 40, 3)]; var c: Vector3 = g.global_transform * g.gpos[4]; var f: Vector3 = g.global_transform.basis.z; f = f.rotated(Vector3.UP, [.0, 1.0, .5, .5][mini(k / 40, 3)])
+		M.cam.position = c + f * [.95, 1.3, 1.2, 1.2][mini(k / 40, 3)] + Vector3(0, .1, 0); M.cam.look_at(c + Vector3(0, .02, 0)); M.cam.fov = 38; if k % 40 == 30: foto()
+		return k > 158
+	if modo == "queda":                                          # seis mortes diferentes, cada uma seguida de perto
+		h.vida = 4; M.homem.visible = false; h.p = Vector2(-7, 6.5);
+		var v := (k - 1) / 110; var j := (k - 1) % 110; if v > 5: return true
+		if k == 1:
+			while M.zumbis.size() < 6: M.nasce(Vector2(-7, 6))
+		var z = M.zumbis[v]; if j < 20: z.p = Vector2(0, 3.8); z.giro = [0.0, 1.57, 3.1, -1.57, .8, 2.4][v]
+		if j == 20: z.g.morre(Vector3([1.0, -1.0, .7, 1.0, -.7, 0.0][v], .1, [0.0, 0.0, .7, 0.0, -.7, 1.0][v]), [2.4, 3.6, 2.4, 1.6, 3.0, 2.4][v], [8, 4, 2, 1, 5, 4][v]); z.cai = .001; z.vida = 0
+		var q: Vector3 = z.g.global_transform * z.g.raiz; M.cam.position = Vector3(q.x, 1.5, q.z + 3.4); M.cam.look_at(Vector3(q.x, .55, q.z)); M.cam.fov = 40; if j >= 20 and j % 8 == 4: foto()
+		return false
+	if modo == "bicho":                                          # zumbis de perto: andar, levar tiro no ombro, na perna, na cabeca, soco e cair
+		h.vida = 4; M.homem.visible = k > 420; var z = M.zumbis[0]; for o in M.zumbis: if o != z and o.cai <= 0: o.p = Vector2(-7, 6.5)
+		if k == 1: z.p = Vector2(-2, 3.6); z.g.jeito = 1 if OS.get_cmdline_user_args().size() > 2 else 0
+		h.p = Vector2(z.p.x + 3.2, 3.6) if k < 420 else h.p; if k < 420 and z.p.x > 5: z.p.x = -2
+		var c: Vector3 = z.g.global_transform * z.g.gpos[8]
+		if k == 160: M.fere(z, .5, c, 1.3, 8)
+		if k == 215: M.fere(z, .5, z.g.global_transform * z.g.gpos[12], 1.3, 12)
+		if k == 280: M.fere(z, 9.0, z.g.global_transform * z.g.gpos[4], 1.3, 4)
+		M.cam.position = Vector3(z.p.x + .4, 1.05, z.p.y + 3.2); M.cam.look_at(Vector3(z.p.x + .4, .9, z.p.y)); M.cam.fov = 40; if M.congela <= 0 and (k < 160 and k % 12 == 0 or k >= 160 and k % 5 == 0): foto()
+		return k > 400
 	if modo == "toque":                                          # os botoes de toque respondem?
 		var T := func(n, id, on): var e := InputEventScreenTouch.new(); e.index = id; e.pressed = on; e.position = P.area(n).get_center(); Input.parse_input_event(e)
 		M.toque = true; P.teste = false

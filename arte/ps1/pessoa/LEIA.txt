@@ -5,3 +5,7 @@ Como as pessoas do teste em PS1 são feitas
 4. movimento.py + lista.py   captura de movimento da CMU (mocap.cs.cmu.edu, uso livre) nos 17 ossos do jogo.
 5. de_fora.py  traz um personagem pronto para os mesmos ossos. Personagem de fora não entra no repositório sem licença clara.
 A saída vai para godot/gente (malha e movimento) e godot/arte (textura).
+
+Rosto e cabelo (cabeca.py): pele e cabelo do MakeHuman, domínio público (CC0). Baixe o pacote makehuman-data do Ubuntu e aponte MH_PELE para a pasta data dele.
+Pano (pano.py): a barra da jaqueta e a boca da calça têm ossos próprios; a física deles e a queda do corpo ficam em godot/codigo/gente.gd.
+Sons de impacto: ../sons.py. Personagens de pacotes de fora (casual, podre) não vão para o repositório; o jogo funciona sem eles.

@@ -77,7 +77,7 @@ def guarda(nome, L, H, passo, voa=False, deitado=False, lado=True):
     y = pisa(L, deitado)
     if voa: h = H[:, 1] - H[:, 1].mean(); y = np.maximum(y, y.min() + 0) ; y = np.where(True, np.maximum(y, y.mean() + h * .9), y)
     if len(y) > 4: y = gaussian_filter1d(y, .7, mode='wrap' if passo else 'nearest')
-    C[nome] = dict(n=len(L), passo=round(float(passo), 3), q=np.round(L, 4).ravel().tolist(), y=np.round(y, 4).tolist(), xz=np.round(H[:, [0, 2]], 4).ravel().tolist())
+    C[nome] = dict(n=len(L), passo=round(float(passo), 3), q=np.round(L, 4).ravel().tolist(), y=np.round(y, 4).tolist(), xz=np.round(H[:, [0, 2]] - (H[:, [0, 2]].mean(0) if passo else 0), 4).ravel().tolist())
     print(nome, len(L), 'quadros', round(len(L) / 30, 2), 's  passo', round(float(passo), 2), 'm  vel', round(float(passo) / len(L) * 30, 2), 'm/s  altura', y.min().round(2), y.max().round(2))
 C = {}
 if __name__ == '__main__': exec(open(__file__.replace('movimento.py', 'lista.py')).read()); json.dump(C, open(SAIDA, 'w'), separators=(',', ':'))
