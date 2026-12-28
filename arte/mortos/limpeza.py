@@ -24,6 +24,14 @@ def limpa(im, fixo=None, vezes=4, silhueta=True):
         p = (c >= 0) & ((n == 0) | (n == 1) & (v & (_viz(n, V8) == 1)).any(0)) & ~f; k = _maioria(np.where(p, -2, c)); c = np.where(p & (k >= 0), k, c)
     c = c[1:-1, 1:-1]; a = np.zeros(c.shape + (4,), np.uint8); a[..., 0], a[..., 1], a[..., 2], a[..., 3] = c >> 16 & 255, c >> 8 & 255, c & 255, 255; a[c < 0] = 0; return Image.fromarray(a, 'RGBA')
 
+def economiza(im, fixo=None):
+    """a mesma regra do preto do cenario, para folha de personagem: contorno do lado da luz e risco de dentro usam o tom escuro do proprio material"""
+    from materiais import K, ESCURO
+    n = lambda h: int(h, 16); c = _abre(im); ha = c >= 0; f = np.zeros(c.shape, bool) if fixo is None else np.pad(fixo, 1); d = lambda a, y, x: np.roll(a, (y, x), (0, 1))
+    alvo = (c == n(K)) & ~f & d(ha, -1, 0) & d(ha, 0, 1); V = np.stack([d(c, y, x) for y in range(-2, 3) for x in range(-2, 3)]); m = np.full(c.shape, -1, np.int64); q = np.zeros(c.shape, int)
+    for k, v in ESCURO.items(): t = (V == n(k)).sum(0); m = np.where(t > q, n(v), m); q = np.maximum(q, t)
+    c = np.where(alvo & (m >= 0), m, c)[1:-1, 1:-1]; a = np.zeros(c.shape + (4,), np.uint8); a[..., 0], a[..., 1], a[..., 2], a[..., 3] = c >> 16 & 255, c >> 8 & 255, c & 255, 255; a[c < 0] = 0; return Image.fromarray(a, 'RGBA')
+
 if __name__ == '__main__':
     import glob, os
     D = os.path.dirname(os.path.abspath(__file__)); T = {}

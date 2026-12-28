@@ -93,7 +93,7 @@ def folha(t):
                 for u, z in gente.cabeca(v, mec, inc, e): 0 <= round(px) + u < a and 0 <= round(py) + z < b and fixo.__setitem__((Y0 + round(py) + z, X0 + round(px) + u), True)
             for hx, hy, hr in (rostos[i] if rostos else ()):
                 y0, x0 = np.ogrid[:b, :a]; fixo[Y0:Y0 + b, X0:X0 + a] |= (x0 - hx * e) ** 2 + (y0 - hy * e) ** 2 < (hr * e) ** 2
-        im = limpeza.limpa(im, fixo, 3, silhueta=not rostos)
+        im = limpeza.limpa(limpeza.economiza(im, fixo), fixo, 3, silhueta=not rostos)
         im.save(f'{S}/{nome}{n}.png', optimize=True)
 
 # homem: celula 96x140, pe em (40, 118). A ordem das vistas vai no json

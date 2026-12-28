@@ -4,9 +4,7 @@ Medida real: 88 pontos = 1,78 m, ou seja, 49 pontos por metro. Toda peca sai da 
 A luz e uma so: ceu nublado, de cima e um pouco da direita. Nada de brilho branco; o claro vem em mancha, nunca em fio tracejado."""
 import math, random
 from cena import Tela
-K, K2 = '1b140f', '17141f'
-MAD = (K, '33231c', '3b3332', '544233', '736452', '8c6b4a')        # madeira velha, do escuro ao claro
-FERR = ('33231c', '5b3c24', '8c6b4a'); OSSO = ('534343', '847c73', 'a3a395', 'd3b48a'); SANG = ('4a1a1c', '7b3c3c', '934a4c')
+from materiais import K, K2, MADEIRA as MAD, METAL, TELHA, PEDRA, LATA, FERRUGEM as FERR, OSSO, SANGUE as SANG, ESCURO
 OLHO = 112; V4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 
 def sorte(a, b, s=0): h = (int(a) * 73856093 ^ int(b) * 19349663 ^ int(s) * 83492791) & 0xffffff; h = (h ^ (h >> 13)) * 1274126177 & 0xffffff; return ((h ^ (h >> 9)) & 1023) / 1023
@@ -96,6 +94,29 @@ class Desenho:
         """suja P em manchas de borda irregular. corte: de 0 a 1, quanto maior menos mancha"""
         for x, y in P:
             if ruido(x / esc[0], y / esc[1], sem) * .75 + ruido(x / 3, y / 1.5, sem + 1) * .25 > corte and s.le(x, y) not in (K, K2, None) and (so is None or s.le(x, y) in so): s.px(x, y, cor)
+    def metal_velho(s, P, tons, sem, onde=lambda x, y: 0, e=1.):
+        """a textura de todo metal do projeto, pintado ou nao. P: chapa; tons: a rampa dela; onde(x, y): de 0 a 1, quanto a ferrugem ja comeu ali; e: tamanho da mancha.
+        Tres camadas, sempre em cacho de pontos: tinta queimada de sol, sujeira escorrida de cima para baixo, ferrugem rasgada com miolo claro e beira escura. A luz da forma continua mandando: cada camada muda no maximo um tom"""
+        for x, y in P:
+            c = s.le(x, y)
+            if c not in tons: continue
+            i = tons.index(c); m = ruido(x / (10 * e), y / (4.5 * e), sem) * .72 + ruido(x / 3, y / 2, sem + 1) * .28; g = ruido(x / 1.9, y / 30, sem + 2) * .6 + ruido(x / 14, y / 40, sem + 3) * .4; n = i
+            if m > .69: n += 1
+            elif m < .29: n -= 1
+            if g > .73 and n == i: n -= 1
+            c = tons[max(min(i, 1), min(max(i, len(tons) - 2), n))]
+            f = ruido(x / (8 * e), y / (5 * e), sem + 5) * .62 + ruido(x / 3, y / 2.4, sem + 6) * .24 + ruido(x / 1.8, y / 16, sem + 7) * .14 + onde(x, y) * .5 - .29
+            if f > .58: c = FERR[2] if f > .74 and i > 1 else FERR[1] if f > .61 else FERR[0]
+            s.px(x, y, c)
+    def parafuso(s, x, y, tons, desce=0):
+        s.px(x, y, tons[1]); s.fixo.add((round(x) + s.x, round(y) + s.y)); [s.px(x, y + 1 + j, FERR[1] if j < desce * .6 else FERR[0]) for j in range(round(desce))]
+    def amassado(s, x, y, l, a, tons):
+        """batida na chapa: a aba de cima faz sombra, o fundo devolve luz embaixo"""
+        def muda(px, py, k): c = s.le(px, py); c in tons and s.px(px, py, tons[max(1, min(len(tons) - 2, tons.index(c) + k))])
+        for i in range(-l, l + 1):
+            h = a * (1 - (i / l) ** 2) ** .5
+            for j in range(round(h * (.9 if i < l * .3 else .5))): muda(x + i, y - h + j, -1)
+            if -l * .3 < i < l * .8: muda(x + i, y + h * .55, 1); muda(x + i, y + h * .55 - 1, 1)
     def escorre(s, x, y, c, n=6, larg=12):
         """sangue: mancha de borda curva; os fios descem em passo e grossura desiguais e acabam em gota"""
         for i in range(larg):
@@ -155,7 +176,7 @@ def cabana():
     def V(x, h, f):                                         # um ponto de fuga so, na altura do olho, para parede e telhado. f: 0 na frente, 1 no fundo da casa
         e = 1 / (1 + .1312 * f); return (-396 + (x + 396) * e, -(OLHO + (h - OLHO) * e))
     CUM, B0, B1 = 180, V(-12, 113, -.04), V(W + 12, 113, -.04); C0, C1, F0 = V(-12, CUM, .5), V(W + 12, CUM, .5), V(-12, 113, 1.04)      # cumeeira, beiral da frente, beiral do fundo
-    lat = d.area([V(0, 0, 1), V(0, 0, 0), V(0, A, 0), V(0, A, 1)]); d.tabuado(lat, lambda x, y: (-y + x * 13 / 46) / (A + x * 12 / 46) * A, 9, 0, (K, '322324', '33231c', '3b3332', '3b3332'), 3, 50, 2, 16, .35)
+    lat = d.area([V(0, 0, 1), V(0, 0, 0), V(0, A, 0), V(0, A, 1)]); d.tabuado(lat, lambda x, y: (-y + x * 13 / 46) / (A + x * 12 / 46) * A, 9, 0, (K, MAD[1], '322324', MAD[2], MAD[3]), 3, 50, 2, 16, .35)
     [d.px(x, y, '322324') for x, y in d.area([C0, F0, V(0, A, 1), V(0, CUM - 3, .5)])]                                          # avesso do beiral do fundo
     oit = d.area([V(0, A - 2, 0), V(0, CUM - 2, .5), V(0, A - 2, 1)])
     for x, y in oit: t = 1 + (ruido(x / 1.6, y / 22, 8) > .62); d.px(x, y, K if (x + 60) % 8 == 0 else (K, '33231c', '3b3332')[t])
@@ -203,23 +224,23 @@ def cabana():
     y1, y0 = B0[1], C0[1]; tel = d.area([B0, B1, C1, C0])
     for x, y in tel:
         v = (y1 - y) / (y1 - y0); a, b = B0[0] + (C0[0] - B0[0]) * v, B1[0] + (C1[0] - B1[0]) * v; u = (x - a) / (b - a) * 220; h = 62 * (1 - (1 - v) ** 1.12); i = math.floor(h / 7); f = h - i * 7; e = u / 11 + (i % 2) * .5 + sorte(i, 2, 4) * .4; j = math.floor(e); q = sorte(i, j, 31); g = ruido(u / 38, h / 13, 6) * .6 + q * .4
-        t = 0 if g < .25 else 1 if g < .52 else 2 if g < .74 else 3; c = ('322324', '33231c', '3b3332', '534343')[t]
+        t = 0 if g < .25 else 1 if g < .52 else 2 if g < .74 else 3; c = TELHA[t]
         if f < 1 + (q > .82): c = K
-        elif (e - j) * 11 < 1 and f < 5: c = K if q > .35 else '322324'
-        elif f > 6 and t > 1 and q > .55: c = '636463' if t == 3 else '534343'
-        elif f < 2.4: c = ('322324', '322324', '33231c', '3b3332')[t]
+        elif (e - j) * 11 < 1 and f < 5: c = K if q > .35 else TELHA[0]
+        elif f > 6 and t > 1 and q > .55: c = TELHA[t + 1]
+        elif f < 2.4: c = TELHA[max(0, t - 1)]
         d.px(x, y, c)
     for cx, cy, rx, ry in ((84, -146, 19, 11), (176, -134, 7, 5)):                  # buraco com ripa
         for x, y in d.oval(cx, cy, rx, ry):
             if (x - cx) ** 2 / rx ** 2 + (y - cy) ** 2 / ry ** 2 < .55 + .5 * sorte((x + 200) // 6, (y + 200) // 7, 3): d.px(x, y, '33231c' if (y + 200) % 10 < 2 or (x + 200) % 17 < 2 else K2)
     mus = {(x, y) for x, y in tel if y > -150}; d.manchas({(x, y) for x, y in mus if x < 70}, .60, '333a3c', (15, 7), 21); d.manchas({(x, y) for x, y in mus if x < 62}, .70, '4c5b5c', (15, 7), 21); d.manchas({(x, y) for x, y in mus if x > 108}, .68, '333a3c', (14, 5), 24)
-    d.pau((B0[0] - 3, B0[1]), (B1[0] + 3, B1[1]), 4, 3, sem=4); d.pau((C0[0] - 1, C0[1] - 1), (C1[0] + 1, C1[1] - 1), 2, 2, sem=5, tons=(K, '33231c', '3b3332', '534343', '636463'))
+    d.pau((B0[0] - 3, B0[1]), (B1[0] + 3, B1[1]), 4, 3, sem=4); d.pau((C0[0] - 1, C0[1] - 1), (C1[0] + 1, C1[1] - 1), 2, 2, sem=5, tons=(K,) + TELHA)
     d.pau((B1[0] + 1, B1[1]), (C1[0] + 1, C1[1] - 1), 3, 2, sem=6); d.pau((C0[0], C0[1] - 2), (F0[0] - 1, F0[1]), 5, 1, sem=7); d.pau((C0[0], C0[1] - 2), (B0[0] - 1, B0[1] + 1), 5, 3, sem=8)
     for x, y in d.area([(126, -170), (132, -156), (150, -156), (145, -151), (124, -151), (118, -164)]): (x, y) in tel and d.px(x, y, '322324')       # sombra da chamine, do lado contrario da luz
     ch = d.area([(126, -171), (132, -157), (150, -157), (150, -210), (126, -210)])                                                              # chamine: face esquerda na sombra, base cortada na inclinacao do telhado
     for x, y in ch:
         i = (y + 194) // 7; e = (x + i * 5) / 9; j = math.floor(e); q = sorte(i, j, 12); esq = x < 132
-        c = ('33231c', '3b3332')[q > .6] if esq else ('3b3332', '534343', '534343', '636463')[int(q * 3.99)]
+        c = PEDRA[q > .6] if esq else (PEDRA[1], PEDRA[2], PEDRA[3], PEDRA[2], PEDRA[4])[int(q * 4.99)]
         if (y + 194) % 7 == 6 or (x + i * 5) % 9 == 8: c = K if ruido(x / 5, y / 5, 2) > .25 else '322324'
         d.px(x, y, K if x in (126, 132, 150) else c)
     d.forma([(123, -210), (153, -210), (153, -215), (123, -215)], lambda x, y: '3b3332' if x < 130 or y > -212 else '534343', 0); d.veado(140, -104)
@@ -227,11 +248,12 @@ def cabana():
 
 def carro():
     """seda americano de 1951, de lado. Medidas do carro de verdade: 5,02 m de ponta a ponta, 2,92 m entre eixos, 1,67 m de alto, pneu de 71 cm. Capo aberto, sem a roda da frente, apoiado em bloco"""
-    d = Desenho(290, 140, 18, 132, 3); AZ = ('22242b', '333a3c', '425359', '4c5b5c', '647571', '70857d'); EF, ET, EY, PN = 42, 186, -17, 17
+    d = Desenho(290, 140, 18, 132, 3); AZ = LATA; EF, ET, EY, PN = 42, 186, -17, 17
     # capo: o proprio perfil dele, girado na dobradica
     nariz = bez((7, -47), (10, -58), (26, -61), (78, -61)); baixo = bez((78, -55), (50, -54), (26, -53), (9, -46)); a = math.radians(47); g = lambda p: (78 + (p[0] - 78) * math.cos(a) - (p[1] + 60) * math.sin(a), -60 + (p[0] - 78) * math.sin(a) + (p[1] + 60) * math.cos(a))
     CP = d.area([g(p) for p in nariz + baixo]); FC = [g(p) for p in nariz]
     d.forma(CP, lambda x, y: AZ[3] if min(math.hypot(x - q[0], y - q[1]) for q in FC) < 3 else AZ[1])
+    d.metal_velho({q for q in CP if d.le(*q) != K}, AZ, 57, lambda x, y: .75 if (x + y) % 90 < 30 else .3)
     d.risco((56, -52), g((36, -54)), 1, K)                                    # vareta que segura o capo
     # motor: radiador, tampa de valvula do 6 em linha, filtro de ar redondo
     d.forma([(17, -46), (22, -46), (22, -58), (17, -58)], lambda x, y: '534343' if y < -56 else '3b3332'); d.forma([(28, -46), (62, -46), (62, -54), (28, -54)], lambda x, y: '534343' if y < -52 else '3b3332'); d.forma([(38, -54), (52, -54), (52, -59), (38, -59)], lambda x, y: FERR[1] if y < -57 else FERR[0]); d.risco((22, -55), (28, -53), 1, K)
@@ -254,10 +276,17 @@ def carro():
         if y < ombro(x) + 4: return AZ[3]
         return AZ[2] if y < -26 else AZ[1] if y < -15 else AZ[0]
     d.forma(corpo, lata)
+    for x, y in corpo:                                                       # fio de luz na quina que olha o ceu: teto, paralama e anca
+        if (x, y - 1) in corpo and (x, y - 2) not in corpo and (100 < x < 150 or 16 < x < 58): d.px(x, y, AZ[5])
+    for x, y in ancas: (x, y - 1) not in ancas and 172 < x < 212 and d.px(x, y + 1, AZ[5])
     for x, y in ancas: (x - 1, y) not in ancas and x < 172 and (x, y) in corpo and d.px(x, y, AZ[0])                      # volume do paralama de tras
     for x, y in ancas: (x, y - 1) not in ancas and 165 < x < 226 and (x, y) in corpo and (x, y - 2) in corpo and d.px(x, y - 1, AZ[1])
-    so = AZ[1:5]; baixa = {(x, y) for x, y in corpo if y > -25 or x < 24 and y > -36 or x > 220 and y > -34}
-    d.manchas(baixa, .58, FERR[1], (12, 5), 41, so); d.manchas(baixa, .70, FERR[2], (12, 5), 41, (FERR[1],)); d.manchas({(x, y) for x, y in corpo if x < 86 and y < -42 or 98 < x < 150 and y < -76}, .74, FERR[1], (9, 3), 52, so)
+    def comida(x, y):                                                        # onde carro velho apodrece: caixa de ar, beira do paralama, teto, canto da mala
+        v = max(0, (y + 27) / 15) * .9; a = min(math.hypot(x - cx, y - EY) for cx in (EF, ET)); v = max(v, 1.15 - (a - 20) / 5 if a < 27 else 0, .5 * (y < -74 and 96 < x < 152), .8 * (x > 214 and y > -36), .62 * (x < 40 and y < -44), .55 * (abs(x - 200) < 12 and y < -42)); return min(1, v)
+    d.metal_velho(corpo, AZ, 41, comida)
+    d.amassado(112, -34, 11, 5, AZ); d.amassado(207, -33, 7, 4, AZ)
+    for a, b in (((95, -40), (120, -42)), ((104, -38), (126, -40))): [d.le(*q) in AZ and d.px(*q, AZ[4]) for q in fio([a, b])]      # riscado ate a chapa
+    for x, y, c in ((133, -48, 9), (91, -55, 8), (150, -55, 10), (176, -54, 7), (87, -30, 9), (142, -28, 8)): [d.px(x + (e > c * .6), y + e, FERR[1 if e < c * .5 else 0]) for e in range(c)]      # ferrugem que escorre de macaneta, vidro e dobradica
     # vidros: para-brisa em cunha, quebra-vento, porta, vidro de tras que acompanha o teto
     pb = bez((82, -60), (88, -67), (92, -73), (99, -76)) + [(100, -73), (93, -62), (90, -57), (84, -58)]
     v1 = [(94, -57)] + bez((94, -57), (99, -65), (103, -73), (112, -74)) + [(138, -74), (138, -57)]; v2 = [(144, -57), (144, -74)] + bez((144, -74), (160, -74), (172, -67), (178, -56))
@@ -273,7 +302,7 @@ def carro():
     d.bloco(85, -14, 57, 1, AZ[0]); d.bloco(129, -51, 9, 3, AZ[0]); d.bloco(129, -51, 9, 1, '847c73')
     # farol, grade, para-choques, lanterna
     d.forma(d.oval(10, -41, 2.6, 5.5), lambda x, y: 'a3a395' if y < -42 and x > 9 else '847c73'); d.forma([(5, -32), (12, -32), (13, -21), (6, -21)], K2); [d.bloco(6, y, 7, 1, '636463') for y in (-30, -26, -23)]
-    CR = (K, '322324', '3b3332', '534343', '636463', '847c73'); d.pau((-2, -17), (22, -15), 5, 3, sem=3, tons=CR); d.pau((214, -16), (246, -18), 5, 3, sem=4, tons=CR); d.forma([(231, -32), (236, -31), (236, -26), (231, -26)], lambda x, y: SANG[1] if y < -29 else SANG[0])
+    CR = METAL; d.pau((-2, -17), (22, -15), 5, 3, sem=3, tons=CR); d.pau((214, -16), (246, -18), 5, 3, sem=4, tons=CR); d.forma([(231, -32), (236, -31), (236, -26), (231, -26)], lambda x, y: SANG[1] if y < -29 else SANG[0])
     # roda de tras: pneu baixo, aro de aco com calota pequena
     for x, y in d.oval(ET, -PN + 1, PN + 1, PN):
         q = math.hypot(x - ET, y + PN - 1); luz = (x - ET) * .5 - (y + PN - 1); c = K if q > PN - .8 or 9.6 < q < 10.7 else ('333a3c' if luz > 9 else '22242b') if q >= 10.7 else ('847c73' if luz > 0 else '534343') if q < 3.4 else K if q < 4.5 else FERR[1] if luz > -3 else FERR[0]
@@ -319,13 +348,13 @@ def carroca():
     roda_madeira(d, 0, -RT, RT - 1, RT - 1, (), 1.1, 14); return d
 
 def poco():
-    d = Desenho(140, 134, 65, 122, 4); r, F = 34, 11; PD = ('322324', '3b3332', '3b3332', '534343', '636463')
+    d = Desenho(140, 134, 65, 122, 4); r, F = 34, 11; PD = PEDRA
     def pedra(x, h, sem):
         a = math.asin(max(-1, min(1, x / r))) * r; i = math.floor(h / 8); f = h - i * 8; e = a / 13 + i % 2 * .5 + sorte(i, 1, sem) * .3; j = math.floor(e); q = sorte(i, j, sem); luz = 1 - abs(x / r - .3) ** 1.5 * 1.25
         t = luz * 3.1 + (q - .5) * 1.5 + (ruido(x / 4, h / 2, sem) - .5) * 1.1; c = PD[max(0, min(4, round(t)))]
         return K if f < 1 or (e - j) * 13 < 1.1 else PD[max(0, round(t) - 1)] if f < 2 else c
     tr, fr = curva(37, 0, r, F), 0; tras = d.oval(0, curva(37, r, r, F), r + 2, F * .67 + 2); boca = d.oval(0, curva(37, r, r, F) + 1, r - 5, F * .67 - 2)
-    for x, y in tras: d.px(x, y, '534343' if ruido(x / 7, 1, 3) > .35 else '3b3332')
+    for x, y in tras: d.px(x, y, PD[2] if ruido(x / 7, 1, 3) > .35 else PD[1])
     for x, y in boca: d.px(x, y, K2 if y > curva(37, r, r, F) - 1 or abs(x) < 20 else '22242b')
     for x, y in tras: (any((x + i, y + j) not in tras for i, j in ((1, 0), (-1, 0), (0, -1)))) and d.px(x, y, K)
     for x in (-26, 26): d.pau((x, -33), (x, -100), 5, 3, sem=x + 40)
@@ -353,7 +382,7 @@ def poco():
 
 def silo():
     """silo de grao, de chapa ondulada. Medidas de verdade: 4,3 m de largura, parede de 4,3 m em 5 aneis de 81 cm, telhado de 30 graus. Porta de dois aneis, arrombada"""
-    d = Desenho(250, 318, 124, 304, 6); AN, r, F = 42, 105, 24; H = AN * 5; T = (K, '322324', '3b3332', '534343', '636463', '847c73')
+    d = Desenho(250, 318, 124, 304, 6); AN, r, F = 42, 105, 24; H = AN * 5; T = METAL
     luz = lambda u: 3.45 - 1.75 * abs(u - .3) ** 1.6                          # cilindro: clareia largo, um pouco a direita
     fase = lambda x, i: math.asin(max(-1, min(1, x / r))) * 1.75 + i % 2 * .5
     P = {(x, y) for x in range(-r, r + 1) for y in range(round(curva(H, x, r, F)), round(curva(0, x, r, F)) + 1)}
@@ -375,6 +404,18 @@ def silo():
         for k in range(4):
             x = round((sorte(i, k, 36) - .5) * 1.8 * r); y0 = round(curva(i * AN, x, r, F)) + 2; c = 8 + round(18 * sorte(i, k, 37))
             if ruido(x / 26, i, 33) > .5: d.bloco(x, y0, 2, c * .6, FERR[0 if x < -44 else 1]); d.bloco(x, y0 + c * .6, 1, c * .4, FERR[0])
+    def comida(x, y):                                                        # ferrugem de baixo para cima, debaixo das emendas, e em chapa inteira que ja foi
+        h = altura(x, y, r, F); i = max(0, min(4, math.floor(h / AN))); f = (h - i * AN) / AN; j = math.floor(fase(x, i)); return min(1, max(.8 - h / 40, (f - .66) * 1.7, .66 if sorte(i, j, 90) > .86 else 0, .22))
+    d.metal_velho({(x, y) for x, y in P if abs(x) < r - 1 and d.le(x, y) != K}, T, 83, comida, 1.7)
+    for i in range(1, 5):                                                    # parafusos da emenda; uns choram ferrugem
+        for k in range(-22, 23):
+            x = r * math.sin(k / 15); y = curva(i * AN, x, r, F) + 3
+            if abs(x) < r - 6: d.parafuso(round(x), round(y), T, 12 * sorte(i, k, 91) if sorte(k, i, 92) > .74 else 0)
+    for i in range(5):                                                       # e os da emenda em pe
+        for j in range(-3, 4):
+            a = (j - i % 2 * .5) / 1.75
+            if abs(a) < 1.3: x = r * math.sin(a); [d.parafuso(round(x) + 2, round(curva(i * AN + h, x, r, F)), T, 5 * sorte(h, j, 93) if sorte(h, j, 94) > .85 else 0) for h in range(8, AN - 4, 8)]
+    d.amassado(28, -104, 13, 7, T); d.amassado(-74, -118, 9, 6, T)
     B = [(-52, -158), (-34, -162), (-31, -143), (-47, -140)]; d.forma(B, K2, 0); d.forma([(-52, -158), (-34, -162), (-30, -169), (-45, -167)], lambda x, y: T[2] if x < -42 else T[3])                                                     # chapa rasgada, com a aba dobrada
     topo, re = -H - 61, r + 4                                                 # telhado de gomos; a beira curva para cima porque esta acima do olho
     beira = lambda x: curva(H - 2, max(-re, min(re, x)), re + 5, F)
@@ -383,7 +424,7 @@ def silo():
     for k in range(14):
         n = round(luz(math.sin((G[k] + G[k + 1]) / 2)) + .3 + (sorte(k, 2, 6) - .5) * .8); [d.px(x, y, T[max(1, min(5, n))]) for x, y in d.area([ca[k], ca[k + 1], pe[k + 1], pe[k]]) & cone]
     for k in range(1, 14): [d.px(*q, T[max(1, round(luz(math.sin(G[k]))) - 1)]) for q in fio([ca[k], pe[k]])]
-    d.manchas({(x, y) for x, y in cone if y > -H - 34}, .64, FERR[1], (16, 5), 61); d.manchas({(x, y) for x, y in cone if y > -H - 34 and x > 0}, .74, FERR[2], (16, 5), 61, (FERR[1],))
+    d.metal_velho(cone, T, 61, lambda x, y: max(.2, .8 - (-H + 8 - y) / 34), 1.5)
     for x, y in cone: ((x - 1, y) not in cone or (x, y - 1) not in cone and x < 0) and d.px(x, y, K)
     for x in range(-re, re + 1): y = round(beira(x)); d.px(x, y, T[3 if -20 < x < 70 else 2]); d.px(x, y + 1, T[1]); d.px(x, y + 2, K)
     d.forma([(-11, topo + 3), (11, topo + 3), (11, topo - 5), (-11, topo - 5)], lambda x, y: T[2 if x < -3 else 3]); d.pau((-13, topo - 6), (13, topo - 6), 3, 3, sem=3, tons=T)
@@ -439,7 +480,7 @@ def seca():
                     if D <= 1 and y <= 1 and ((x, y) not in C or C[x, y][0] > D): C[x, y] = (D, (dx - dy * .55) / m, m)
     for (x, y), (D, l, m) in C.items():
         n = ruido(x / 3.5, y / 17, 9); borda = any((x + i, y + j) not in C for i, j in ((1, 0), (-1, 0), (0, 1)))
-        d.px(x, y, '33231c' if m < 1.6 and l > -.6 else K if (borda and l < .2 and n > .2) or l < -.7 and n < .7 else '33231c' if borda or l < -.4 else MAD[4] if l > .45 and n > .62 and m > 3 else MAD[3] if l > .1 and n > .35 else MAD[2] if n > .45 else MAD[1])
+        d.px(x, y, MAD[1] if m < 1.6 and l > -.6 else K if (borda and l < .2 and n > .2) or l < -.7 and n < .7 else '33231c' if borda or l < -.4 else MAD[4] if l > .45 and n > .62 and m > 3 else MAD[3] if l > .1 and n > .35 else MAD[2] if n > .45 else MAD[1])
     alto = sorted(pontas, key=lambda p: p[1]); d.corvo(round(alto[0][0]), round(alto[0][1]) - 1); d.corvo(round(alto[5][0]), round(alto[5][1]) - 1, -1)
     q = max((p for p in pontas if -150 < p[1] < -70), key=lambda p: p[0]); q = (round(q[0]) - 5, round(q[1])); d.risco(q, (q[0], q[1] + 24), 1, OSSO[0]); d.cranio(q[0] - 4, q[1] + 25); return d
 
@@ -452,7 +493,7 @@ def pinheiro(w, h, tons, semente, nu=.1, cheio=1.):
     for l, e in ((-1, .056), (-1, .036), (1, .034), (1, .06)):
         B = bez((l * h * .012, -h * .07), (l * h * .02, -h * .015), (l * h * e, 0), n=10); [d.risco(B[i], B[i + 1], max(1, h * .02 * (1 - i / 10)), esc, max(1, h * .02 * (1 - (i + 1) / 10))) for i in range(10)]
     def galho(l, y, c, g):
-        cai = R.uniform(.12, .32); sobe = R.uniform(.1, .6); s = R.randint(0, 9999); claro = R.random() < (.72 if l > 0 else .5)
+        cai = R.uniform(.12, .32); sobe = R.uniform(.1, .6); s = R.randint(0, 9999); claro = R.random() < (.9 if l > 0 else .66)
         for x in range(round(c) + 1):
             u = x / max(1, c); m = y + cai * x - max(0, u - .55) ** 2 * sobe * c * 2.4; e = g * max(0, 1 - u) ** .8 * (.75 + .5 * ruido(x / 7, 1, s)) + .7
             cima = m - e * .4 - (ruido(x // 3, 2, s) > .72); baixo = m + e * .6 + max(0, ruido(x // 2 / 1.3, 3, s) - .45) * min(9, g * 1.5) * max(0, 1 - u) ** .6      # agulha pendurada em cacho
@@ -461,7 +502,7 @@ def pinheiro(w, h, tons, semente, nu=.1, cheio=1.):
                 v = (yy - cima) / max(1, baixo - cima); n = ruido(x / 7, yy / 2.6, s + 5); c_ = mais if v > .8 and u < .7 and n > .45 else esc
                 if claro and u > .08:
                     if v < .52 - (n < .3) * .4: c_ = fol
-                    if v < .28 and n > .6 and l > -.5: c_ = luz
+                    if v < .34 and n > (.42 if l > 0 else .66): c_ = luz
                 d.px(X, yy, c_)
     y = h * .02; L = []
     while y < copa:
@@ -478,8 +519,6 @@ def pinheiro(w, h, tons, semente, nu=.1, cheio=1.):
     return d
 
 # ---------- o preto
-ESCURO = {'33231c': K, '322324': K, '3b3332': '322324', '544233': '33231c', '5b3c24': '33231c', '736452': '3b3332', '8c6b4a': '544233', 'a47254': '5b3c24', '534343': '322324', '636463': '3b3332', '847c73': '534343', 'a3a395': '534343', 'd3b48a': '736452',
-    '22242b': K2, '333a3c': '22242b', '425359': '22242b', '4c5b5c': '333a3c', '647571': '333a3c', '4a1a1c': '322324', '7b3c3c': '4a1a1c', '934a4c': '4a1a1c', 'ab7d79': '7b3c3c'}
 def economiza(d):
     """Preto so onde a luz nao chega: contorno do lado esquerdo e de baixo, e vao fundo. Fresta e contorno do lado da luz usam o tom escuro do proprio material (medido na referencia: 1 a 17% de preto)"""
     p = dict(d.t.p)
