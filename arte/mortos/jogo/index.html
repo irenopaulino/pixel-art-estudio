@@ -97,8 +97,14 @@ const coberto = o => camada(o) < 3;
 // Cano, braço e laser são uma linha só: acha o giro em que a linha do cano passa pelo alvo, e o laser sai nessa linha.
 function cano() {
   const s = esc(H.f), M = info.mira[vistaMira], sobe = info.sobe[H.q] || 0, hx = tela(H), y0 = chaoY(H.f);
-  const X = (alvo.x - hx) * H.d / s - M.eixo[0], Y = -((alvo.y - y0) / s - M.eixo[1] + sobe), D = Math.max(M.fora + 1, Math.hypot(X, Y));
-  const a = Math.atan2(Y, X) - Math.asin(M.fora / D), g = a * 180 / Math.PI, i = prende(Math.round((g - M.de) / M.passo), 0, M.cano.length - 1), c = M.cano[i];
+  // o tronco inclina com a mira e leva o eixo junto: repete a conta até o corpo e a linha baterem
+  let i = Math.round(-M.de / M.passo);
+  for (let n = 0; n < 6; n++) {
+    const e = M.eixo[i], X = (alvo.x - hx) * H.d / s - e[0], Y = -((alvo.y - y0) / s - e[1] + sobe), D = Math.max(M.fora + 1, Math.hypot(X, Y));
+    let g = (Math.atan2(Y, X) - Math.asin(M.fora / D)) * 180 / Math.PI; const meio = M.de + M.passo * M.cano.length / 2; g = meio + ((g - meio + 540) % 360 + 360) % 360 - 180;
+    const j = prende(Math.round((g - M.de) / M.passo), 0, M.cano.length - 1); if (j === i) break; i = j;
+  }
+  const c = M.cano[i];
   const preso = (M.de + i * M.passo) * Math.PI / 180, x = hx + c[0] * H.d * s, y = y0 + (c[1] - sobe) * s;
   let r = Math.atan2(-(alvo.y - y), (alvo.x - x) * H.d); const torto = Math.atan2(Math.sin(r - preso), Math.cos(r - preso)); r = preso + prende(torto, -.03, .03);   // no máximo 1,7 grau: não se vê
   const ux = Math.cos(r) * H.d, uy = -Math.sin(r), n = Math.max(6, (alvo.x - x) * ux + (alvo.y - y) * uy);
@@ -258,9 +264,10 @@ function heroi() {
   let i = cano().i; const chega = H.sobe < .9 ? 14 : 0;
   if (H.rec) i -= Math.round(13 * Math.sin(Math.min(1, (1 - H.rec / RECARGA) * 1.25) * Math.PI)); else i -= chega;
   i = prende(i, m.ini, m.ini + m.cano.length - 1);
-  const c = cano(), k = Math.round(H.coice * 2.4), bx = x - Math.round(c.ux * k), by = y - Math.round(info.sobe[H.q] * s) - Math.round(c.uy * k) + res;    // o coice empurra na linha do cano
-  const braco = () => quadro('braco', n, i, bx, by, 40, 118, H.d), corpo = () => quadro('homem', n, (v === 'lado' ? L.ladoM : lat ? L[v + 'ML'] : L[v + 'M']) + H.q, x, y, 40, 118, dv);
-  if (v === 'costas') { braco(); corpo(); } else { corpo(); braco(); }
+  if (H.coice > .25) i = Math.min(m.ini + m.cano.length - 1, i + Math.round(H.coice * 4));       // o coice levanta a arma e o corpo cede pela coluna: a cintura não sai do lugar
+  const bx = x, by = y - Math.round(info.sobe[H.q] * s) + res;
+  const braco = () => quadro('braco', n, i, bx, by, 40, 118, H.d), pernas = () => quadro('homem', n, L[(lat ? 'lado' : v) + 'M'] + H.q, x, y, 40, 118, dv);
+  pernas(); braco();
 }
 function morto(z) {
   const x = Math.round(tela(z)), y = V.y + Math.round(chaoY(z.f)), n = passoEscala(z.f, 13);

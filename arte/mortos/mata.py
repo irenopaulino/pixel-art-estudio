@@ -78,6 +78,49 @@ def pinheiro2(Tela, w, h, base, escuro, folhas, semente, atras=None):
             for _ in range(3): t.bloco(int(x) + R.randint(-3, 3), int(y) + R.randint(-1, 1), R.randint(2, 5), R.randint(1, 2), escuro, (base,))
     return t
 
+def pinheiro3(Tela, w, h, tons, semente, nu=.2):
+    """pinheiro de verdade: tronco que afina, copa em cone, cheio de folhagem: miolo fechado, muitos andares de galho que caem e viram a ponta para cima, tufos na frente e agulhas penduradas.
+    tons: escuro, folhagem, luz em cima do galho, tronco. nu: parte de baixo do tronco sem galho"""
+    R, t = random.Random(semente), Tela(w, h); esc, folha, luz, casca = tons; cx = w // 2; copa = int(h * (1 - nu)); torto = R.uniform(-1, 1) * w * .025
+    meio = lambda y: cx + round(torto * math.sin(y / h * 3))
+    for y in range(3, h):                                   # tronco: fio no alto, grosso embaixo, raiz abrindo no pe
+        g = .6 + h * .017 * (y / h) ** 1.1 + max(0, y - h * .965) * .5; a, b = round(meio(y) - g), round(meio(y) + g)
+        for x in range(a, b + 1): t.px(x, y, luz if x - a < (b - a) * .3 and (y // 5 * 7 + x * 3) % 4 and y > copa * .6 and b - a > 3 else esc if (x * 5 + y // 7 * 3) % 6 == 0 else casca)
+    A, y = [], h * .035
+    while y < copa: f = y / copa; A.append((y, f)); y += 2.2 + h * .015 * f ** .7 * R.uniform(.7, 1.3) + f
+    fase = R.uniform(0, 6); borda = lambda f: w / 2 * (.03 + .97 * f ** .98) * (.86 + .1 * math.sin(f * 17 + fase) + .06 * math.sin(f * 41 + fase)) * (1 if f < .9 else 1 - (f - .9) * 1.8)
+    for y in range(int(h * .06), copa + 2):                 # miolo fechado: massa escura de borda quebrada, com manchas de folha
+        f = y / copa; m = borda(min(1, f)) * .66
+        for l in (-1, 1):
+            n = int(m * (.82 + .3 * ((y // 3 * 73856093 ^ l * 19349663 ^ semente * 83492791) % 97) / 97))
+            for x in range(n + 1): t.px(meio(y) + l * x, y, folha if ((x // 4 * 73856093) ^ (y // 3 * 19349663) ^ semente) % 5 < 2 else esc)
+    def galho(l, y0, f, r, g, frente=False, sai=0, claro=1):
+        """uma mao de folhagem: linha de cima corre lisa; embaixo as agulhas pendem em cachos"""
+        cai = -.3 + .85 * min(1, f * 1.7); vira = R.uniform(.12, .34); i = 0; base = meio(y0) + round(sai)
+        while i < r:
+            d = min(R.choice((1, 2, 2, 3)), r - i) or 1; k = (i + d / 2) / r
+            y = y0 + r * (cai * k * .62 - vira * max(0, k - .55) ** 1.6 * 1.6) + R.choice((0, 0, 0, 1))
+            corpo = g * max(0, math.sin(math.pi * min(1, .16 + k * .86))) ** .7 * R.uniform(.55, 1.15); n = max(1, round(corpo))
+            X = base + l * int(i) - (int(d) - 1 if l < 0 else 0)
+            for a in range(max(1, int(d))):
+                for b in range(n):
+                    c = luz if claro > 1 and b < max(1, n * .3) and n > 1 else esc if b >= n * (.66 if claro else .34) and n > 2 else folha
+                    t.px(X + a, round(y) + b, c)
+            if n > 3 and R.random() < .4: t.bloco(X, round(y) + n, 1, R.randint(1, 3), esc)          # agulha solta pendurada
+            i += d
+    for n, (y, f) in reversed(list(enumerate(A))):          # de baixo para cima: o andar de cima cobre o de baixo. De 4 em 4 andares uma massa comprida pega luz e faz sombra na de baixo
+        massa = (n + semente) % 4; claro = 2 if massa == 0 else 0 if massa == 1 else 1
+        cone = borda(f); g = 2.4 + h * .036 * f ** .8
+        for l in (-1, 1):
+            longo = R.uniform(.95, 1.28) if massa == 0 else R.uniform(.55, .95); galho(l, y + R.uniform(-2, 2) * f, f, max(2, min(w / 2 - 2, cone * longo)), g * (1.25 if massa == 0 else 1), claro=claro)
+        if f > .1:                                          # tufos de frente, espalhados pela copa toda
+            for _ in range(1 + int(cone / 15)): u = R.uniform(-.6, .6); galho(1 if u > 0 else -1, y + R.uniform(-1, 3), f, max(4, cone * R.uniform(.2, .4)), g * R.uniform(.7, 1.1), True, u * cone, claro)
+            galho(R.choice((-1, 1)), y + R.uniform(0, 3), f, max(3, cone * R.uniform(.2, .45)), g, True, R.uniform(-3, 3), claro)
+    for _ in range(int(nu * h / 13)):                       # tocos secos no tronco nu
+        y = R.randint(copa, int(h * .93)); l = R.choice((-1, 1)); n = R.randint(4, max(5, w // 12)); g = int(h * .017 * (y / h))
+        for i in range(n): t.px(meio(y) + l * (g + i), y + round(i * .25 - (i / n) ** 2 * 2), casca if i < n * .6 else esc)
+    return t
+
 def cabana2(Tela, semente=5):
     """cabana de tabua em tres quartos: empena na sombra a esquerda, parede comprida na luz, porta de 84 (gente tem 88, mais a frente)"""
     R, t = random.Random(semente), Tela(262, 200)

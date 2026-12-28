@@ -5,9 +5,9 @@ from andar import joelho, osso
 from gente import K, membro
 PASSO, LX, LY = 15, 130, 104                                # ciclo inteiro anda 30; quadril fica em x=60, chao na linha 100
 CHAO = 100
-TRONCO = ('33231c', '5b3c24', '8c6b4a', 'a47254'); PELE = ('4a1a1c', '7b3c3c', 'a47254', 'd3b48a')
-CALCA = (K, '322324', '4a1a1c', '7b3c3c'); BOTA = (K, '322324', '33231c')
-CARA = {'K': K, 'H': '544233', 'h': '736452', 'j': 'a3a395', 's': '7b3c3c', 'm': 'ab7d79', 'l': 'd4a3a9', 'b': 'fcccc5', 'd': '4a1a1c'}
+TRONCO = (K, '33231c', '5b3c24', '8c6b4a'); PELE = ('322324', '4a1a1c', '7b3c3c', 'a47254')
+CALCA = (K, '17141f', '322324', '4a1a1c'); BOTA = (K, '322324', '33231c')
+CARA = {'K': K, 'H': '544233', 'h': '534343', 'j': '847c73', 's': '4a1a1c', 'm': '7b3c3c', 'l': 'ab7d79', 'b': 'd4a3a9', 'd': '4a1a1c'}
 CABECA = '''
 ....KHHHHK....
 ..KHHhjjhHHK..
@@ -73,21 +73,23 @@ def desenha(Tela, p):
     def perna(f, C, s, tras):
         P = f[:2]; j = joelho(q, P, 21, 21); a = math.radians(f[2]); g = lambda u, v: (P[0] + u * math.cos(a) - v * math.sin(a), P[1] + u * math.sin(a) + v * math.cos(a))
         tira(t, g(-3, 1), g(7, 1), lambda u: (2.4 - u, 1.7), lambda u, k, w: BOTA[0 if tras or k > .8 else 1 + (k < .35)], 1, .8, s)
-        membro(t, [(q[0], q[1] - 1), j, P], [8.4, 6.6, 5.2], dupla(roupa(C, s + 1, .1), roupa(C, s, .1), 21), s, -1, .4)
+        membro(t, [(q[0], q[1] - 1), j, P], [8.4, 6.6, 5.2], dupla(roupa(C, s + 1, .1), roupa(C, s, .1), 21), s, -1, .4); return j, P
     def braco(b, o, C, S, s):
         d = dirg(b[0]); c = (o[0] + 13 * d[0], o[1] + 13 * d[1]); d = dirg(b[1]); m = (c[0] + 13 * d[0], c[1] + 13 * d[1])
         membro(t, [o, c, m], [5.9, 5, 3.3], dupla(roupa(C, s + 2, .14, .1), roupa(S, s, .26), 13), s, -1, .5)
         for i, g in enumerate((-16, 6, 28)):               # tres dedos tortos
             D = dirg(b[1] + g)
             for r in range(1, 6 - (i == 0)): t.px(round(m[0] + r * D[0]), round(m[1] + r * D[1]), S[2] if r < 4 else S[1])
-    braco(p['bl'], (ombro[0] + 2, ombro[1] + 3), e(TRONCO), ('4a1a1c', '4a1a1c', '7b3c3c', '8c6b4a'), 5)
-    perna(p['pl'], e(CALCA), 11, True); perna(p['pp'], CALCA, 21, False)
+        return c, m
+    bl = braco(p['bl'], (ombro[0] + 2, ombro[1] + 3), e(TRONCO), ('4a1a1c', '4a1a1c', '7b3c3c', '8c6b4a'), 5)
+    pl = perna(p['pl'], e(CALCA), 11, True); pp = perna(p['pp'], CALCA, 21, False)
     tira(t, (q[0] - .5, q[1] + 2), meio, lambda u: (5.5 - u * .3, 4.6 - u * .6), roupa(TRONCO, 31, .21, .06), 1, .55, 31)
     tira(t, meio, ombro, lambda u: (5.4 + 1.6 * math.sin(u * 2.6), 4.2 + .8 * u), roupa(TRONCO, 32, .2, .09), 1, .55, 32)
     tira(t, ombro, nuca, lambda u: (4.6 - 2 * u, 3.2 - u), roupa(PELE, 33, .3), 1, .5, 33)
     cab = cima(p['cabeca'] if R else l * 1.3 + p['cabeca'], 6, nuca)
     carimbo(t, CABECA, cab[0], cab[1], p['cabeca'], CARA, 7, 7)
-    braco(p['bp'], (ombro[0] - 1, ombro[1] + 3), TRONCO, PELE, 6)
+    bp = braco(p['bp'], (ombro[0] - 1, ombro[1] + 3), TRONCO, PELE, 6)
+    t.ossos = [round(v - (60, 100)[n % 2], 1) for n, v in enumerate(v for P in (ombro, q, nuca, *bl, *pl, *pp, *bp) for v in P)] + [p['cabeca']]
     return t, [round(v) for v in (*cab, *ombro, *q)]
 
 def quadros():
@@ -172,3 +174,21 @@ def rasteja():
         s = math.sin(2 * math.pi * i / 16)
         Q.append(dict(reto=1, q=(56, 95 - .6 * s), tronco=70 + 3 * s, cabeca=26 + 7 * s, bp=(66 + 34 * s, 78 + 24 * s), bl=(66 - 34 * s, 78 - 24 * s), pp=(18 + 3 * s, CHAO - 4, 80), pl=(20 - 3 * s, CHAO - 4, 80)))
     return Q + [dict(reto=1, q=(56, 96), tronco=86, cabeca=84, bp=(100, 88), bl=(60, 84), pp=(18, CHAO - 4, 80), pl=(20, CHAO - 4, 80))]
+
+
+def pecas(Tela):
+    """o zumbi desmontado para a fisica: cada peca pendurada para baixo, presa em (22, 22). Ordem de tras para a frente"""
+    e = lambda T: (T[0], T[0], T[1], T[1]); O = (22, 22); Q = []
+    def nova(): Q.append(Tela(44, 64)); return Q[-1]
+    def limb(n, a, b, cor, s, solta=2): t = nova(); membro(t, [O, (22, 22 + n)], [a, b], dupla(cor, cor, 99), s, -1, .4, solta); return t
+    def braco(C, S, s):
+        limb(13, 5.9, 5, roupa(C, s + 2, .14, .1), s); t = limb(13, 5, 3.3, roupa(S, s, .26), s)
+        for i, g in enumerate((-16, 6, 28)):
+            for r in range(1, 6 - (i == 0)): t.px(round(22 + r * dirg(g)[0]), round(35 + r * dirg(g)[1]), S[2] if r < 4 else S[1])
+    def perna(C, s, tras):
+        limb(21, 8.4, 6.6, roupa(C, s + 1, .1), s, 6); t = nova()
+        tira(t, (19, 44), (29, 44), lambda u: (2.4 - u, 1.7), lambda u, k, w: BOTA[0 if tras or k > .8 else 1 + (k < .35)], 1, .8, s); membro(t, [O, (22, 43)], [6.6, 5.2], dupla(roupa(C, s, .1), roupa(C, s, .1), 99), s, -1, .4, 2)
+    braco(e(TRONCO), ('4a1a1c', '4a1a1c', '7b3c3c', '8c6b4a'), 5); perna(e(CALCA), 11, True); perna(CALCA, 21, False)
+    t = nova(); tira(t, (22, 53), (22, 37), lambda u: (5.5 - u * .3, 4.6 - u * .6), roupa(TRONCO, 31, .21, .06), 1, .55, 31); tira(t, (22, 38), (22, 22), lambda u: (5.4 + 1.6 * math.sin(u * 2.6), 4.2 + .8 * u), roupa(TRONCO, 32, .2, .09), 1, .55, 32); tira(t, (22, 23), (22, 17), lambda u: (4.6 - 2 * u, 3.2 - u), roupa(PELE, 33, .3), 1, .5, 33)
+    t = nova(); carimbo(t, CABECA, 22, 16, 0, CARA, 7, 7)
+    braco(TRONCO, PELE, 6); return Q
