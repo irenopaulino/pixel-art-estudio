@@ -99,18 +99,22 @@ def folha(t):
 
 # homem: celula 96x140, pe em (40, 118). A ordem das vistas vai no json
 gente.SEPARA = True
+import acao; N = gente.PASSOS                                 # quadros de um ciclo andando
 def cel(t, dx, dy):
     c = Tela(96, 140); c.cola(t, dx, dy); k = getattr(t, 'cab', None); c.cab = k and (k[0], k[1] + dx, k[2] + dy, *k[3:]); return c
-def lado(i, b): return cel(andar.passo(Tela, 'homem', i if i < 16 else None, 'pistola', b), 10, 31)
-def vert(v, m, i): return cel(gente.vertical(Tela, v, m, i), 11, 21)
-def pernas(v, i): return cel(andar.passo(Tela, 'homem', i if i < 16 else None, '', False, 'pernas'), 10, 31) if v == 'lado' else cel(gente.vertical(Tela, v, True, i, 'pernas'), 11, 21)
-info['sobe'] = [gente.sobe(i / 16) for i in range(16)] + [2]
+def lado(i, b): return cel(andar.passo(Tela, 'homem', i if i < N else None, 'pistola', b), 10, 31)
+def vert(v, m, i): return cel(gente.vertical(Tela, v, m, i / N if i < N else None), 11, 21)
+def pernas(v, i): return cel(andar.passo(Tela, 'homem', i if i < N else None, '', False, 'pernas'), 10, 31) if v == 'lado' else cel(gente.vertical(Tela, v, True, i / N if i < N else None, 'pernas'), 11, 21)
+info['sobe'] = [gente.sobe(i / N) for i in range(N)] + [2]; info['passos'], info['corre'], info['soco'] = N, acao.CORRE, acao.SOCO
 Q, V = [], {}
 def poe(nome, l): V[nome] = len(Q); Q.extend(l)
-poe('lado', [lado(i, True) for i in range(17)])
+poe('lado', [lado(i, True) for i in range(N + 1)])
 for v in ('frente', 'costas'):
-    poe(v, [vert(v, False, i) for i in range(17)])
-for v in ('lado', 'frente', 'costas'): poe(v + 'M', [pernas(v, i) for i in range(17)])        # mirando: pernas aqui, tronco e bracos na folha do giro
+    poe(v, [vert(v, False, i) for i in range(N + 1)])
+for v in ('lado', 'frente', 'costas'): poe(v + 'M', [pernas(v, i) for i in range(N + 1)])        # mirando: pernas aqui, tronco e bracos na folha do giro
+poe('ladoC', [acao.corre(Tela, i) for i in range(acao.CORRE)])
+for v in ('frente', 'costas'): poe(v + 'C', [cel(gente.vertical(Tela, v, False, i / acao.CORRE, corre=True), 11, 21) for i in range(acao.CORRE)])
+for g in (0, 1): poe(f'soco{g}', [acao.soco(Tela, i, g) for i in range(acao.SOCO)])
 info['mira'] = {}; B = []
 for v, de, ate, p in (('lado', -80, 80, 2), ('costas', -40, 96, 2), ('frente', -100, 40, 2)):
     G = [andar.mira(Tela, a, v) for a in range(de, ate + 1, p)]
@@ -118,8 +122,9 @@ for v, de, ate, p in (('lado', -80, 80, 2), ('costas', -40, 96, 2), ('frente', -
 info['vistas'] = V; folhas('braco', [t.img() for t in B], 96, 140, 32, 12, [t.cab for t in B])
 folhas('homem', [t.img() for t in Q], 96, 140, 32, 12, [t.cab for t in Q])
 
-# zumbi: 0-15 andando de lado, 16-19 ataque, 20-21 ferido, 22-26 cai, 27-42 vindo, 43-58 indo, 59-74 rastejando, 75 rastejante morto. Pe em (60, 100)
-F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()] + [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(16)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
+# zumbi: o comeco de cada movimento vai em info['z']. Pe em (60, 100)
+A = zumbi.ANDA; F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()]; z = {'n': A, 'anda': 0, 'ataque': A, 'nataque': zumbi.ATAQUE, 'ferido': A + zumbi.ATAQUE, 'nferido': zumbi.FERIDO, 'vindo': len(F), 'indo': len(F) + A, 'rasteja': len(F) + 2 * A}; info['z'] = z
+F += [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(A)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
 info['juntas'] = [[v - (60, 100)[n % 2] for n, v in enumerate(c)] for _, c in F]
 folhas('zumbi', [t.img() for t, _ in F], 130, 104, 22, 17, rostos=[[(c[0], c[1], 9)] for _, c in F])
 info['ossos'] = [getattr(t, 'ossos', None) for t, _ in F]     # ombro, quadril, nuca, cotovelo e mao de tras, joelho e pe de tras, joelho e pe de perto, cotovelo e mao de perto, giro da cabeca

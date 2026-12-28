@@ -3,6 +3,7 @@ A textura fica presa na peca (coordenada local), por isso nao pisca quando o cor
 import math
 from andar import joelho, osso
 from gente import K, membro
+ANDA, ATAQUE, FERIDO = 32, 14, 7                            # quadros de cada movimento
 PASSO, LX, LY = 15, 130, 104                                # ciclo inteiro anda 30; quadril fica em x=60, chao na linha 100
 CHAO = 100
 TRONCO = (K, '33231c', '5b3c24', '8c6b4a'); PELE = ('322324', '4a1a1c', '7b3c3c', 'a47254')
@@ -92,22 +93,26 @@ def desenha(Tela, p):
     t.ossos = [round(v - (60, 100)[n % 2], 1) for n, v in enumerate(v for P in (ombro, q, nuca, *bl, *pl, *pp, *bp) for v in P)] + [p['cabeca']]
     return t, [round(v) for v in (*cab, *ombro, *q)]
 
+def entre(P, n):
+    """n quadros passando liso pelas poses P"""
+    def m(a, b, u): return tuple(m(x, y, u) for x, y in zip(a, b)) if isinstance(a, tuple) else a + (b - a) * u
+    o = []
+    for i in range(n): k = i / (n - 1) * (len(P) - 1); j = min(len(P) - 2, int(k)); u = k - j; u = u * u * (3 - 2 * u); o.append({c: m(P[j][c], P[j + 1][c], u) for c in P[j]})
+    return o
+
 def quadros():
+    """andando de lado (ANDA), ataque (ATAQUE), ferido (FERIDO)"""
     Q = []
-    for i in range(16):                                     # 0-15 andando: a perna de perto arrasta, a outra pisa
-        f = i / 16; s = math.sin(2 * math.pi * f)
+    for i in range(ANDA):                                   # a perna de perto arrasta, a outra pisa
+        f = i / ANDA; s = math.sin(2 * math.pi * f)
         def pe(g, arrasta):
             g %= 1
             if g < .5: return 62 + PASSO * (.5 - g / .5), CHAO - 3, 0
             k = (g - .5) / .5; return 62 + PASSO * (k - .5), CHAO - 3 - (0 if arrasta else 4 * math.sin(math.pi * k)), 16 * (1 - k) if arrasta else -8 * k
         Q.append(dict(q=(60, 58 + .9 * math.cos(4 * math.pi * f)), tronco=25 + 4 * s, cabeca=16 - 6 * math.sin(2 * math.pi * f - .9), bp=(14 + 9 * s, 26 + 14 * s), bl=(34 - 7 * s, 62 - 9 * s), pp=pe(f, True), pl=pe(f + .5, False)))
-    P, L = (57, CHAO - 3, 0), (69, CHAO - 3, 0)
-    for tr, cb, a, b in ((14, -4, (60, 118), (74, 128)), (22, 4, (84, 104), (92, 112)), (33, 8, (72, 80), (82, 88)), (28, 14, (40, 60), (52, 74))):    # 16-19 ataque
-        Q.append(dict(q=(60, 58.5), tronco=tr, cabeca=cb, bp=a, bl=b, pp=P, pl=L))
-    Q += [dict(q=(59, 58.5), tronco=2, cabeca=-22, bp=(-24, 14), bl=(40, 84), pp=P, pl=L), dict(q=(59, 59), tronco=11, cabeca=-6, bp=(-8, 14), bl=(34, 66), pp=P, pl=L)]                # 20-21 leva tiro
-    for q, tr, cb, a, b, p, l in (((57, 62), -10, -34, (30, 70), (52, 96), 60, 70), ((53, 73), -26, -52, (52, 88), (70, 104), 64, 73), ((50, 86), -46, -74, (30, 70), (84, 110), 72, 80), ((50, 94), -76, -84, (-60, -40), (60, 90), 84, 88), ((50, 95), -88, -90, (-78, -86), (80, 86), 90, 92)):   # 22-26 cai de costas
-        Q.append(dict(reto=min(1, (q[1] - 60) / 26), q=q, tronco=tr, cabeca=cb, bp=a, bl=b, pp=(p, CHAO - 3, -8 if q[1] < 80 else -50), pl=(l, CHAO - 3, -8 if q[1] < 80 else -40)))
-    return Q
+    P, L = (57, CHAO - 3, 0), (69, CHAO - 3, 0); para = dict(q=(60, 58.5), tronco=25, cabeca=12, bp=(14, 26), bl=(34, 62), pp=P, pl=L)
+    Q += entre([para] + [dict(q=(60, 58.5), tronco=tr, cabeca=cb, bp=a, bl=b, pp=P, pl=L) for tr, cb, a, b in ((14, -4, (60, 118), (74, 128)), (22, 4, (84, 104), (92, 112)), (33, 8, (72, 80), (82, 88)), (28, 14, (40, 60), (52, 74)))] + [para], ATAQUE)
+    return Q + entre([dict(q=(59, 58.5), tronco=2, cabeca=-22, bp=(-24, 14), bl=(40, 84), pp=P, pl=L), dict(q=(59, 59), tronco=11, cabeca=-6, bp=(-8, 14), bl=(34, 66), pp=P, pl=L), para], FERIDO)
 
 CARA_F = '''
 ...KHHHHK....
@@ -145,7 +150,7 @@ KhHKHhhHhKHhK
 
 def frente(Tela, i, vai=False):
     """vindo para a camera, 8 quadros: o pe que avanca desce na tela, o que fica sobe; ombros caem de lado a cada passo"""
-    t = Tela(LX, LY); f = (-i if vai else i) / 16; s = math.sin(2 * math.pi * f); q = (60 + 1.6 * s, 58 + .8 * math.cos(4 * math.pi * f))
+    t = Tela(LX, LY); f = (-i if vai else i) / ANDA; s = math.sin(2 * math.pi * f); q = (60 + 1.6 * s, 58 + .8 * math.cos(4 * math.pi * f))
     e = lambda T: (T[0], T[0], T[1], T[1])
     def perna(l, g, C, sd):
         g %= 1
@@ -170,8 +175,8 @@ def frente(Tela, i, vai=False):
 def rasteja():
     """8 quadros de arrasto e 1 morto; um braco puxa enquanto o outro alcanca. O ciclo anda 24"""
     Q = []
-    for i in range(16):
-        s = math.sin(2 * math.pi * i / 16)
+    for i in range(ANDA):
+        s = math.sin(2 * math.pi * i / ANDA)
         Q.append(dict(reto=1, q=(56, 95 - .6 * s), tronco=70 + 3 * s, cabeca=26 + 7 * s, bp=(66 + 34 * s, 78 + 24 * s), bl=(66 - 34 * s, 78 - 24 * s), pp=(18 + 3 * s, CHAO - 4, 80), pl=(20 - 3 * s, CHAO - 4, 80)))
     return Q + [dict(reto=1, q=(56, 96), tronco=86, cabeca=84, bp=(100, 88), bl=(60, 84), pp=(18, CHAO - 4, 80), pl=(20, CHAO - 4, 80))]
 

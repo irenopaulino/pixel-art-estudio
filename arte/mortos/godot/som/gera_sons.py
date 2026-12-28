@@ -32,3 +32,4 @@ def vento(seg=12):
         o.append(z * (1.5 + .9 * math.sin(2 * math.pi * t / 4 + 1)) + .10 * math.sin(2 * math.pi * 41 * t) + .07 * math.sin(2 * math.pi * 43.5 * t))
     return [o[i] if i >= e else o[i] * (i / e) + o[n + i] * (1 - i / e) for i in range(n)]
 grava('vento', vento())
+grava('golpe', chiado(.16, 700, .55, 2600)); grava('soco', junta((0, chiado(.09, 420, 2.2, 120)), (0, tom(120, 48, .12, .8)), (.01, chiado(.04, 2600, .35))))      # braco cortando o ar e pancada seca

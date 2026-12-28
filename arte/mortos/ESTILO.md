@@ -49,3 +49,9 @@ Sem pixel órfão, farpa, dente ou degrau fora de ordem. Proibido antialiasing, 
 - `aperta.py` tira o vazio das folhas de gente (180 MB para 31 MB de memória) e confere quadro a quadro que o desenho não mudou. `jogo.py` já chama.
 - No navegador, mandar pausar um som a cada quadro cria uma cópia dele a cada quadro. Só mandar quando muda.
 - Quem está inteiro atrás de uma parede não é desenhado; quem está fora da tela pensa uma vez a cada 6 quadros.
+
+## Movimento e mapa
+- Andar tem 32 quadros por ciclo (homem e zumbi), correr 24, cada golpe 12. A contagem de cada um vai no `mundo.json`; o jogo não usa número fixo.
+- `acao.py` faz a corrida e os golpes com o mesmo tronco, cabeça e tecido de `andar.py`: só muda a pose.
+- `carta.py` desenha o mapa de papel e o mapinha a partir das mesmas estradas e lugares de `mapa.py`. O mapinha some quando a mira passa por cima.
+- Correr abaixa a arma e faz barulho: chama zumbi a 300 pontos.

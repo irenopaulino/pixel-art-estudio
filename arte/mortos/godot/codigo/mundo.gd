@@ -19,7 +19,7 @@ const LASER := Color("e0474c")
 
 var info: Dictionary; var quadros: Dictionary; var mapa: Dictionary; var arte := {}; var larg := 640.0; var alt := 360.0; var sobra := 15.0; var cam := 0.0; var cam_x := 0.0; var fundo := 0.0; var corte := 0.0; var conta := 0; var vez := 0; var atual := 0; var raia := 205.0; var tempo := 0.0
 var heroi: Heroi; var zumbis: Array = []; var corpos: Array = []; var gotas: Array = []; var pocas: Array = []; var capsulas: Array = []; var mortos := 0; var onda := 8.0; var clarao := 0.0; var linha := {}; var comecou := false
-var direcao := Vector2.ZERO; var toque := false; var arrastando := false; var sons := {}; var mudo := false
+var direcao := Vector2.ZERO; var correr := false; var parado := false; var toque := false; var arrastando := false; var sons := {}; var mudo := false
 var coisas: Array[Coisa] = []; var na_tela: Array[Coisa] = []; var miolos := {}; var tampas := []; var celas := {}; var vao := ShaderMaterial.new(); var esc: Array = []; var chao_img: Image
 var capim: PackedByteArray; var capim_n := 0; var capim_f := 0; var folha_grama: Texture2D; var fileiras: Array[Capim] = []; var nevoas: Array[ColorRect] = []; var ar: Array = []
 
@@ -27,7 +27,7 @@ func _ready() -> void:
 	info = load("res://arte/mundo.json").data; quadros = load("res://arte/gente.json").data; mapa = load("res://arte/mapa.json").data; esc = mapa.esc; raia = mapa.raia
 	for nome in ["homem", "braco", "homem_peca"]: for n in 12: arte[nome + str(n)] = load("res://arte/%s%d.png" % [nome, n])
 	for nome in ["zumbi", "zumbi_peca"]: for n in 17: arte[nome + str(n)] = load("res://arte/%s%d.png" % [nome, n])
-	for nome in ["tiro", "seco", "tira", "poe", "acerta", "passo", "corpo", "capsula", "dor", "geme0", "geme1", "geme2"]: sons[nome] = load("res://som/%s.wav" % nome)
+	for nome in ["tiro", "seco", "tira", "poe", "acerta", "passo", "golpe", "soco", "corpo", "capsula", "dor", "geme0", "geme1", "geme2"]: sons[nome] = load("res://som/%s.wav" % nome)
 	monta_mapa(); monta_capim(); monta_ar()
 	$Pocas.draw.connect(desenha_pocas); $Efeitos.draw.connect(desenha_efeitos); $ArPerto.draw.connect(desenha_ar.bind($ArPerto, 0)); $ArLonge.draw.connect(desenha_ar.bind($ArLonge, 1))
 	var v := AudioStreamPlayer.new(); var w: AudioStreamWAV = load("res://som/vento.wav"); w.loop_mode = AudioStreamWAV.LOOP_FORWARD; w.loop_end = w.data.size() / 2; v.stream = w; v.volume_db = -10; v.name = "Vento"; add_child(v); v.play()
@@ -214,9 +214,15 @@ func disparo(r: Dictionary) -> void:
 		var t: String = r.parede.tipo; toca("acerta", r.fim, -8); respinga(r.fim, 9, ["a3a395", "847c73", "e5d0a9"] if t in ["carro", "silo"] else ["847c73", "636463"] if t == "poco" else ["8c6b4a", "a47254", "33231c"], 0, 55, r.f)
 	elif r.chao: poeira(r.fim, r.f, 9, 55)
 
+func barulho(o, longe: float) -> void: for z in zumbis: z.escuta(Vector2(o.x, o.f), longe)
+func leva_soco(z: Zumbi, lado: int, golpe: int) -> void:
+	var s := persp.escala(z.f); var onde := pe(z) - Vector2(lado * 4, (16 if z.rasteja else 66) * s); toca("soco", onde, 3); respinga(onde, 5 + golpe * 5, ["7b3c3c", "4a1a1c", "934a4c"], lado, 50, z.f)
+	z.vida -= .8 + golpe * .8; z.atento = true; z.para = 0; z.bote = 0; z.d = -lado; z.dor = .34 + golpe * .12; z.empurrao = Vector2(lado * fisica.forca_soco * (1 + golpe * .35), 0)
+	if z.vida <= 0: derruba(z, {parte = "tronco", u = Vector2(lado, -.25), fim = onde})
+
 func derruba(z: Zumbi, r: Dictionary) -> void:
 	mortos += 1; zumbis.erase(z); var o = info.ossos[z.q]
-	if o == null: o = info.ossos[21]                              # estava de frente ou de costas: cai de lado
+	if o == null: o = info.ossos[int(info.z.ferido + info.z.nferido) - 1]                              # estava de frente ou de costas: cai de lado
 	var c := Corpo.new(); $Gente.add_child(c); c.monta(self, "zumbi", z.x, z.f, z.d, o); c.lado_queda = 1 if r.u.x >= 0 else -1; c.empurra({cabeca = 7, tronco = 6, perna = 4}[r.parte], r.u); corpos.append(c); z.queue_free()
 	pocas.append({c = c, t = 0.0})
 	if corpos.size() > 14: var v = corpos.pop_front(); pocas = pocas.filter(func(p): return p.c != v); v.queue_free()
@@ -230,14 +236,28 @@ func capsula(r: Dictionary) -> void:
 
 # ---------- os zumbis vagam pelo mapa inteiro; quando um cai, outro aparece longe da vista
 func nasce(na_tela := false) -> Zumbi:
-	var z := Zumbi.new(); z.mundo = self; z.a = randf_range(0, 30); z.vel = randf_range(24, 34) + minf(10, mortos * .4); z.geme = randf_range(.5, 6); z.rasteja = randf() < .18
+	var z := Zumbi.new(); z.mundo = self; z.Z = info.z; z.a = randf_range(0, 30); z.vel = randf_range(24, 34) + minf(10, mortos * .4); z.geme = randf_range(.5, 6); z.rasteja = randf() < .18
 	for _i in 80:
 		var i := atual if na_tela else randi() % int(mapa.cameras.size()); var c: Array = mapa.cameras[i]; z.f = clampf(c[2] + randf_range(0, raia), 40, mapa.fundo - 60); z.x = clampf(c[1] + randf_range(-1, 1) * (MEIA - 20) / (persp.profundidade / (persp.profundidade + z.f - c[2])), 50, mapa.larg - 50)
 		var k := Vector2(z.x, z.f).distance_to(Vector2(heroi.x, heroi.f)); if not bate(z.x, z.f) and (k > 280 if na_tela else folga(atual, z.x, z.f) < -30 and k > 380): break
-	if z.rasteja: z.vel = randf_range(15, 21); z.vida = 3; z.q = 59
+	if z.rasteja: z.vel = randf_range(15, 21); z.vida = 3; z.q = int(info.z.rasteja)
 	$Gente.add_child(z); zumbis.append(z); return z
 
+## Entre dois passos da física a tela mostra a posição do meio, para o andar não engasgar em monitor de qualquer velocidade.
+func volta_real() -> void:
+	for o in zumbis + [heroi]:
+		if o.x == o.vx and o.f == o.vf: o.x = o.xr; o.f = o.fr
+		o.xa = o.x; o.fa = o.f
+func suaviza() -> void:
+	var k := Engine.get_physics_interpolation_fraction()
+	for o in zumbis + [heroi]:
+		if o.x != o.vx or o.f != o.vf: o.xr = o.x; o.fr = o.f
+		if (not o.visible or absf(o.xr - o.xa) + absf(o.fr - o.fa) > 12): o.xa = o.xr; o.fa = o.fr
+		o.x = lerpf(o.xa, o.xr, k); o.f = lerpf(o.fa, o.fr, k); o.vx = o.x; o.vf = o.f
+
 func _physics_process(dt: float) -> void:
+	volta_real()
+	if parado: return
 	tempo += dt; var H := heroi; H.passo(dt, direcao)
 	conta += 1
 	for i in range(zumbis.size() - 1, -1, -1):                   # quem está fora da tela pensa uma vez a cada 6 quadros, com passo 6 vezes maior
@@ -267,6 +287,7 @@ func _physics_process(dt: float) -> void:
 	if folga(atual, H.x, H.f) <= 0: var i := camera_de(H.x, H.f); if i >= 0: filma(i)
 
 func _process(_dt: float) -> void:
+	suaviza()
 	for o in zumbis + corpos + [heroi]: o.arruma()
 	arruma_coisas(); arruma_nevoa()
 	var foco := pe(heroi); $Escuro.size = Vector2(larg, alt); $Escuro.position.y = -sobra; $Escuro.visible = clima.escuridao > 0; var E: ShaderMaterial = $Escuro.material

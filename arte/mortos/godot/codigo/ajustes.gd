@@ -4,7 +4,7 @@ extends PanelContainer
 var mundo: Mundo; var linhas: Array = []; var aviso: Label
 const NOMES := {horizonte = "Horizonte (altura da câmera)", chao = "Chão da trilha", profundidade = "Distância que encolhe à metade", passo_fundo = "Passo para o fundo",
 	gravidade = "Gravidade", impulso_tiro = "Empurrão do tiro", amortece = "Corpo pesado ou solto", firmeza_junta = "Firmeza das juntas", desmaio = "Desmaio (tronco deita)", atrito = "Atrito no chão", quique = "Quique do corpo", velocidade = "Velocidade andando", velocidade_mirando = "Velocidade mirando",
-	arranque = "Tempo para arrancar e parar", recuo_zumbi = "Recuo do zumbi", freio_recuo = "Freio do recuo", quique_capsula = "Quique da cápsula", escuridao = "Escuridão", alcance_da_vista = "Até onde se enxerga", clarao_do_tiro = "Clarão do tiro", nevoa = "Neblina", particulas = "Cinza e folha no ar", vento = "Vento"}
+	arranque = "Tempo para arrancar e parar", velocidade_correndo = "Velocidade correndo", forca_soco = "Força do soco", recuo_zumbi = "Recuo do zumbi", freio_recuo = "Freio do recuo", quique_capsula = "Quique da cápsula", escuridao = "Escuridão", alcance_da_vista = "Até onde se enxerga", clarao_do_tiro = "Clarão do tiro", nevoa = "Neblina", particulas = "Cinza e folha no ar", vento = "Vento"}
 
 func monta(m: Mundo) -> void:
 	mundo = m; var tema := Theme.new(); tema.default_font = Mundo.letra(); tema.default_font_size = 16; theme = tema; var fundo := StyleBoxFlat.new(); fundo.bg_color = Color("22242b"); fundo.border_color = Color("17141f"); fundo.set_border_width_all(3); fundo.set_content_margin_all(12); add_theme_stylebox_override("panel", fundo); var v: VBoxContainer = $Rola/Linhas

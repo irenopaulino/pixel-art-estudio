@@ -146,4 +146,4 @@ if __name__ == '__main__':
     perto = lambda q: 'pinheiro' not in q[0] or any(-20 < q[2] - f0 < camera.RAIA + 40 and abs(q[1] - cx) < 1100 for cx, f0, _ in C.values())
     json.dump({'larg': L, 'fundo': D, 'esc': ESC, 'grama': GRAMA, 'inicio': [1075, 312], 'raia': camera.RAIA, 'cameras': [[n, x, f] for n, (x, f, _) in C.items()], 'pe': PE, 'folhas': F, 'coisas': [q for q in T if perto(q)]}, open(f'{G}/mapa.json', 'w'), separators=(',', ':'))
     with mp.get_context('fork').Pool(4) as p: p.map(camera.pinta, C, 1)
-    os.remove(f'{G}/folhas.json'); print(sum(map(perto, T)), 'coisas', len(C), 'cameras', sum(os.path.getsize(f'{G}/{f}') for f in os.listdir(G)) // 1024, 'KB')
+    os.remove(f'{G}/folhas.json'); os.system(f'{sys.executable} carta.py'); print(sum(map(perto, T)), 'coisas', len(C), 'cameras', sum(os.path.getsize(f'{G}/{f}') for f in os.listdir(G)) // 1024, 'KB')

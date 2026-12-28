@@ -112,6 +112,23 @@ func _physics_process(dt: float) -> bool:
 		set_meta("cam", agora)
 		if k % 85 == 0: foto()
 		if t > 34: print("trocas de tela ", get_meta("trocas", 0), " cenario mexeu fora da troca ", get_meta("mexeu", 0)); return true
+	elif modo == "corre":                                        # corre para os oito lados, para e corre de novo
+		H.vida = 4; M.correr = true; M.direcao = Vector2.RIGHT.rotated(int(k / 45) * PI / 4) if k % 45 < 36 else Vector2.ZERO
+		P.fundo_alav = true
+		if k % 7 == 0: foto()
+		if k > 340: print("velocidade ", H.vel.length()); return true
+	elif modo == "soco":                                         # so no soco: quantos golpes derrubam
+		var z = M.zumbis[0]; H.vida = 4
+		if k == 2: z.rasteja = false; z.vida = 4; z.x = H.x + 60; z.f = H.f; z.atento = true; set_meta("m", 0)
+		if k > 12 and k % 27 == 0 and M.mortos == 0: H.soca(); tiros += 1
+		if k > 25 and k % 4 == 0 and fotos < 40: foto()
+		if M.mortos > 0 and k % 50 == 0 or k > 700: print("golpes ", tiros, " mortos ", M.mortos, " distancia final ", int(z.x - H.x) if M.mortos == 0 else 0); return true
+	elif modo == "carta":
+		H.vida = 4; M.direcao = Vector2(1, -.3) if k < 70 else Vector2.ZERO
+		if k in [30, 60]: foto()
+		if k == 70: P.abre_mapa(); set_meta("x", H.x)
+		if k == 80: foto(); M.direcao = Vector2.RIGHT
+		if k == 110: print("com o mapa aberto andou ", snappedf(absf(H.xr - get_meta("x")), .1)); P.abre_mapa(); return true
 	elif modo == "ajuste":
 		if k == 5: P.abre_ajustes(); M.grade = true
 		if k == 20: foto()

@@ -2,7 +2,7 @@
 import math, random
 from gente import UMERO as UM, ANTEBRACO as AN, JAQUETA, couro, veste, poe_cabeca, calca, sobe as subida, membro, pano, parte, mapa, PC, PELE, K, MAO_D
 PASSO = 26                                                  # pontos por passo; o ciclo inteiro anda 52
-QUADROS = 16
+QUADROS = 32
 
 H_LADO = '''
 ....hhKh.....
@@ -97,11 +97,11 @@ def coluna(inc, h):
         return x, y
     return vai, volta
 
-def tronco(Tela, graus, vista):
+def tronco(Tela, graus, vista, inclina=None):
     """tronco comandado pela mira, no molde 64x92, e a cabeca (sempre a mesma) no lugar novo do pescoco. Devolve pontos, conta da coluna e cabeca"""
     import gente
     if vista == 'lado':
-        inc = max(-22, min(22, -graus * .3)); p = passo(Tela, 'homem', None, 'pistola', False, 'tronco', inc).p; pescoco, cab = (31, 13), (25, -1)
+        inc = max(-22, min(22, -graus * .3)) if inclina is None else inclina; p = passo(Tela, 'homem', None, 'pistola', False, 'tronco', inc).p; pescoco, cab = (31, 13), (25, -1)
     else:
         guarda, gente.SEPARA = gente.SEPARA, True; q = gente.topo(Tela, vista, True); gente.SEPARA = guarda
         p = {(x + 1, y - 10): c for (x, y), c in q.p.items()}; inc = 9 * math.cos(math.radians(graus)); pescoco, cab = (30, 13), (24, 0)

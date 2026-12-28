@@ -326,12 +326,12 @@ def costas(Tela, pernas=True, arma=True, bracos=True, bal=0):
     poe_cabeca(b, 'costas', 17, 10)
     return b
 
-def pernas_v(t, f, vem):
+def pernas_v(t, f, vem, passada=7, ergue=4):
     """pernas andando para a camera (vem) ou para longe. O pe que pisa anda 7 pontos na tela, igual ao chao"""
     CAL, BOTA = ('3b3332', '636463', '847c73', '9b8b83'), (K, '33231c', '544233')
     def uma(l, g):
         g %= 1; ar = 0 if g < .5 else math.sin(math.pi * (g - .5) / .5); a = g / .5 if g < .5 else 1 - (g - .5) / .5
-        y = 86 + (3 - 7 * a if vem else -4 + 7 * a) - 4 * ar; x = 20 + l * 5.6; j = (20 + l * 5.4, 43 + (y - 43) * .46 - 1.5 * ar)
+        y = 86 + (3 - passada * a if vem else 3 - passada + passada * a) - ergue * ar; x = 20 + l * 5.6; j = (20 + l * 5.4, 43 + (y - 43) * .46 - 1.5 * ar)
         C = CAL if (y > 85) else (CAL[0], CAL[0], CAL[1], CAL[2])
         parte(t, [(x - 2.5, y - 2), (x + 2.5, y - 2), (x + 3 + l * .5, y + 1), (x - 3 + l * .5, y + 1)], BOTA, '0121', random.Random(5), 0)
         membro(t, [(20 + l * 4.6, 42), j, (x, y - 1)], [9, 7.4, 6.4], calca(y <= 85), 7 + l, -1, .35, 9)
@@ -344,7 +344,7 @@ def topo(Tela, vista, mira, bal=0):
     if vista == 'costas':
         q = costas(Tela, False, mira, not mira, bal); t.p = {(x + 6, y): c for (x, y), c in q.p.items()}
     else:
-        q = homem(Tela, not mira, bal); nu = homem(Tela, False); t.p = {(x + 9, y + 10): c for (x, y), c in q.p.items() if y <= 43 or not mira and nu.p.get((x, y)) != c}
+        q = homem(Tela, not mira, bal); nu = homem(Tela, False); t.p = {(x + 9, y + 10): c for (x, y), c in q.p.items() if y <= 43 or not mira and y <= 62 and nu.p.get((x, y)) != c}
     v, cx, cy, *_ = q.cab; t.cab = (v, cx + 6, cy, '', 0) if vista == 'costas' else (v, cx + 9, cy + 10, '', 0)
     if not mira:                                            # pistola baixa na mao direita dele
         g = bal if vista == 'costas' else -bal; x0, de = (40, 63 + g) if vista == 'costas' else (16, 61 + g)      # de frente a pistola passa na frente da mao; de costas a mao tapa o cabo
@@ -353,18 +353,20 @@ def topo(Tela, vista, mira, bal=0):
                 t.px(x0 + x, y, '17141f' if y in (de, 70 + g) else c)
     return t
 
-def vertical(Tela, vista, mira, i, so=''):
-    """i 0-15 andando, 16 parado. Devolve no mesmo molde de topo()"""
+PASSOS, CORRE = 32, 24                                      # quadros de um ciclo andando e correndo
+def vertical(Tela, vista, mira, i, so='', corre=False):
+    """i de 0 a 1 no ciclo, None parado. Devolve no mesmo molde de topo()"""
     t = Tela(60, 110); d = Tela(42, 92); alto = 1
-    if i == 16:
+    if i is None:
         q = homem(Tela, False) if vista == 'frente' else None
         if q: d.p = {k: c for k, c in q.p.items() if k[1] > 41}
         else: d.p = {(x - 3, y - 10): c for (x, y), c in costas(Tela, True, False, False).p.items() if y > 51}
-    else: pernas_v(d, i / 16, vista == 'frente'); alto = sobe(i / 16)
+    elif corre: pernas_v(d, i, vista == 'frente', 11, 13); alto = round(1 + 2 * math.cos(4 * math.pi * (i - .42)))
+    else: pernas_v(d, i, vista == 'frente'); alto = sobe(i)
     t.cola(d, 9, 10)
     if so == 'pernas': return t
-    u = topo(Tela, vista, mira, 0 if i == 16 or mira else round(1.2 * math.sin(2 * math.pi * i / 16) * (1 if vista == 'frente' else -1)))
+    u = topo(Tela, vista, mira, 0 if i is None or mira else round((4 if corre else 1.2) * math.sin(2 * math.pi * i) * (1 if vista == 'frente' else -1)))
     for (x, y), c in u.p.items(): t.px(x, y - alto, c)
-    v, cx, cy, *_ = u.cab; m = 'alto' if i < 16 and math.sin(4 * math.pi * i / 16 - 1.2) > .5 else ''
+    v, cx, cy, *_ = u.cab; m = 'alto' if i is not None and math.sin(4 * math.pi * i - 1.2) > .5 else ''
     if m and not SEPARA: poe_cabeca(t, v, cx, cy - alto, m)
     t.cab = (v, cx, cy - alto, m, 0); return t
