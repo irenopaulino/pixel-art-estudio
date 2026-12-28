@@ -35,6 +35,12 @@ func _physics_process(_dt: float) -> bool:
 		var q: Vector3 = M.homem.global_transform * M.homem.raiz if h.morto > 0 else Vector3(h.p.x, 0, h.p.y); M.cam.position = Vector3(q.x + (2.4 if OS.get_cmdline_user_args().size() > 2 else 0.0), 1.05, q.z + (1.6 if OS.get_cmdline_user_args().size() > 2 else 3.0)); M.cam.look_at(Vector3(q.x, .93 if h.morto <= 0 else .6, q.z)); M.cam.fov = 40
 		if k < 130 and k % 6 == 0 or k >= 130 and k % 5 == 0: foto()
 		return k > 350
+	if modo == "passo":                                          # pes de perto, correndo, quadro a quadro
+		h.vida = 4; for z in M.zumbis: if z.cai <= 0: z.p = Vector2(-8, 7); z.bote = 0.0
+		if k == 1: h.p = Vector2(-3, 4.2)
+		M.direcao = Vector2.RIGHT; M.correr = OS.get_cmdline_user_args().size() == 2; if h.p.x > 3: h.p.x = -3
+		M.cam.position = Vector3(h.p.x, .7, h.p.y + 2.3); M.cam.look_at(Vector3(h.p.x, .6, h.p.y)); M.cam.fov = 42; if k > 60 and k % 3 == 0: foto()
+		return k > 110
 	if modo == "mira":                                           # levantar a arma, tiro quadro a quadro, trocar o pente, girar, soltar
 		h.vida = 4; for z in M.zumbis: if z.cai <= 0: z.p = Vector2(-8, 7); z.bote = 0.0
 		if k == 1: h.p = Vector2(.4, 4.2); h.giro = 1.0

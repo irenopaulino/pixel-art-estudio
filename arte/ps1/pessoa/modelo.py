@@ -129,13 +129,14 @@ for n, (x, t) in baixo.items():
     d, k = arv.query(x, 12); w = 1 / (d + .01) ** 2; p = (Pc[k] * w[..., None]).sum(1) / w.sum(1, keepdims=True); so = {'cabelo': 4, 'mao_d': 7, 'mao_e': 10, 'bota_d': 13, 'bota_e': 16}.get(n)
     if so is not None: p[:] = 0; p[:, so] = 1
     for q in fora.get(n, ()): p[:, {13: 12, 16: 15}.get(q, 2 if ZUMBI else 0) if n == 'calca' else 0 if q > 10 else {4: 3, 7: 6, 10: 9}.get(q, 2)] += p[:, q]; p[:, q] = 0
+    if n.startswith('bota'):                                     # cano da bota acompanha a canela, só o pé gira com o pé: assim não abre fresta no tornozelo
+        c_b, c_p = (12, 13) if n == 'bota_d' else (15, 16); sobe = passo(x[:, 1], .065, .15); p[:] = 0; p[:, c_p] = 1 - sobe; p[:, c_b] = sobe
     bracos = p[:, 5:11].sum(1); N = normais(x, t); o = np.argsort(-p, 1)[:, :4]; w = np.take_along_axis(p, o, 1); w /= w.sum(1, keepdims=True)
     if n == 'jaqueta': TIRAS = pano.tiras_jaqueta(x, bracos); o, w = pano.prende_jaqueta(x, o, w, bracos, min(q['p'][1] for q in TIRAS))
-    if n == 'calca': o, w = pano.prende_calca(x, o, w, 17 + len(TIRAS))
     for q in range(len(t)):
         for j in range(3): v = t[q, j]; S['i'].append(len(S['v']) // 3); S['v'] += x[v].round(4).tolist(); S['n'] += N[v].round(3).tolist(); S['uv'] += [round(UV[n][q, j, 0], 5), round(1 - UV[n][q, j, 1], 5)]; S['b'] += o[v].tolist(); S['w'] += w[v].round(3).tolist()
 def mao(S_):                                                     # punho: para onde a mão aponta e para onde a palma olha
     p = O['wrist.' + S_][0]; e = O[f'finger3-1.{S_}'][0] - p; e /= np.linalg.norm(e); cima = O[f'finger2-1.{S_}'][0] - O[f'finger5-1.{S_}'][0]; cima -= e * (cima @ e); cima /= np.linalg.norm(cima); return p, e, cima
 p, e, cima = mao('R'); lado = np.cross(cima, e); w = [np.linalg.norm(V[c_] - O[f'finger3-{j}.R'][0], axis=1) for j in (1,)]; c = (pecas['mao_d'][0] - p); ce = c @ e; sel = ce > .055; arma = p + e * .085 + lado * np.median(c[sel] @ lado) + cima * np.median(c[sel] @ cima); pe_, ee, ce_ = mao('L')
 S.update(arma=[arma.round(4).tolist(), e.round(4).tolist(), cima.round(4).tolist()], esquerda=[ee.round(4).tolist(), ce_.round(4).tolist()]); print('arma', arma, e, cima)
-S['pano'] = TIRAS + pano.tiras_calca(J); S.update(juntas=J.round(4).tolist(), pai=corpo.PAI, mao=[pul.round(4).tolist(), eixo.round(4).tolist()], tri=len(S['i']) // 3); json.dump(S, open(f'{PASTA}/{QUEM}.json', 'w'), separators=(',', ':')); print('triangulos', S['tri'])
+S['pano'] = TIRAS; S.update(juntas=J.round(4).tolist(), pai=corpo.PAI, mao=[pul.round(4).tolist(), eixo.round(4).tolist()], tri=len(S['i']) // 3); json.dump(S, open(f'{PASTA}/{QUEM}.json', 'w'), separators=(',', ':')); print('triangulos', S['tri'])
