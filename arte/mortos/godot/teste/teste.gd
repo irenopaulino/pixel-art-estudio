@@ -41,18 +41,36 @@ func _physics_process(dt: float) -> bool:
 				print("corpo f ", c.f, " afunda ", snappedf(pior, .1), " parado ", c.pecas[6].freeze, " idade ", snappedf(c.idade, .1), " coxa ", snappedf((c.pecas[3].position - c.pecas[2].position).length() / c.s, .1), " de 21, em pe ", snappedf(absf(cos(c.pecas[6].rotation)), .01))
 			return true
 	elif modo == "mira":
-		if k % 12 == 0:
-			var i := k / 12 - 1
+		if k % 20 == 0:
+			var i := k / 20 - 1
 			if i >= 16: print("maior dobra ", snappedf(get_meta("pior", 0.0), .01)); return true
 			H.levanta(); H.alvo = M.pe(H) + Vector2(0, -64) + Vector2.from_angle(-i * PI / 8) * 60
 		if k % 12 == 10 and k > 12:
 			var c: Dictionary = H.cano(); var g := rad_to_deg(atan2(-c.u.y, c.u.x * H.d)); set_meta("pior", maxf(get_meta("pior", 0.0), absf(wrapf(g - c.giro, -180, 180))))
 			if k / 12 % 2: foto()
-	elif modo == "mapa":                                         # passeio: um retrato em cada canto
-		var L := [[1060, 318], [900, 352], [800, 470], [430, 330], [1310, 560], [1800, 1240], [2330, 330], [2900, 840], [3060, 890], [560, 1440], [1700, 760], [2700, 1900]]; var i := k / 24
-		if i >= L.size(): return true
-		if k % 24 == 0: H.x = L[i][0]; H.f = L[i][1]; M.fundo = H.f; M.cam = clampf(H.x - M.larg / 2, 0, M.mapa.larg - M.larg); H.mira = 0.0; H.vista = "costas" if i % 3 else "lado"; M.direcao = Vector2.ZERO
-		if k % 24 == 14: foto()
+	elif modo == "mapa":                                         # um retrato de cada camera
+		var i := k / 20
+		if i >= M.mapa.cameras.size(): return true
+		if k % 20 == 0:
+			var c: Array = M.mapa.cameras[i]; M.filma(i); H.mira = 0.0; H.vista = "costas" if i % 3 else "lado"
+			for n in 60: H.x = c[1] + (n % 9 - 4) * 40; H.f = c[2] + 24 + n; if not M.bate(H.x, H.f): break
+		if k % 20 == 10: foto()
+	elif modo == "atras":                                        # atras da cabana, do carro e do silo
+		var A := [[1, 850, 420], [1, 1200, 400], [17, 0, 0]]; var i := k / 40
+		if i >= 2: return true
+		H.x = A[i][1]; H.f = A[i][2]; H.vida = 4
+		if k % 40 == 0: M.filma(A[i][0])
+		if k % 40 == 20: foto()
+	elif modo == "liga":                                         # da para chegar a pe em todas as telas?
+		var V := {}; var fila := [Vector2(H.x, H.f)]; var C := {}
+		while fila:
+			var p: Vector2 = fila.pop_back(); var q := Vector2i((p / 9).round())
+			if V.has(q) or M.bate(p.x, p.y) or p != M.dentro(p): continue
+			var achou := false
+			for i in M.mapa.cameras.size(): if M.folga(i, p.x, p.y) > 4: C[i] = 1; achou = true
+			if not achou: continue
+			V[q] = 1; for d in [Vector2(9, 0), Vector2(-9, 0), Vector2(0, 9), Vector2(0, -9)]: fila.append(p + d)
+		print("telas alcancadas a pe ", C.size(), " de ", M.mapa.cameras.size(), " faltam ", range(M.mapa.cameras.size()).filter(func(i): return not C.has(i)).map(func(i): return M.mapa.cameras[i][0]), " zumbis presos ", M.zumbis.filter(func(z): return M.bate(z.x, z.f) != null).size()); return true
 	elif modo == "filme":                                        # partida gravada: 15 retratos por segundo
 		var perto = null; M.mortos = M.mortos
 		for o in M.zumbis: if perto == null or Vector2(o.x - H.x, o.f - H.f).length() < Vector2(perto.x - H.x, perto.f - H.f).length(): perto = o
@@ -60,6 +78,14 @@ func _physics_process(dt: float) -> bool:
 		if perto.visible and eu.distance_to(la) < 330 and not M.coberto(perto): var j: Array = M.info.juntas[perto.q]; H.alvo = H.alvo.lerp(M.pe(perto) + Vector2(j[2] * perto.d, (j[3] + j[5]) / 2.0) * M.persp.escala(perto.f), .12); H.levanta(); if k % 26 == 0: H.atira()
 		if k % 4 == 0: foto()
 		if t > 17: return true
+	elif modo == "parada":                                       # o cenario nao pode andar enquanto o homem anda na mesma tela
+		var D := [Vector2.UP, Vector2.RIGHT, Vector2.DOWN, Vector2.LEFT, Vector2(1, -1), Vector2(-1, 1)]; M.direcao = D[(k / 170) % 6]; H.vida = 4; H.dor = 1.0; H.alvo = Vector2(M.larg * fmod(t, 1.0), 220)
+		if k % 50 == 0: H.levanta(); H.atira()
+		var agora := [M.cam_x, M.fundo]; var antes = get_meta("cam", agora)
+		if agora != antes: set_meta("trocas", get_meta("trocas", 0) + 1); if M.corte <= .05: set_meta("mexeu", get_meta("mexeu", 0) + 1)
+		set_meta("cam", agora)
+		if k % 85 == 0: foto()
+		if t > 34: print("trocas de tela ", get_meta("trocas", 0), " cenario mexeu fora da troca ", get_meta("mexeu", 0)); return true
 	elif modo == "ajuste":
 		if k == 5: P.abre_ajustes(); M.grade = true
 		if k == 20: foto()

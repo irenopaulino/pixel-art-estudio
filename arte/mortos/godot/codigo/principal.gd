@@ -10,7 +10,8 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(tamanho); tamanho(); $Painel.draw.connect(desenha); $Ajustes.monta(mundo); Input.mouse_mode = Input.MOUSE_MODE_HIDDEN
 
 func tamanho() -> void:
-	var w := size.x; var h := size.y; ponto = maxi(1, mini(floori(w / 200), maxi(roundi(h / 330), maxi(ceili(w / 760), ceili(h / 470)))))
+	var w := size.x; var h := size.y; ponto = clampi(roundi(h / 345), 1, maxi(1, floori(w / 600)))      # ponto inteiro, com a tela toda do cenário cabendo
+	while w / ponto > 900 and w / (ponto + 1) >= 600: ponto += 1
 	$Tela.stretch_shrink = ponto; ui = maxf(1, minf(w, h) / 400.0 if mundo.toque else h / 720.0); mundo.tamanho(ceilf(w / ponto), ceilf(h / ponto))
 
 func area(nome: String) -> Rect2:
@@ -94,7 +95,7 @@ func desenha() -> void:
 		caixa(area("atira"), "4a1a1c"); texto("Atirar", area("atira").get_center(), 17, "d3dcc0"); caixa(area("recarrega"), "333a3c"); c = area("recarrega").get_center()
 		for i in 3: P.draw_rect(Rect2(c + Vector2(-5.5 + i * 4, -5) * z, Vector2(3, 10) * z), Color("d3dcc0"))
 	if dica > 0 and fim < 0:
-		var L := ["Alavanca anda para todo lado.", "Arraste o dedo na mata para mirar."] if mundo.toque else ["WASD anda para todo lado. Mouse mira, clique atira, R recarrega.", "Ande para qualquer lado. O tiro chama os que estão perto."]
+		var L := ["Alavanca anda para todo lado.", "Arraste o dedo na mata para mirar."] if mundo.toque else ["WASD anda para todo lado. Mouse mira, clique atira, R recarrega.", "Saia pela borda da tela para trocar de lugar. O tiro chama os que estão perto."]
 		var w := 0.0
 		for t in L: w = maxf(w, fonte.get_string_size(t, 0, -1, tamanho_letra(16)).x)
 		P.draw_rect(Rect2(size.x / 2 - w / 2 - 12 * ui, 54 * ui, w + 24 * ui, 52 * ui), Color("17141f", minf(1, dica) * .85))

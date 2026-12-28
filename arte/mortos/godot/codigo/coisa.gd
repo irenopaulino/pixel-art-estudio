@@ -1,6 +1,6 @@
 class_name Coisa extends Sprite2D
 ## Qualquer coisa parada no mapa: pinheiro, cabana, silo, carro. Guarda a base no chão e troca de folha conforme a distância.
-var tipo := ""; var x := 0.0; var f := 0.0; var vira := false; var base: PackedVector2Array; var F: Dictionary; var nivel := -1; var fica := 1.0; var mapa_bits: BitMap; var arvore := false; var tapa := false
+var tipo := ""; var x := 0.0; var f := 0.0; var vira := false; var base: PackedVector2Array; var F: Dictionary; var nivel := -1; var mapa_bits: BitMap; var arvore := false; var tapa := false
 
 func frente(X: float) -> float:                                  # até onde a frente da base vem, nessa coluna
 	var m := INF

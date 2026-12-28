@@ -115,8 +115,8 @@ info['mira'] = {}; B = []
 for v, de, ate, p in (('lado', -80, 80, 2), ('costas', -40, 96, 2), ('frente', -100, 40, 2)):
     G = [andar.mira(Tela, a, v) for a in range(de, ate + 1, p)]
     info['mira'][v] = {'ini': len(B), 'de': de, 'passo': p, 'eixo': [e for _, _, e in G], 'fora': andar.FORA, 'cano': [b for _, b, _ in G]}; B += [t for t, _, _ in G]
-info['vistas'] = V; folhas('braco', [t.img() for t in B], 96, 140, 32, 10, [t.cab for t in B])
-folhas('homem', [t.img() for t in Q], 96, 140, 32, 10, [t.cab for t in Q])
+info['vistas'] = V; folhas('braco', [t.img() for t in B], 96, 140, 32, 12, [t.cab for t in B])
+folhas('homem', [t.img() for t in Q], 96, 140, 32, 12, [t.cab for t in Q])
 
 # zumbi: 0-15 andando de lado, 16-19 ataque, 20-21 ferido, 22-26 cai, 27-42 vindo, 43-58 indo, 59-74 rastejando, 75 rastejante morto. Pe em (60, 100)
 F = [zumbi.desenha(Tela, p) for p in zumbi.quadros()] + [zumbi.frente(Tela, i, v) for v in (False, True) for i in range(16)] + [zumbi.desenha(Tela, p) for p in zumbi.rasteja()]
@@ -124,7 +124,7 @@ info['juntas'] = [[v - (60, 100)[n % 2] for n, v in enumerate(c)] for _, c in F]
 folhas('zumbi', [t.img() for t, _ in F], 130, 104, 22, 17, rostos=[[(c[0], c[1], 9)] for _, c in F])
 info['ossos'] = [getattr(t, 'ossos', None) for t, _ in F]     # ombro, quadril, nuca, cotovelo e mao de tras, joelho e pe de tras, joelho e pe de perto, cotovelo e mao de perto, giro da cabeca
 info['peca'] = [22, 22]
-folhas('zumbi_peca', [t.img() for t in zumbi.pecas(Tela)], 44, 64, 10, 17); folhas('homem_peca', [t.img() for t in andar.pecas(Tela)], 44, 64, 11, 10)
+folhas('zumbi_peca', [t.img() for t in zumbi.pecas(Tela)], 44, 64, 10, 17); folhas('homem_peca', [t.img() for t in andar.pecas(Tela)], 44, 64, 11, 12)
 import multiprocessing as mp
 with mp.get_context('fork').Pool(max(1, (os.cpu_count() or 2) - 1)) as p: p.map(folha, sorted(TRAB, key=lambda t: -t[2] * t[3]), 1)
 json.dump(info, open(S + '/mundo.json', 'w')); print(sum(os.path.getsize(S + '/' + f) for f in os.listdir(S)) // 1024, 'KB')

@@ -78,7 +78,7 @@ func recarrega() -> void:
 
 func apanha(lado: int) -> void:
 	if morto or dor > 0: return
-	vida -= 1; dor = .9; empurrao = Vector2(lado * 120, 0); mundo.treme = 4; mundo.toca("dor", mundo.pe(self))
+	vida -= 1; dor = .9; empurrao = Vector2(lado * 120, 0); mundo.toca("dor", mundo.pe(self))
 	mundo.respinga(mundo.pe(self) - Vector2(0, 60 * mundo.persp.escala(f)), 8, ["7b3c3c", "934a4c"], lado, 45, f)
 	if vida <= 0: morto = true; visible = false; mundo.homem_cai(lado)
 
@@ -86,7 +86,7 @@ func arruma() -> void:
 	var p: Vector2 = mundo.pe(self); position = p.round(); z_index = mundo.ordem(mundo.fundo_visto(self)); queue_redraw()
 
 func _draw() -> void:
-	var n: int = mundo.mais_perto(mundo.persp.escala(f), 10); var I: Dictionary = mundo.info; var s: float = I.escalas[n]; var L: Dictionary = I.vistas; var O := Vector2(40, 118)
+	var n: int = mundo.mais_perto(mundo.persp.escala(f), 12); var I: Dictionary = mundo.info; var s: float = I.escalas[n]; var L: Dictionary = I.vistas; var O := Vector2(40, 118)
 	mundo.sombra(self, 0.0, s, 38)
 	if dor > 0 and int(dor * 14) % 2: return
 	if sobe <= .35: mundo.quadro(self, "homem", n, L[vista] + q, Vector2.ZERO, O, d if vista == "lado" else 1); return

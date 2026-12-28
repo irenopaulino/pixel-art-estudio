@@ -40,3 +40,7 @@ Sem pixel órfão, farpa, dente ou degrau fora de ordem. Proibido antialiasing, 
 - A neblina é uma só para tudo: `neblina()` em `materiais.py`. Quem está longe encolhe por área, volta para a paleta e passa pela limpeza. Planta na neblina só usa os tons frios.
 - `python3 mapa.py` monta o mapa aberto (lugares, estradas, mata, base de cada coisa no chão). Mudar de lugar: lista `LUGARES`.
 - O que fica entre a câmera e o herói some em pontos inteiros, sem transparência.
+
+## Câmeras fixas
+- O cenário é parado. São 25 câmeras em `camera.py` (lista `CAMERAS`); cada uma vira uma tela pintada (`f_nome.png`) e uma moldura da frente (`p_nome.png`). `python3 mapa.py` pinta todas.
+- Quem anda é o homem. Saiu pela borda, corta para outra câmera. Atrás de uma coisa grande abre só um vão em volta dele.

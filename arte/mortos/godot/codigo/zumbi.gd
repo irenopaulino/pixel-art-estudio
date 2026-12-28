@@ -37,6 +37,7 @@ func passo(dt: float) -> void:
 	if atento: alvo = ele - Vector2((signf(ele.x - x) if ele.x != x else float(d)) * 24, 0)
 	elif eu.distance_to(alvo) < 14 or alvo == Vector2.ZERO:         # sem rastro: fica parado um tempo e vaga por perto
 		para = randf_range(1.5, 6); alvo = mundo.dentro(eu + Vector2(randf_range(-220, 220), randf_range(-120, 120)))
+		if mundo.camera_de(alvo.x, alvo.y) < 0: alvo = eu         # nao vaga para onde nenhuma camera ve
 	if para > 0:
 		para -= dt
 		if not rasteja and q < 27: q = 0

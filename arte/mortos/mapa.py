@@ -17,7 +17,7 @@ ESTRADA = [[(-80, 330), (420, 318), (900, 300), (1300, 340), (1750, 385), (2250,
 # base de cada coisa no chao: (x, f) em volta do pe do desenho. A primeira linha e a frente
 PE = {'cabana': [(-46, 40), (0, 0), (200, 0), (200, 44)], 'carro': [(2, 0), (244, 0), (238, 52), (10, 52)], 'carroca': [(-28, 0), (186, 0), (180, 40), (-22, 40)], 'poco': [(-40, 22), (-26, 4), (0, 0), (26, 4), (40, 22), (26, 44), (-26, 44)],
       'silo': [(-106, 66), (-76, 16), (0, 0), (76, 16), (106, 66), (76, 116), (-76, 116)], 'covas': [(4, 0), (132, 0), (132, 7), (4, 7)], 'seca': [(-15, 5), (0, 0), (15, 5), (12, 14), (-12, 14)], 'pinheiro': [(-8, 4), (0, 0), (8, 4), (6, 11), (-6, 11)]}
-LUGARES = [('covas', 300, 428, 0), ('seca', 480, 400, 0), ('carroca', 570, 372, 0), ('cabana', 860, 400, 0), ('carro', 1120, 372, 0), ('poco', 1452, 420, 0),                 # a cabana, onde comeca
+LUGARES = [('covas', 250, 404, 0), ('seca', 470, 392, 0), ('carroca', 590, 356, 0), ('cabana', 850, 366, 0), ('carro', 1124, 352, 0), ('poco', 1470, 420, 0),                 # a cabana, onde comeca
            ('carro', 2330, 392, 1), ('seca', 2140, 430, 1), ('covas', 1990, 440, 1),                                                                                             # carro largado na estrada
            ('silo', 2960, 960, 0), ('carroca', 2620, 1062, 1), ('poco', 2740, 900, 0), ('silo', 3230, 1010, 1), ('carro', 3010, 770, 0),                                        # os silos
            ('covas', 420, 1500, 0), ('covas', 640, 1470, 1), ('covas', 380, 1600, 1), ('covas', 600, 1640, 0), ('covas', 780, 1560, 0), ('seca', 520, 1690, 0), ('seca', 300, 1560, 1), ('carroca', 900, 1530, 1),      # o cemiterio
@@ -32,8 +32,15 @@ def dist_estrada(x, y):
 def clareira(x, y): m = np.full(np.shape(x), 9.); [m := np.minimum(m, np.hypot((x - a) / c, (y - b) / d)) for a, b, c, d in CLAREIRA]; return m
 def plano(tipo, x, f, v): return [((x - a if v else x + a), f + b) for a, b in PE['pinheiro' if 'pinheiro' in tipo else tipo]]
 
-def planta():
-    """pinheiros: mata fechada longe da estrada, rala perto, e um muro na borda do mapa"""
+def planta(longe=False):
+    """pinheiros: mata fechada longe da estrada, rala perto, e um muro na borda do mapa. longe: junta a mata que so se ve ao fundo, fora do mapa"""
+    if longe:
+        R = random.Random(77); T = planta()
+        for f in range(30, D + 1200, 74):
+            for x in range(-1500, L + 1500, 104):
+                X, F = x + R.randint(-44, 44), f + R.randint(-30, 30)
+                if (X < -110 or X > L + 90 or F > D + 70) and R.random() < .8 and float(dist_estrada(X, F)) > 60: T.append([f'pinheiro_perto{R.randint(1, 4)}', X, F, R.randint(0, 1)])
+        return T
     R = random.Random(12); T = [list(q) for q in LUGARES]; n = 0
     for f in range(24, D + 60, 62):
         for x in range(-60, L + 80, 92):
@@ -58,12 +65,13 @@ def perto_pal(a, PALN=PALN):
     """cada ponto vira a cor mais parecida da paleta"""
     s = a.reshape(-1, 3).astype(int); u, i = np.unique(s, axis=0, return_inverse=True); return PALN[((u[:, None] - PALN[None]) ** 2 * (3, 4, 2)).sum(-1).argmin(1)][i.ravel()].reshape(a.shape).astype(np.uint8)
 ESC = [round(.965 ** i, 4) for i in range(47)]              # do tamanho cheio ate um quinto, em passos que o olho nao percebe
+LONGE = np.vstack([FRIA, [cena.o.rgb(c) for c in ('544233', '736452', '8c6b4a', '9b8b83', 'a3a395', '847c73', '33231c')]])      # de longe nada fica rosa
 def reduz(im, e, pal=PALN):
     """desenho visto de longe: encolhe por area, volta para a paleta, entra na neblina e passa pela mesma limpeza"""
     if e < 1:
         w, h = max(1, round(im.width * e)), max(1, round(im.height * e)); m = im.convert('RGBa').resize((w, h), Image.BOX).convert('RGBA'); a = np.array(m); a[..., 3] = np.where(a[..., 3] > 112, 255, 0)
     else: a = np.array(im)
-    cor, q = neblina(e); a[..., :3] = perto_pal(a[..., :3] * (1 - q) + np.array(cor) * q, pal); a[a[..., 3] == 0] = 0; r = Image.fromarray(a, 'RGBA')
+    cor, q = neblina(e); a[..., :3] = perto_pal(a[..., :3] * (1 - q) + np.array(cor) * q, LONGE if pal is PALN and e < .6 else pal); a[a[..., 3] == 0] = 0; r = Image.fromarray(a, 'RGBA')
     return limpeza.limpa(r, None, 2) if .3 < e < 1 else r
 def folha(nome):
     im, px, py = grade.le(nome); Q = [reduz(im, e, FRIA if 'pinheiro' in nome else PALN) for e in ESC]; x = y = alto = 0; W = max(im.width * 3, 512); R = []
@@ -72,6 +80,17 @@ def folha(nome):
         R.append([x, y, i.width, i.height]); x += i.width + 1; alto = max(alto, i.height)
     o = Image.new('RGBA', (W, y + alto)); [o.paste(i, tuple(r[:2])) for i, r in zip(Q, R)]; o.save(f'{G}/c_{nome}.png', optimize=True)
     return nome, {'pe': [px, py], 'tam': list(im.size), 'q': R}
+
+_FL = {}
+def folha_lida(nome):
+    """devolve a funcao que da o desenho no passo n e o pe dele"""
+    if nome not in _FL:
+        im, px, py = grade.le(nome); _FL[nome] = (im.size, px, py, {})
+    t, px, py, q = _FL[nome]
+    def le(n):
+        if n not in q: import json as j; F = _FL.setdefault('json', j.load(open(f'{G}/folhas.json'))); r = F[nome]['q'][n]; a = _FL.setdefault('i' + nome, Image.open(f'{G}/c_{nome}.png').convert('RGBA')); q[n] = a.crop((r[0], r[1], r[0] + r[2], r[1] + r[3]))
+        return q[n], round(px * ESC[n]), round(py * ESC[n])
+    return le
 
 GRAMA = [1, .88, .77, .67, .58, .5, .43, .37]
 def grama():
@@ -97,7 +116,7 @@ def tons():
     for y in range(64):
         cor, q = neblina(max(.02, (y + .5) / 64))
         for x, c in enumerate(TONS_CHAO): a[y, x] = np.array(cena.o.rgb(c)) * (1 - q) + np.array(cor) * q
-    b = perto_pal(a); b[:, 4:11] = perto_pal(a[:, 4:11], FRIA); Image.fromarray(b, 'RGB').save(f'{G}/tons.png')
+    b = perto_pal(a); b[:39] = perto_pal(a[:39], LONGE); b[:, 4:11] = perto_pal(a[:, 4:11], FRIA); Image.fromarray(b, 'RGB').save(f'{G}/tons.png')
 
 def fundos():
     """ceu com morros, a linha de mata la no fundo e a beira escura da frente"""
@@ -123,5 +142,8 @@ if __name__ == '__main__':
     import multiprocessing as mp
     T = planta(); N = ['silo', 'cabana', 'pinheiro_perto2', 'pinheiro_perto4', 'pinheiro_perto1', 'pinheiro_perto3', 'carro', 'seca', 'carroca', 'poco', 'covas']
     with mp.get_context('fork').Pool(4) as p: r = p.map(_faz, [('folha', n) for n in N] + [('fundos',), ('grama',), ('chao', T), ('tons',)], 1)
-    json.dump({'larg': L, 'fundo': D, 'esc': ESC, 'grama': GRAMA, 'inicio': [1060, 318], 'pe': PE, 'folhas': dict(r[:len(N)]), 'coisas': T, 'claro': CLAREIRA}, open(f'{G}/mapa.json', 'w'), separators=(',', ':'))
-    print(len(T), 'coisas', sum(os.path.getsize(f'{G}/{f}') for f in os.listdir(G)) // 1024, 'KB')
+    import camera; C = camera.CAMERAS; F = dict(r[:len(N)]); json.dump(F, open(f'{G}/folhas.json', 'w'))
+    perto = lambda q: 'pinheiro' not in q[0] or any(-20 < q[2] - f0 < camera.RAIA + 40 and abs(q[1] - cx) < 700 for cx, f0, _ in C.values())
+    json.dump({'larg': L, 'fundo': D, 'esc': ESC, 'grama': GRAMA, 'inicio': [1075, 312], 'raia': camera.RAIA, 'cameras': [[n, x, f] for n, (x, f, _) in C.items()], 'pe': PE, 'folhas': F, 'coisas': [q for q in T if perto(q)]}, open(f'{G}/mapa.json', 'w'), separators=(',', ':'))
+    with mp.get_context('fork').Pool(4) as p: p.map(camera.pinta, C, 1)
+    os.remove(f'{G}/folhas.json'); print(sum(map(perto, T)), 'coisas', len(C), 'cameras', sum(os.path.getsize(f'{G}/{f}') for f in os.listdir(G)) // 1024, 'KB')

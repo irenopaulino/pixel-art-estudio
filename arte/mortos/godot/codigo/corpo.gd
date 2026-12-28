@@ -96,7 +96,7 @@ func arruma() -> void:                                           # chamada a cad
 
 func _draw() -> void:
 	if pecas.is_empty(): return
-	var n: int = mundo.mais_perto(longe(), 17 if tipo == "zumbi" else 10); var F: Dictionary = mundo.info[tipo + "_peca"]; var e: float = mundo.info.escalas[n]; var w := roundi(F.w * e); var h := roundi(F.h * e); var o := Vector2(roundi(22 * e), roundi(22 * e)); var t: Texture2D = mundo.arte[tipo + "_peca" + str(n)]
+	var n: int = mundo.mais_perto(longe(), 17 if tipo == "zumbi" else 12); var F: Dictionary = mundo.info[tipo + "_peca"]; var e: float = mundo.info.escalas[n]; var w := roundi(F.w * e); var h := roundi(F.h * e); var o := Vector2(roundi(22 * e), roundi(22 * e)); var t: Texture2D = mundo.arte[tipo + "_peca" + str(n)]
 	for i in (11 if pistola else 10):
 		var b: RigidBody2D = pistola if i == 10 else pecas[i]
 		draw_set_transform((b.position * e).round(), b.rotation, Vector2(d, 1))
