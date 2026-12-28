@@ -1,3 +1,5 @@
 .godot/
 *.tmp
 web/
+gente/*casual*
+arte/casual*

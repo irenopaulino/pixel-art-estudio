@@ -1,0 +1,7 @@
+Como as pessoas do teste em PS1 são feitas
+1. corpo.py    corpo humano de verdade (malha base do MakeHuman, CC0), 1,78 m. Pasta dos dados na variável MH_BASE.
+2. roupa.py    costura calça, camisa e jaqueta e deixa o tecido cair.
+3. modelo.py   reduz para poucos polígonos e pinta a folha 256 x 256 com tinta.py (tons chapados, sem ruído).
+4. movimento.py + lista.py   captura de movimento da CMU (mocap.cs.cmu.edu, uso livre) nos 17 ossos do jogo.
+5. de_fora.py  traz um personagem pronto para os mesmos ossos. Personagem de fora não entra no repositório sem licença clara.
+A saída vai para godot/gente (malha e movimento) e godot/arte (textura).

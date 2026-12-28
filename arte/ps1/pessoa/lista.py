@@ -1,0 +1,10 @@
+# nome no jogo, arquivo da CMU, trecho. Números de quadro na conta de 120 por segundo
+guarda('parado', *clipe('139/139_02', 100, 1500, laco=(70, 150), no_lugar=True, alisa=1.5))
+guarda('anda', *clipe('007/07_01', 20, 317, laco=(28, 42)))
+guarda('devagar', *clipe('007/07_04', 20, 500, laco=(30, 55)))
+guarda('corre', *clipe('016/16_35', 0, 400, laco=(17, 28)), voa=True)
+guarda('zumbi0', *clipe('120/120_22', 60, 1500, laco=(30, 80)))
+guarda('zumbi1', *clipe('104/104_41', 60, 1500, laco=(30, 80)))
+guarda('soco0', *clipe('143/143_23', 46 * 4, 70 * 4, alvo=(10, 10)))
+guarda('soco1', *clipe('143/143_23', 69 * 4, 93 * 4, alvo=(10, 7)))
+guarda('cai', *clipe('090/90_18', 23 * 4, 72 * 4), deitado=True)

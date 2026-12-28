@@ -23,6 +23,19 @@ func _physics_process(_dt: float) -> bool:
 		if q >= 13 and k % 26 == 0: h.giro = 1.57; M.soca()
 		if (k % 12 == 9 and q < 13) or (q >= 13 and k % 4 == 0): foto()
 		return k > 220
+	if modo == "perto" or modo == "outro":                       # andar, correr, mirar, socar e cair, de lado
+		if k == 1 and modo == "outro": M.troca_homem()
+		h.vida = 4; for z in M.zumbis: if z.cai <= 0: z.p = Vector2(-8, 7); z.bote = 0.0
+		if k == 1: h.p = Vector2(-3, 4.2)
+		M.direcao = Vector2.RIGHT if k > 5 and k < 130 else Vector2.ZERO; M.correr = k > 70; if k < 130 and h.p.x > 3: h.p.x = -3
+		if k == 150: h.p = Vector2(.4, 4.2); h.giro = 1.57; M.alvo = Vector2(400, 90); M.troca_mira()
+		if k == 170: M.atira()
+		if k == 185: M.troca_mira()
+		if k == 200 or k == 240: h.giro = 1.57; M.soca()
+		if k == 285: h.morto = .001
+		M.cam.position = Vector3(h.p.x, 1.05, h.p.y + 3.0); M.cam.look_at(Vector3(h.p.x, .93, h.p.y)); M.cam.fov = 40
+		if k < 130 and k % 6 == 0 or k >= 130 and k % 5 == 0: foto()
+		return k > 350
 	if modo == "toque":                                          # os botoes de toque respondem?
 		var T := func(n, id, on): var e := InputEventScreenTouch.new(); e.index = id; e.pressed = on; e.position = P.area(n).get_center(); Input.parse_input_event(e)
 		M.toque = true; P.teste = false
