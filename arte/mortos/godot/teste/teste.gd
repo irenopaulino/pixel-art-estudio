@@ -55,6 +55,32 @@ func _physics_process(dt: float) -> bool:
 			var c: Array = M.mapa.cameras[i]; M.filma(i); H.mira = 0.0; H.vista = "costas" if i % 3 else "lado"
 			for n in 60: H.x = c[1] + (n % 9 - 4) * 40; H.f = c[2] + 24 + n; if not M.bate(H.x, H.f): break
 		if k % 20 == 10: foto()
+	elif modo == "peso":                                         # quanto custa cada quadro
+		RenderingServer.render_loop_enabled = true; H.vida = 4
+		if k % 60 == 0 and k / 60 < 12: M.filma([1, 2, 6, 7, 13, 17, 18, 20, 22, 23, 24, 5][k / 60]); H.x = M.mapa.cameras[M.atual][1]; H.f = M.mapa.cameras[M.atual][2] + 40
+		if k % 60 > 20:
+			for m in [["logica ms", Performance.TIME_PROCESS, 1000], ["fisica ms", Performance.TIME_PHYSICS_PROCESS, 1000], ["ordens de desenho", Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME, 1], ["objetos", Performance.RENDER_TOTAL_OBJECTS_IN_FRAME, 1], ["textura MB", Performance.RENDER_TEXTURE_MEM_USED, 1e-6]]: set_meta(m[0].validate_node_name().replace(" ", "_"), get_meta(m[0].replace(" ", "_"), 0.0) + Performance.get_monitor(m[1]) * m[2])
+			set_meta("n", get_meta("n", 0) + 1)
+		if k >= 720:
+			for m in ["logica_ms", "fisica_ms", "ordens_de_desenho", "objetos", "textura_MB"]: print(m, " ", snappedf(get_meta(m) / get_meta("n"), .01))
+			return true
+	elif modo == "tempo":                                        # quanto cada parte do codigo gasta, em milesimos de segundo por quadro
+		if k == 30:
+			for c in [1, 7, 20]:
+				M.filma(c); H.x = M.mapa.cameras[c][1]; H.f = M.mapa.cameras[c][2] + 40; var z: Array = M.zumbis.duplicate()
+				var P := {"zumbis andam": func(): for o in z: o.passo(.016), "arruma gente": func(): for o in M.zumbis + M.corpos + [H]: o.arruma(), "arruma coisas": M.arruma_coisas, "arruma nevoa": M.arruma_nevoa, "zumbis fora da tela": func(): for o in z: if not o.visible: o.passo(.016), "desenha ar": func(): pass, "mundo quadro inteiro": func(): M._process(.016), "mundo passo inteiro": func(): M._physics_process(.016)}
+				for n in P:
+					var a := Time.get_ticks_usec()
+					for r in 60: P[n].call()
+					print(M.mapa.cameras[c][0], "  ", n, "  ", snappedf((Time.get_ticks_usec() - a) / 60000.0, .001))
+				print("   visiveis ", M.coisas.filter(func(o): return o.visible).size(), " de ", M.coisas.size(), " zumbis na tela ", M.zumbis.filter(func(o): return o.visible).size())
+			return true
+	elif modo == "tampa":                                        # zumbi inteiro atras da cabana nao se desenha; saindo de lado volta
+		var z = M.zumbis[0]; H.vida = 4; z.para = 9.0; z.atento = false
+		if k < 5: M.filma(1); return false
+		var v := []
+		for x in [850, 870, 890, 960, 1010]: z.x = x; z.f = 440; z.arruma(); v.append(z.visible)
+		print("zumbi aparece em cada ponto ", v, " tampas ", M.tampas.map(func(t): return [t[2].tipo, t[0]])); return true
 	elif modo == "atras":                                        # atras da cabana, do carro e do silo
 		var A := [[1, 850, 420], [1, 1200, 400], [17, 0, 0]]; var i := k / 40
 		if i >= 2: return true

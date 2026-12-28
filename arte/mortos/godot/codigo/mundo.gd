@@ -17,14 +17,14 @@ const CEL := 160.0
 const QUANTOS := 22                                              # zumbis no mapa inteiro
 const LASER := Color("e0474c")
 
-var info: Dictionary; var mapa: Dictionary; var arte := {}; var larg := 640.0; var alt := 360.0; var sobra := 15.0; var cam := 0.0; var cam_x := 0.0; var fundo := 0.0; var corte := 0.0; var atual := 0; var raia := 205.0; var tempo := 0.0
+var info: Dictionary; var quadros: Dictionary; var mapa: Dictionary; var arte := {}; var larg := 640.0; var alt := 360.0; var sobra := 15.0; var cam := 0.0; var cam_x := 0.0; var fundo := 0.0; var corte := 0.0; var conta := 0; var vez := 0; var atual := 0; var raia := 205.0; var tempo := 0.0
 var heroi: Heroi; var zumbis: Array = []; var corpos: Array = []; var gotas: Array = []; var pocas: Array = []; var capsulas: Array = []; var mortos := 0; var onda := 8.0; var clarao := 0.0; var linha := {}; var comecou := false
 var direcao := Vector2.ZERO; var toque := false; var arrastando := false; var sons := {}; var mudo := false
-var coisas: Array[Coisa] = []; var celas := {}; var vao := ShaderMaterial.new(); var esc: Array = []; var chao_img: Image
+var coisas: Array[Coisa] = []; var na_tela: Array[Coisa] = []; var miolos := {}; var tampas := []; var celas := {}; var vao := ShaderMaterial.new(); var esc: Array = []; var chao_img: Image
 var capim: PackedByteArray; var capim_n := 0; var capim_f := 0; var folha_grama: Texture2D; var fileiras: Array[Capim] = []; var nevoas: Array[ColorRect] = []; var ar: Array = []
 
 func _ready() -> void:
-	info = load("res://arte/mundo.json").data; mapa = load("res://arte/mapa.json").data; esc = mapa.esc; raia = mapa.raia
+	info = load("res://arte/mundo.json").data; quadros = load("res://arte/gente.json").data; mapa = load("res://arte/mapa.json").data; esc = mapa.esc; raia = mapa.raia
 	for nome in ["homem", "braco", "homem_peca"]: for n in 12: arte[nome + str(n)] = load("res://arte/%s%d.png" % [nome, n])
 	for nome in ["zumbi", "zumbi_peca"]: for n in 17: arte[nome + str(n)] = load("res://arte/%s%d.png" % [nome, n])
 	for nome in ["tiro", "seco", "tira", "poe", "acerta", "passo", "corpo", "capsula", "dor", "geme0", "geme1", "geme2"]: sons[nome] = load("res://som/%s.wav" % nome)
@@ -39,7 +39,7 @@ func monta_mapa() -> void:
 	for c in mapa.coisas:
 		var o := Coisa.new(); o.tipo = c[0]; o.x = c[1]; o.f = c[2]; o.vira = c[3] == 1; o.F = mapa.folhas[o.tipo]; o.arvore = o.tipo.begins_with("pinheiro"); o.texture = load("res://arte/c_%s.png" % o.tipo); o.centered = false; o.region_enabled = true; o.flip_h = o.vira; o.visible = false
 		if not o.arvore:
-			if not bits.has(o.tipo): var r: Array = o.F.q[0]; var b := BitMap.new(); b.create_from_image_alpha(o.texture.get_image().get_region(Rect2i(r[0], r[1], r[2], r[3]))); bits[o.tipo] = b
+			if not bits.has(o.tipo): var r: Array = o.F.q[0]; var b := BitMap.new(); b.create_from_image_alpha(o.texture.get_image().get_region(Rect2i(r[0], r[1], r[2], r[3]))); bits[o.tipo] = b; miolos[o.tipo] = miolo(b)
 			o.mapa_bits = bits[o.tipo]
 		for p in mapa.pe["pinheiro" if o.arvore else o.tipo]: o.base.append(Vector2(o.x + (-p[0] if o.vira else p[0]), o.f + p[1]))
 		var a := o.base[0]; var b := o.base[0]
@@ -47,6 +47,27 @@ func monta_mapa() -> void:
 		for i in range(floori((a.x - 30) / CEL), floori((b.x + 30) / CEL) + 1): for j in range(floori((a.y - 30) / CEL), floori((b.y + 30) / CEL) + 1): celas.get_or_add(Vector2i(i, j), []).append(o)
 		$Coisas.add_child(o); coisas.append(o)
 	for i in 6: var n := ColorRect.new(); n.mouse_filter = Control.MOUSE_FILTER_IGNORE; n.material = ShaderMaterial.new(); n.material.shader = load("res://codigo/nevoa.gdshader"); $Nevoa.add_child(n); nevoas.append(n)
+
+## Maior caixa toda fechada no meio do desenho: o que estiver inteiro atrás dela não aparece.
+func miolo(b: BitMap) -> Rect2:
+	var t := b.get_size(); var a := Vector2i(t.x / 2, int(t.y * .62)); var z := a + Vector2i.ONE; var vai := [true, true, true, true]
+	while vai.has(true):
+		for l in 4:
+			if not vai[l]: continue
+			var x0 := a.x; var y0 := a.y; var x1 := z.x; var y1 := z.y
+			match l:
+				0: x0 -= 1; x1 = a.x
+				1: y0 -= 1; y1 = a.y
+				2: x0 = z.x; x1 = z.x + 1
+				3: y0 = z.y; y1 = z.y + 1
+			var cheio := x0 >= 0 and y0 >= 0 and x1 <= t.x and y1 <= t.y
+			if cheio: for x in range(x0, x1): for y in range(y0, y1): if not b.get_bit(x, y): cheio = false; break
+			vai[l] = cheio
+			if cheio: a = Vector2i(mini(a.x, x0), mini(a.y, y0)); z = Vector2i(maxi(z.x, x1), maxi(z.y, y1))
+	return Rect2(a, z - a) if z.x - a.x > 24 and z.y - a.y > 24 else Rect2()
+func tampado(r: Rect2, f: float) -> bool:                        # inteiro atrás de uma parede? então nem desenha
+	for t in tampas: if f > t[1] and not t[2].material and t[0].encloses(r): return true
+	return false
 
 func terra(x: float, f: float) -> Color: return chao_img.get_pixel(clampi(int(x / 8), 0, chao_img.get_width() - 1), clampi(int(f / 8), 0, chao_img.get_height() - 1))
 func na_estrada(x: float, f: float) -> bool: return terra(x, f).r8 < 66
@@ -80,7 +101,7 @@ static func letra() -> Font:
 # ---------- perspectiva
 func pe(o) -> Vector2: return Vector2(larg / 2 + (o.x - cam_x - larg / 2) * persp.proj(o.f), persp.chao_y(o.f))
 func coluna(px: float, f: float) -> float: return cam_x + larg / 2 + (px - larg / 2) / persp.proj(f)       # o contrario: da tela para o mapa
-func na_vista(p: Vector2, f: float) -> bool: return f - fundo > -50 and f - fundo < raia + 60 and absf(p.x - larg / 2) < QUADRO.x / 2 + 60
+func na_vista(p: Vector2, f: float) -> bool: return f - fundo > -50 and f - fundo < raia + 30 and absf(p.x - larg / 2) < larg / 2 + 60
 func mais_perto(s: float, ate: int) -> int:
 	var m := 0
 	for i in ate: if absf(info.escalas[i] - s) < absf(info.escalas[m] - s): m = i
@@ -110,6 +131,11 @@ func filma(i: int) -> void:                                      # corta para ou
 	for o in coisas:
 		var d := o.f - fundo; var s := persp.proj(o.f); var x: float = larg / 2 + (o.x - c[1]) * s; o.material = null; o.visible = d > -14 and d <= raia + 30 and absf(x - larg / 2) < QUADRO.x / 2 + 290 * s
 		if o.visible: var n := clampi(roundi(log(minf(1, s)) / log(.965)), 0, 46); o.troca(n, esc[n]); o.position = Vector2(roundf(x), roundf(persp.chao_y(o.f))); o.z_index = ordem(o.f)
+	na_tela.assign(coisas.filter(func(o): return o.visible and absf(o.position.x - larg / 2) < larg / 2 + 290)); tampas = []
+	for o in na_tela:
+		var m: Rect2 = miolos.get(o.tipo, Rect2()); if m.size == Vector2.ZERO: continue
+		var e: float = esc[o.nivel]; var q: float = o.F.tam[0] - m.end.x if o.vira else m.position.x; var r: Array = o.F.q[o.nivel]; tampas.append([Rect2(o.position + o.offset + Vector2(q, m.position.y) * e, m.size * e).grow(-2).intersection(Rect2(o.position + o.offset, Vector2(r[2], r[3]))), o.f, o])
+	for o in na_tela: var r: Array = o.F.q[o.nivel]; if tampado(Rect2(o.position + o.offset, Vector2(r[2], r[3])), o.f): o.visible = false
 	for k in fileiras.size(): var j := ceili((fundo - 12) / VAO_F) + k; fileiras[k].visible = j * VAO_F < fundo + raia + 12; fileiras[k].arruma(j, ordem(j * VAO_F))
 
 # ---------- onde se pisa
@@ -213,7 +239,11 @@ func nasce(na_tela := false) -> Zumbi:
 
 func _physics_process(dt: float) -> void:
 	tempo += dt; var H := heroi; H.passo(dt, direcao)
-	for z in zumbis.duplicate(): z.passo(dt)
+	conta += 1
+	for i in range(zumbis.size() - 1, -1, -1):                   # quem está fora da tela pensa uma vez a cada 6 quadros, com passo 6 vezes maior
+		var z: Zumbi = zumbis[i]
+		if z.visible or z.atento: z.passo(dt)
+		elif (conta + i) % 6 == 0: z.passo(dt * 6)
 	if comecou and not H.morto:
 		onda -= dt
 		if onda < 0 and zumbis.size() < QUANTOS: nasce(); onda = 5.0
@@ -241,12 +271,12 @@ func _process(_dt: float) -> void:
 	arruma_coisas(); arruma_nevoa()
 	var foco := pe(heroi); $Escuro.size = Vector2(larg, alt); $Escuro.position.y = -sobra; $Escuro.visible = clima.escuridao > 0; var E: ShaderMaterial = $Escuro.material
 	E.set_shader_parameter("tela", Vector2(larg, alt)); E.set_shader_parameter("foco", Vector2(lerpf(larg / 2, foco.x, .6), foco.y + sobra - 55)); E.set_shader_parameter("raio", clima.alcance_da_vista); E.set_shader_parameter("forca", clima.escuridao * (1.0 - clima.clarao_do_tiro if clarao > 0 else 1.0))
-	for k in [$Pocas, $Efeitos, $ArPerto, $ArLonge]: k.queue_redraw()
+	vez = 1 - vez; $Pocas.queue_redraw(); $Efeitos.queue_redraw(); [$ArPerto, $ArLonge][vez].queue_redraw()                            # poeira: uma camada por quadro
 
 func arruma_coisas() -> void:                                    # atrás de uma coisa grande abre só um vão em volta do homem; o cenário fica como está
 	var h := pe(heroi); var hf := fundo_visto(heroi); var e := persp.escala(heroi.f); var corpo := Rect2(h - Vector2(13, 86) * e, Vector2(26, 78) * e)
 	vao.set_shader_parameter("homem", $Coisas.to_global(h - Vector2(0, 44) * e).round()); vao.set_shader_parameter("raio", Vector2(24, 54) * e)
-	for c in coisas:
+	for c in na_tela:
 		if c.visible: var r: Array = c.F.q[c.nivel]; c.material = vao if c.f < hf and Rect2(c.position + c.offset, Vector2(r[2], r[3])).intersects(corpo) else null
 
 func arruma_nevoa() -> void:                                     # bancos de neblina parados em cada distância; só o vento mexe neles
@@ -256,8 +286,8 @@ func arruma_nevoa() -> void:                                     # bancos de neb
 
 # ---------- desenho
 func quadro(o: CanvasItem, nome: String, n: int, i: int, p: Vector2, pe_em: Vector2, lado: int) -> void:
-	var F: Dictionary = info[nome]; var e: float = info.escalas[n]; var w := roundi(F.w * e); var h := roundi(F.h * e); var col := int(F.col)
-	o.draw_set_transform(p, 0, Vector2(lado, 1)); o.draw_texture_rect_region(arte[nome + str(n)], Rect2(-roundi(pe_em.x * e), -roundi(pe_em.y * e), w, h), Rect2(i % col * w, i / col * h, w, h)); o.draw_set_transform(Vector2.ZERO)
+	var e: float = info.escalas[n]; var q: Array = quadros[nome + str(n)][i]; if q[2] == 0: return
+	o.draw_set_transform(p, 0, Vector2(lado, 1)); o.draw_texture_rect_region(arte[nome + str(n)], Rect2(q[4] - roundi(pe_em.x * e), q[5] - roundi(pe_em.y * e), q[2], q[3]), Rect2(q[0], q[1], q[2], q[3])); o.draw_set_transform(Vector2.ZERO)
 func sombra(o, dx: float, s: float, l: float) -> void:
 	for k in [[1.0, 0], [.8, 1], [.5, 2]]: o.draw_rect(Rect2(roundf(dx - l * k[0] * s / 2), k[1], roundf(l * k[0] * s), 1), Color("8c6b4a" if na_estrada(o.x, o.f) else "425359" if s > .6 else "647571"))
 func solta(p: Vector2, f: float, v: Vector2, t: float, cor: String, g: float) -> void: gotas.append({x = coluna(p.x, f), f = f, h = maxf(0, (persp.chao_y(f) - p.y) / persp.proj(f)), v = v, t = t, c = Color(cor), g = g})
@@ -270,13 +300,17 @@ func bafo(o) -> void:
 	for i in 7: solta(pe(o) + Vector2(l * 7, -78), o.f, Vector2(l * randf_range(6, 15) + clima.vento * .3 + randf_range(-3, 3), randf_range(1, 6)), randf_range(.5, 1.2), ["d3dcc0", "b5c6b3"][i % 2], -5.0)
 
 # cinza e folha seca presas no mapa: o vento leva, a camera passa por elas
+var ar_de := -1.0; var ar_camada := [[], []]
 func monta_ar() -> void:
 	var R := RandomNumberGenerator.new(); R.seed = 3
 	for i in 640: ar.append([R.randf() * 1500, R.randf() * 460, R.randf() * 230, R.randf_range(.6, 1.5), i % 6 == 0, R.randf() * TAU])
 func desenha_ar(E: Node2D, qual: int) -> void:
-	for i in int(ar.size() * clima.particulas):
+	if ar_de != fundo:                                           # separa perto e longe só quando troca a tela
+		ar_de = fundo; ar_camada = [[], []]
+		for i in ar.size(): ar_camada[1 if fposmod(ar[i][1] - fundo, 460.0) - 30.0 > 130 else 0].append(i)
+	for i in ar_camada[qual]:
+		if i >= int(ar.size() * clima.particulas): break
 		var p: Array = ar[i]; var f := fposmod(p[1] - fundo, 460.0) - 30.0
-		if (f > 130) != (qual == 1): continue
 		var s := persp.profundidade / (persp.profundidade + f); var x := fposmod(p[0] + tempo * clima.vento * p[3] * (1.6 if p[4] else 1.0) + sin(tempo * .9 + p[5]) * 9 - cam_x, 1500.0) - 750 + 0.0
 		var h := fposmod(p[2] - tempo * (17.0 if p[4] else 5.0) * p[3] + sin(tempo * .6 + p[5]) * 6, 230.0); var q := Vector2(larg / 2 + x * s, persp.horizonte + (persp.chao - persp.horizonte) * s - h * s).round()
 		if q.x < 0 or q.x > larg: continue

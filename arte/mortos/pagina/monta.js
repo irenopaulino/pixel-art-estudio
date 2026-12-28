@@ -3,5 +3,6 @@
 const z = require('zlib'), f = require('fs'), c = z.constants, [, , E, S] = process.argv, t = n => f.statSync(n).size;
 f.writeFileSync(`${S}/motor.bin`, z.brotliCompressSync(f.readFileSync(`${E}/index.wasm`), { params: { [c.BROTLI_PARAM_QUALITY]: 11, [c.BROTLI_PARAM_LGWIN]: 24 } }));
 for (const n of ['index.js', 'index.pck', 'index.audio.worklet.js', 'index.audio.position.worklet.js']) f.copyFileSync(`${E}/${n}`, `${S}/${n}`);
+f.copyFileSync(`${__dirname}/abre_fora.js`, `${S}/abre_fora.js`);
 const P = { TAMMOTOR: t(`${S}/motor.bin`), TAMPCK: t(`${S}/index.pck`), TAMABRE: t(`${S}/abre.bin`), TAMWASM: t(`${E}/index.wasm`) };
 f.writeFileSync(`${S}/index.html`, f.readFileSync(`${__dirname}/index.html`, 'utf8').replace(/TAM[A-Z]+/g, n => P[n] ?? n)); console.log(P);

@@ -82,7 +82,8 @@ func abre_ajustes() -> void: $Ajustes.visible = not $Ajustes.visible; mundo.grad
 
 func _process(dt: float) -> void:
 	var T := func(a, b) -> float: return 1.0 if Input.is_physical_key_pressed(a) or Input.is_physical_key_pressed(b) else 0.0
-	mundo.get_node("Vento").stream_paused = mundo.mudo or not mundo.comecou
+	var quieto: bool = mundo.mudo or not mundo.comecou; var V: AudioStreamPlayer = mundo.get_node("Vento")
+	if V.stream_paused != quieto: V.stream_paused = quieto       # so quando muda: no navegador cada ordem dessas cria uma copia do som na memoria
 	mundo.direcao = alav_v if alav >= 0 else Vector2(T.call(KEY_D, KEY_RIGHT) - T.call(KEY_A, KEY_LEFT), T.call(KEY_S, KEY_DOWN) - T.call(KEY_W, KEY_UP))
 	recado -= dt
 	$Painel.queue_redraw()

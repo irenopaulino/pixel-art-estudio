@@ -44,3 +44,8 @@ Sem pixel órfão, farpa, dente ou degrau fora de ordem. Proibido antialiasing, 
 ## Câmeras fixas
 - O cenário é parado. São 25 câmeras em `camera.py` (lista `CAMERAS`); cada uma vira uma tela pintada (`f_nome.png`) e uma moldura da frente (`p_nome.png`). `python3 mapa.py` pinta todas.
 - Quem anda é o homem. Saiu pela borda, corta para outra câmera. Atrás de uma coisa grande abre só um vão em volta dele.
+
+## Peso no celular
+- `aperta.py` tira o vazio das folhas de gente (180 MB para 31 MB de memória) e confere quadro a quadro que o desenho não mudou. `jogo.py` já chama.
+- No navegador, mandar pausar um som a cada quadro cria uma cópia dele a cada quadro. Só mandar quando muda.
+- Quem está inteiro atrás de uma parede não é desenhado; quem está fora da tela pensa uma vez a cada 6 quadros.

@@ -70,7 +70,9 @@ func parte(ponto: Vector2) -> String:
 	return "perna" if p.y > b.y and p.y < 0 and absf(p.x - b.x - 2) < 9 else ""
 
 func arruma() -> void:
-	var p: Vector2 = mundo.pe(self); position = p.round(); visible = mundo.na_vista(p, f); z_index = mundo.ordem(mundo.fundo_visto(self))
+	var p: Vector2 = mundo.pe(self); position = p.round(); visible = mundo.na_vista(p, f)
+	if not visible: return
+	var e: float = mundo.persp.escala(f); z_index = mundo.ordem(mundo.fundo_visto(self)); visible = not mundo.tampado(Rect2(p - Vector2(40, 90) * e, Vector2(80, 92) * e), f)
 	if visible: queue_redraw()
 
 func _draw() -> void:

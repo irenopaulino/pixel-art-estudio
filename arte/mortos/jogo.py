@@ -133,3 +133,5 @@ import shutil                                                # o projeto da Godo
 G = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'godot', 'arte'); os.makedirs(G, exist_ok=True)
 for f in os.listdir(S):
     if f[:-4] not in [c[0] for c in info['camadas']]: shutil.copy(os.path.join(S, f), G)
+
+import aperta; aperta.aperta(G)

@@ -7,7 +7,6 @@
 <script src="index.js"></script>
 <script type="module">
 // O motor vem comprimido (motor.bin, brotli) e é aberto aqui, com abre.js.
-import abre, { decompress } from './abre.js';
 const $ = i => document.getElementById(i), real = window.fetch.bind(window), PESO = { 'motor.bin': TAMMOTOR, 'index.pck': TAMPCK, 'abre.bin': TAMABRE }, veio = {}, total = Object.values(PESO).reduce((a, b) => a + b);
 const mostra = () => { const v = Object.values(veio).reduce((a, b) => a + b, 0); $('i').style.width = Math.min(100, v / total * 100) + '%'; $('t').textContent = `Carregando ${(v / 1e6).toFixed(1).replace('.', ',')} de ${(total / 1e6).toFixed(1).replace('.', ',')} MB`; };
 async function baixa(n) {
@@ -19,16 +18,20 @@ async function baixa(n) {
     const u = new Uint8Array(q); let o = 0; for (const x of p) { u.set(x, o); o += x.length; } return u;
   } catch (e) { if (vez === 2) throw e; }
 }
+async function descomprime(motor, ab) {
+  try { return await new Promise((ok, nao) => { const w = new Worker('abre_fora.js', { type: 'module' }); w.onerror = nao; w.onmessage = e => { w.terminate(); typeof e.data === 'string' ? nao(e.data) : ok(new Uint8Array(e.data)); }; w.postMessage({ motor: motor.buffer, abre: ab.buffer }); }); }
+  catch { const m = await import('./abre.js'); await m.default({ module_or_path: ab }); return m.decompress(motor); }
+}
 // Tela cheia. No toque o navegador so aceita quando o dedo sobe: se recusar agora, tenta de novo nessa hora.
 {
   const raiz = document.documentElement, pede = raiz.requestFullscreen || raiz.webkitRequestFullscreen, sai = document.exitFullscreen || document.webkitExitFullscreen, cheia = () => document.fullscreenElement || document.webkitFullscreenElement; let falta = 0;
   const tenta = async () => { try { await pede.call(raiz, { navigationUI: 'hide' }); falta = 0; screen.orientation?.lock?.('landscape').catch(() => {}); } catch { } };
   for (const n of ['pointerup', 'touchend', 'mouseup', 'keyup']) addEventListener(n, () => { if (falta > Date.now() && !cheia()) tenta(); }, true);
-  window.telaCheia = () => { if (cheia()) { sai.call(document); return true; } if (!pede || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return false; falta = Date.now() + 1500; tenta(); return true; };
+  window.telaCheia = () => { if (cheia()) { falta = 0; sai.call(document); return true; } if (!pede || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return false; falta = Date.now() + 1500; tenta(); return true; };
 }
 try {
   let [motor, pck, ab] = await Promise.all(Object.keys(PESO).map(baixa)); $('t').textContent = 'Abrindo o jogo';
-  await new Promise(r => setTimeout(r, 30)); await abre({ module_or_path: ab }); motor = decompress(motor);
+  await new Promise(r => setTimeout(r, 30)); motor = await descomprime(motor, ab);
   window.fetch = (u, o) => { const n = String(u.url || u); if (n.endsWith('index.wasm')) return Promise.resolve(new Response(motor, { headers: { 'Content-Type': 'application/wasm' } })); if (n.endsWith('index.pck')) return Promise.resolve(new Response(pck)); return real(u, o); };
   const e = new Engine({ args: [], canvasResizePolicy: 2, executable: 'index', experimentalVK: false, fileSizes: { 'index.pck': TAMPCK, 'index.wasm': TAMWASM }, focusCanvas: true, gdextensionLibs: [], ensureCrossOriginIsolationHeaders: false, serviceWorker: '' });
   await e.startGame(); motor = pck = null; $('a').remove();
