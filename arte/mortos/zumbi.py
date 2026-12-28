@@ -1,0 +1,104 @@
+"""Zumbi da referencia: alto e curvado, cabelo ralo, tronco podre com pele e sangue, bracos pendurados, calca vinho.
+A textura fica presa na peca (coordenada local), por isso nao pisca quando o corpo se mexe."""
+import math
+from andar import joelho, osso
+from gente import K
+PASSO, LX, LY = 15, 130, 104                                # ciclo inteiro anda 30; quadril fica em x=60, chao na linha 100
+CHAO = 100
+TRONCO = ('33231c', '5b3c24', '8c6b4a', 'a47254'); PELE = ('4a1a1c', '7b3c3c', 'a47254', 'd3b48a')
+CALCA = (K, '322324', '4a1a1c', '7b3c3c'); BOTA = (K, '322324', '33231c')
+CARA = {'K': K, 'H': '544233', 'h': '736452', 'j': 'a3a395', 's': '7b3c3c', 'm': 'ab7d79', 'l': 'd4a3a9', 'b': 'fcccc5', 'd': '4a1a1c'}
+CABECA = '''
+....KHHHHK....
+..KHHhjjhHHK..
+.KHhhjjjhhhHK.
+.KHhjjhhhhllK.
+KHhjhhhHhmlbK.
+KHhhHhhHsKKsK.
+KHhHhjHsmKdmbK
+KHhHhHHsmlslbK
+.KhHjhHHmsdsmK
+KHhHhHsHmdKKK.
+.KHhHhHHsddbK.
+KHhHhHKHHsmmK.
+.KHhHK.KKKKK..
+KHhHK.........
+.KhHK.........
+..KHK.........
+...K..........'''
+ruido = lambda a, b, s: ((a * 73856093 ^ b * 19349663 ^ s * 83492791) & 0xffff) % 997 / 997
+dirg = lambda a: (math.sin(math.radians(a)), math.cos(math.radians(a)))      # 0 = para baixo, positivo = para a frente
+
+def tira(t, a, b, perfil, cor, lado=1, borda=.55, s=1):
+    """pinta de a ate b; perfil(u) = largura atras e na frente; cor(u, k, w) com u de 0 a 1 e k de 0 (costas) a 1 (frente)"""
+    dx, dy = b[0] - a[0], b[1] - a[1]; n = math.hypot(dx, dy) or 1; ex, ey = dx / n, dy / n; px, py = -ey * lado, ex * lado; M = 14
+    for y in range(int(min(a[1], b[1])) - M, int(max(a[1], b[1])) + M):
+        for x in range(int(min(a[0], b[0])) - M, int(max(a[0], b[0])) + M):
+            u = ((x - a[0]) * ex + (y - a[1]) * ey) / n; v = (x - a[0]) * px + (y - a[1]) * py
+            if not -.03 <= u <= 1.03: continue
+            e, d = perfil(max(0, min(1, u)))
+            if not -e <= v <= d: continue
+            k = (v + e) / (e + d); w = (int((u * n + int(v + 20) * 3 % 5) / 4), int(v + 20))
+            if (v - .95 < -e or v + .95 > d) and ruido(int(u * n / 3), v > 0, s) < borda: t.px(x, y, K)
+            else: t.px(x, y, cor(u, k, w))
+
+def carimbo(t, m, cx, cy, ang, C, ox, oy):
+    """cola um mapa girado, ponto a ponto, sem borrar; (ox, oy) do mapa cai em (cx, cy)"""
+    L = m.strip('\n').split('\n'); c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang)); r = 24
+    for y in range(-r, r):
+        for x in range(-r, r):
+            i, j = round(x * c + y * s + ox), round(-x * s + y * c + oy)
+            if 0 <= j < len(L) and 0 <= i < len(L[j]) and L[j][i] != '.': t.px(round(cx) + x, round(cy) + y, C[L[j][i]])
+
+def roupa(T, s, sujo=.16, rasga=0):
+    def cor(u, k, w):
+        q = ruido(*w, s); i = 0 if k < .16 else 1 if k < .4 else 2 if k < .78 else 1
+        if q < sujo: return '4a1a1c' if q < sujo * .6 else '7b3c3c' if k > .3 else '322324'
+        if q > 1 - rasga: return 'ab7d79' if q > 1 - rasga * .3 else 'a47254'
+        return T[max(0, min(len(T) - 1, i + (q > .74) - (q < sujo + .16)))]
+    return cor
+
+def desenha(Tela, p):
+    """p: quadril, tronco (graus para a frente), cabeca, braco perto/longe (ombro, cotovelo), pe perto/longe (x, y, giro)"""
+    t = Tela(LX, LY); q = p['q']; l = p['tronco']; e = lambda T: (T[0], T[0], T[1], T[1])
+    cima = lambda a, n, o: (o[0] + n * math.sin(math.radians(a)), o[1] - n * math.cos(math.radians(a)))
+    R = p.get('reto', 0); f = lambda v: v + (1 - v) * R
+    meio = cima(l * f(.55), 15, q); ombro = cima(l * f(1.25), 15, meio); nuca = cima(l * f(1.5), 5, ombro)
+    def perna(f, C, s, tras):
+        P = f[:2]; j = joelho(q, P, 21, 21); a = math.radians(f[2]); g = lambda u, v: (P[0] + u * math.cos(a) - v * math.sin(a), P[1] + u * math.sin(a) + v * math.cos(a))
+        tira(t, g(-3, 1), g(7, 1), lambda u: (2.4 - u, 1.7), lambda u, k, w: BOTA[0 if tras or k > .8 else 1 + (k < .35)], 1, .8, s)
+        tira(t, j, P, lambda u: (3.1 - u * .5, 2.9 - u * .5), roupa(C, s, .1), -1, .5, s)
+        tira(t, (q[0], q[1] - 2), j, lambda u: (4.4 - u, 4 - u), roupa(C, s + 1, .1), -1, .5, s)
+    def braco(b, o, C, S, s):
+        d = dirg(b[0]); c = (o[0] + 13 * d[0], o[1] + 13 * d[1]); d = dirg(b[1]); m = (c[0] + 13 * d[0], c[1] + 13 * d[1])
+        tira(t, c, m, lambda u: (2.3 - u * .6, 2.1 - u * .5), roupa(S, s, .26), -1, .45, s)
+        tira(t, o, c, lambda u: (3 - u * .5, 2.8 - u * .4), roupa(C, s + 2, .14, .1), -1, .45, s)
+        for i, g in enumerate((-16, 6, 28)):               # tres dedos tortos
+            D = dirg(b[1] + g)
+            for r in range(1, 6 - (i == 0)): t.px(round(m[0] + r * D[0]), round(m[1] + r * D[1]), S[2] if r < 4 else S[1])
+    braco(p['bl'], (ombro[0] + 2, ombro[1] + 3), e(TRONCO), ('4a1a1c', '4a1a1c', '7b3c3c', '8c6b4a'), 5)
+    perna(p['pl'], e(CALCA), 11, True); perna(p['pp'], CALCA, 21, False)
+    tira(t, (q[0] - .5, q[1] + 2), meio, lambda u: (5.5 - u * .3, 4.6 - u * .6), roupa(TRONCO, 31, .21, .06), 1, .55, 31)
+    tira(t, meio, ombro, lambda u: (5.4 + 1.6 * math.sin(u * 2.6), 4.2 + .8 * u), roupa(TRONCO, 32, .2, .09), 1, .55, 32)
+    tira(t, ombro, nuca, lambda u: (4.6 - 2 * u, 3.2 - u), roupa(PELE, 33, .3), 1, .5, 33)
+    cab = cima(p['cabeca'] if R else l * 1.3 + p['cabeca'], 6, nuca)
+    carimbo(t, CABECA, cab[0], cab[1], p['cabeca'], CARA, 7, 7)
+    braco(p['bp'], (ombro[0] - 1, ombro[1] + 3), TRONCO, PELE, 6)
+    return t, [round(v) for v in (*cab, *ombro, *q)]
+
+def quadros():
+    Q = []
+    for i in range(8):                                      # 0-7 andando: a perna de perto arrasta, a outra pisa
+        f = i / 8; s = math.sin(2 * math.pi * f)
+        def pe(g, arrasta):
+            g %= 1
+            if g < .5: return 62 + PASSO * (.5 - g / .5), CHAO - 3, 0
+            k = (g - .5) / .5; return 62 + PASSO * (k - .5), CHAO - 3 - (0 if arrasta else 4 * math.sin(math.pi * k)), 16 * (1 - k) if arrasta else -8 * k
+        Q.append(dict(q=(60, 58 + .9 * math.cos(4 * math.pi * f)), tronco=25 + 4 * s, cabeca=16 - 6 * math.sin(2 * math.pi * f - .9), bp=(14 + 9 * s, 26 + 14 * s), bl=(34 - 7 * s, 62 - 9 * s), pp=pe(f, True), pl=pe(f + .5, False)))
+    P, L = (57, CHAO - 3, 0), (69, CHAO - 3, 0)
+    for tr, cb, a, b in ((14, -4, (60, 118), (74, 128)), (22, 4, (84, 104), (92, 112)), (33, 8, (72, 80), (82, 88)), (28, 14, (40, 60), (52, 74))):    # 8-11 ataque
+        Q.append(dict(q=(60, 58.5), tronco=tr, cabeca=cb, bp=a, bl=b, pp=P, pl=L))
+    Q += [dict(q=(59, 58.5), tronco=2, cabeca=-22, bp=(-24, 14), bl=(40, 84), pp=P, pl=L), dict(q=(59, 59), tronco=11, cabeca=-6, bp=(-8, 14), bl=(34, 66), pp=P, pl=L)]                # 12-13 leva tiro
+    for q, tr, cb, a, b, p, l in (((57, 62), -10, -34, (30, 70), (52, 96), 60, 70), ((53, 73), -26, -52, (52, 88), (70, 104), 64, 73), ((50, 86), -46, -74, (30, 70), (84, 110), 72, 80), ((50, 94), -76, -84, (-60, -40), (60, 90), 84, 88), ((50, 95), -88, -90, (-78, -86), (80, 86), 90, 92)):   # 14-18 cai de costas
+        Q.append(dict(reto=min(1, (q[1] - 60) / 26), q=q, tronco=tr, cabeca=cb, bp=a, bl=b, pp=(p, CHAO - 3, -8 if q[1] < 80 else -50), pl=(l, CHAO - 3, -8 if q[1] < 80 else -40)))
+    return Q

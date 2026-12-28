@@ -1,8 +1,8 @@
 """Gera a arte do jogo de teste em arte/mortos/jogo/arte. Uso: python3 arte/mortos/jogo.py
 Mundo largo em camadas; os pinheiros sao poucos modelos repetidos e espelhados."""
-import os, random, json
+import os, random, json, math
 from PIL import Image, ImageOps
-import cena, mata, gente, andar
+import cena, mata, andar, zumbi
 from cena import Tela, D
 S = D + '/jogo/arte'; os.makedirs(S, exist_ok=True)
 MUNDO, VISTA, ALTO, H = 1240, 760, 90, 420                  # ALTO = folga em cima para tela em pe
@@ -54,12 +54,16 @@ for x in range(MUNDO): t.bloco(x, ilha[x] + 5, 1, H, '647571')
 salva(t.img(), 'chao', 1)
 t = Tela(larg(1.15), H); mata.frente(t, t.w, 311 + ALTO, H, random.Random(9)); salva(t.img(), 'beira', 1.15)
 
-# folha de gente: linha = pessoa; colunas 0-7 andando, 8 parado de lado, 9 de frente. Pe sempre na linha 90, corpo no meio de 64
-for quem in ('homem',):
-    im = Image.new('RGBA', (640, 92))
-    q = [andar.passo(Tela, quem, i).img() for i in (*range(8), None)] + [getattr(gente, quem)(Tela).img()]
-    for i, a in enumerate(q):
-        b = a.getbbox(); dx = 2 if i < 9 else 32 - (b[0] + b[2]) // 2; dy = 90 - (88 if i < 9 else b[3])
-        im.paste(a, (i * 64 + dx, dy), a)
-    im.save(f'{S}/{quem}.png', optimize=True)
-json.dump(info, open(S + '/mundo.json', 'w')); print(info, sum(os.path.getsize(S + '/' + f) for f in os.listdir(S)) // 1024, 'KB')
+# homem.png: 0-7 andando com a pistola baixa, 8 parado; segunda linha igual sem bracos, para a mira ir por cima. Pe na linha 90
+im = Image.new('RGBA', (576, 184))
+for i in range(9):
+    for l, b in enumerate((True, False)): q = andar.passo(Tela, 'homem', i if i < 8 else None, 'pistola', b).img(); im.paste(q, (i * 64 + 2, l * 92 + 2), q)
+im.save(S + '/homem.png', optimize=True)
+info['sobe'] = [round(1.4 * abs(math.sin(2 * math.pi * i / 8))) for i in range(8)] + [1]
+G = list(range(-55, 61, 5)); im = Image.new('RGBA', (96 * len(G), 140)); info['mira'] = {'de': -55, 'passo': 5, 'cano': []}
+for i, a in enumerate(G): t, b = andar.mira(Tela, a); q = t.img(); im.paste(q, (i * 96, 0), q); info['mira']['cano'].append([b[0] - 30, b[1] - 88])
+im.save(S + '/mira.png', optimize=True)
+Q = zumbi.quadros(); im = Image.new('RGBA', (zumbi.LX * len(Q), zumbi.LY)); info['zumbi'] = []
+for i, p in enumerate(Q): t, c = zumbi.desenha(Tela, p); q = t.img(); im.paste(q, (i * zumbi.LX, 0), q); info['zumbi'].append([v - (60, 100)[n % 2] for n, v in enumerate(c)])
+im.save(S + '/zumbi.png', optimize=True)
+json.dump(info, open(S + '/mundo.json', 'w')); print(sum(os.path.getsize(S + '/' + f) for f in os.listdir(S)) // 1024, 'KB')

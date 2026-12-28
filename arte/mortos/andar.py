@@ -55,8 +55,37 @@ def joelho(q, p, c, d):
     a = math.acos(max(-1, min(1, (c * c + D * D - d * d) / (2 * c * D)))); g = math.atan2(y, x) - a
     return q[0] + c * math.cos(g), q[1] + c * math.sin(g)
 
-def passo(Tela, quem, i):
+PISTOLA = '''
+KKKKKKKKKKK
+KcccccccccK
+KgggggggggK
+.KKKKKKKrrK
+.KpKK......
+.KppK......
+KppK.......
+KKKK.......'''
+CP = {'K': '17141f', 'c': '847c73', 'g': '636463', 'p': '3b3332', 'r': '7b3c3c'}
+
+def mira(Tela, graus):
+    """bracos e pistola apontando; graus positivos = para cima. Tela 96x140, deslocada (10, 30) do corpo. Devolve o desenho e a boca do cano"""
+    from zumbi import carimbo
+    t, a = Tela(96, 140), math.radians(-graus); X, Y = 10, 30
+    JAQ = (K, '33231c', '5b3c24', '8c6b4a'); R = lambda s: random.Random(s)
+    g = lambda u, v, o: (o[0] + u * math.cos(a) - v * math.sin(a), o[1] + u * math.sin(a) + v * math.cos(a))
+    punho = g(19, -2, (X + 31, Y + 19))
+    def braco(o, T, s, desce):
+        alvo = g(-3, 1, punho); x, y = alvo[0] - o[0], alvo[1] - o[1]; D = min(math.hypot(x, y), 21.4); q = math.atan2(y, x)
+        c = math.acos(max(-1, min(1, (11.5 ** 2 + D * D - 10.5 ** 2) / (23 * D)))) * desce; e = (o[0] + 11.5 * math.cos(q + c), o[1] + 11.5 * math.sin(q + c))
+        parte(t, osso(e, alvo, 5.4, 4.6), T, '01210', R(s), .05); parte(t, osso(o, e, 6.4, 5.6), T, '01210', R(s + 1), .05)
+    braco((X + 33, Y + 20), (K, K, '33231c', '33231c'), 18, .5)
+    carimbo(t, PISTOLA, *punho, -graus, CP, 2, 5)
+    braco((X + 29, Y + 21), JAQ, 28, 1)
+    carimbo(t, 'KmlK\nmlbl\nsmlK\n.KK.', *punho, -graus, PC, 2, 1)
+    b = g(9, -4, punho); return t, (round(b[0] - X), round(b[1] - Y))
+
+def passo(Tela, quem, i, arma='', bracos=True):
     """i de 0 a 7 = andando; i None = parado de lado"""
+    from zumbi import carimbo
     para = i is None
     t, f = Tela(64, 92), (i or 0) / QUADROS; M = quem == 'mulher'
     JAQ = (K, '4a1a1c', '7b3c3c', '934a4c') if M else (K, '33231c', '5b3c24', '8c6b4a')
@@ -68,7 +97,7 @@ def passo(Tela, quem, i):
     def perna(g, C, tras):
         g %= 1
         if g < .5: k = g / .5; x, y = PASSO / 2 - PASSO * k, 84; ang = -14 * max(0, 1 - k * 5) + 30 * max(0, (k - .72) / .28); y -= 3.2 * max(0, (k - .72) / .28)
-        else: k = (g - .5) / .5; x = -PASSO / 2 + PASSO * (k * k * (3 - 2 * k)); y = 84 - 3.2 * (1 - k) - 5.5 * math.sin(math.pi * k) ; ang = 30 * (1 - k) ** 1.5 - 14 * k ** 3
+        else: k = (g - .5) / .5; x = -PASSO / 2 + PASSO * (k * k * (3 - 2 * k)); y = 84 - 3.2 * (1 - k) - 3.6 * math.sin(math.pi * k) ; ang = 30 * (1 - k) ** 1.5 - 14 * k ** 3
         if para: x, y, ang = 4 if tras else -1, 84, 0
         p = (30 + x, y); j = joelho(q0, p, 19.6, 19.6)
         a = math.radians(ang); g = lambda u, v: (p[0] + u * math.cos(a) - v * math.sin(a), p[1] + u * math.sin(a) + v * math.cos(a))
@@ -77,12 +106,15 @@ def passo(Tela, quem, i):
         parte(t, osso((q0[0], cy - 2), j, 8.6 if M else 9, 6.6 if M else 7), C, '012321', R(6), .03)
         for d in range(3): t.px(round(j[0]) - 1 + d, round(j[1]) + d // 2, C[0])
     def braco(s, C, tras):
+        if not bracos: return
+        if arma and not tras: s *= .45
         a = math.radians(24 * s + 4); o = (29 + (1 if tras else 0), 20 - sobe)
         c = (o[0] + 11.5 * math.sin(a), o[1] + 11.5 * math.cos(a)); b = a + math.radians(14 + 12 * max(0, s)); m = (c[0] + 10.5 * math.sin(b), c[1] + 10.5 * math.cos(b))
         mx, my = round(m[0]) - 1, round(m[1])
         for y, l in enumerate(('KmlK', 'KmlK', 'KslK', '.KK.')):
             for x, z in enumerate(l):
                 if z != '.': t.px(mx + x - 1, my + y, dict(PC, m='7b3c3c', l='ab7d79')[z] if tras else PC[z])
+        if arma and not tras: carimbo(t, PISTOLA, m[0], m[1] + 3, 74 - math.degrees(b), CP, 2, 5); mapa(t, 'KmlK\nsmlK\n.sK.', mx - 1, my + 1, PC)
         parte(t, osso(c, m, 5.4, 4.8), C, '01210', R(8), .05); parte(t, osso(o, c, 6.2, 5.6), C, '01210', R(9), .05)
     s = -.25 if para else math.cos(2 * math.pi * f)                           # braco vai ao contrario da perna do mesmo lado
     braco(s, esc(JAQ), True); perna(f + .5, esc(CAL), True); perna(f, CAL, False)
