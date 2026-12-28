@@ -151,12 +151,16 @@ class Desenho:
                 if c != '.': s.px(x + (i - 10) * l, y - 10 + j, {'k': K2, 'b': '22242b', 'g': '534343'}[c]); s.fixo.add((x + (i - 10) * l + s.x, y - 10 + j + s.y))
 
 def cabana():
-    d = Desenho(290, 232, 62, 224, 5); vao = d.vao; W, A = 196, 118                              # vista de frente, um pouco da esquerda: deitado e deitado, de pe e de pe; so a lateral foge para o fundo
-    lat = d.area([(-46, -13), (0, 0), (0, -A), (-46, -A - 1)]); d.tabuado(lat, lambda x, y: (-y + x * 13 / 46) / (A + x * 12 / 46) * A, 9, 0, (K, '322324', '33231c', '3b3332', '3b3332'), 3, 50, 2, 16, .35)
-    [d.px(x, y, '322324' if y % 7 else K) for x, y in d.area([(-25, -176), (-56, -113), (-14, -113)])]                          # avesso do beiral
-    oit = d.area([(-48, -A), (0, -A + 2), (0, -A - 4), (-22, -176), (-26, -176)])
+    d = Desenho(300, 232, 70, 224, 5); vao = d.vao; W, A = 196, 118                              # vista de frente, um pouco da esquerda: deitado e deitado, de pe e de pe; so a lateral foge para o fundo
+    def V(x, h, f):                                         # um ponto de fuga so, na altura do olho, para parede e telhado. f: 0 na frente, 1 no fundo da casa
+        e = 1 / (1 + .1312 * f); return (-396 + (x + 396) * e, -(OLHO + (h - OLHO) * e))
+    CUM, B0, B1 = 180, V(-12, 113, -.04), V(W + 12, 113, -.04); C0, C1, F0 = V(-12, CUM, .5), V(W + 12, CUM, .5), V(-12, 113, 1.04)      # cumeeira, beiral da frente, beiral do fundo
+    lat = d.area([V(0, 0, 1), V(0, 0, 0), V(0, A, 0), V(0, A, 1)]); d.tabuado(lat, lambda x, y: (-y + x * 13 / 46) / (A + x * 12 / 46) * A, 9, 0, (K, '322324', '33231c', '3b3332', '3b3332'), 3, 50, 2, 16, .35)
+    [d.px(x, y, '322324') for x, y in d.area([C0, F0, V(0, A, 1), V(0, CUM - 3, .5)])]                                          # avesso do beiral do fundo
+    oit = d.area([V(0, A - 2, 0), V(0, CUM - 2, .5), V(0, A - 2, 1)])
     for x, y in oit: t = 1 + (ruido(x / 1.6, y / 22, 8) > .62); d.px(x, y, K if (x + 60) % 8 == 0 else (K, '33231c', '3b3332')[t])
-    d.bloco(-29, -153, 12, 17, K); d.bloco(-27, -151, 8, 13, K2); d.bloco(-28, -136, 10, 1, '3b3332')
+    for q in fio([V(0, A - 1, 0), V(0, A - 1, 1)]): d.bloco(q[0], q[1], 1, 2, K)
+    d.forma([V(0, 134, .34), V(0, 134, .66), V(0, 152, .66), V(0, 152, .34)], K2)
     par = d.area([(0, 0), (W, 0), (W, -A), (0, -A)]); d.tabuado(par, lambda x, y: -y, 9, 0, MAD, 5, 62, 3, 20)
     d.manchas({(x, y) for x, y in par if y > -26 + 14 * ruido(x / 25, 1, 9)}, .62, '333a3c', (10, 3), 4)
     for x, y, w in ((20, -90, 17), (94, -27, 13), (174, -63, 15)):                  # tabua que caiu: fundo escuro, sombra em cima, ripa atras
@@ -181,9 +185,9 @@ def cabana():
     d.bloco(142, -43, 4, 5, K); d.bloco(143, -42, 2, 3, '8c6b4a')
     for i in range(4): d.risco((127 + i * 4, -60 + i % 2 * 2), (124 + i * 4, -38 - i % 3 * 3), 1, K)
     # telhado: fiadas que apertam para a cumeeira, telha sumindo em mancha e nao em xadrez
-    y1, y0 = -115, -176; tel = d.area([(-12, y1), (W + 12, y1), (W - 16, y0), (-24, y0)])
+    y1, y0 = B0[1], C0[1]; tel = d.area([B0, B1, C1, C0])
     for x, y in tel:
-        v = (y1 - y) / (y1 - y0); a, b = -12 - 12 * v, W + 12 - 28 * v; u = (x - a) / (b - a) * 220; h = 62 * (1 - (1 - v) ** 1.12); i = math.floor(h / 7); f = h - i * 7; e = u / 11 + (i % 2) * .5 + sorte(i, 2, 4) * .4; j = math.floor(e); q = sorte(i, j, 31); g = ruido(u / 38, h / 13, 6) * .6 + q * .4
+        v = (y1 - y) / (y1 - y0); a, b = B0[0] + (C0[0] - B0[0]) * v, B1[0] + (C1[0] - B1[0]) * v; u = (x - a) / (b - a) * 220; h = 62 * (1 - (1 - v) ** 1.12); i = math.floor(h / 7); f = h - i * 7; e = u / 11 + (i % 2) * .5 + sorte(i, 2, 4) * .4; j = math.floor(e); q = sorte(i, j, 31); g = ruido(u / 38, h / 13, 6) * .6 + q * .4
         t = 0 if g < .25 else 1 if g < .52 else 2 if g < .74 else 3; c = ('322324', '33231c', '3b3332', '534343')[t]
         if f < 1 + (q > .82): c = K
         elif (e - j) * 11 < 1 and f < 5: c = K if q > .35 else '322324'
@@ -194,16 +198,16 @@ def cabana():
         for x, y in d.oval(cx, cy, rx, ry):
             if (x - cx) ** 2 / rx ** 2 + (y - cy) ** 2 / ry ** 2 < .55 + .5 * sorte((x + 200) // 6, (y + 200) // 7, 3): d.px(x, y, '33231c' if (y + 200) % 10 < 2 or (x + 200) % 17 < 2 else K2)
     mus = {(x, y) for x, y in tel if y > -150}; d.manchas({(x, y) for x, y in mus if x < 70}, .60, '333a3c', (15, 7), 21); d.manchas({(x, y) for x, y in mus if x < 62}, .70, '4c5b5c', (15, 7), 21); d.manchas({(x, y) for x, y in mus if x > 108}, .68, '333a3c', (14, 5), 24)
-    d.pau((-16, -116), (W + 15, -116), 4, 3, sem=4); d.pau((-25, -178), (W - 14, -178), 2, 2, sem=5, tons=(K, '33231c', '3b3332', '534343', '636463'))
-    d.pau((W + 13, -116), (W - 15, -177), 3, 2, sem=6); d.pau((-25, -179), (-57, -113), 5, 1, sem=7); d.pau((-24, -179), (-14, -113), 5, 3, sem=8)
-    ch = d.area([(150, -157), (174, -157), (174, -210), (150, -210)])                                                              # chamine: face esquerda na sombra
+    d.pau((B0[0] - 3, B0[1]), (B1[0] + 3, B1[1]), 4, 3, sem=4); d.pau((C0[0] - 1, C0[1] - 1), (C1[0] + 1, C1[1] - 1), 2, 2, sem=5, tons=(K, '33231c', '3b3332', '534343', '636463'))
+    d.pau((B1[0] + 1, B1[1]), (C1[0] + 1, C1[1] - 1), 3, 2, sem=6); d.pau((C0[0], C0[1] - 2), (F0[0] - 1, F0[1]), 5, 1, sem=7); d.pau((C0[0], C0[1] - 2), (B0[0] - 1, B0[1] + 1), 5, 3, sem=8)
+    for x, y in d.area([(126, -170), (132, -156), (150, -156), (145, -151), (124, -151), (118, -164)]): (x, y) in tel and d.px(x, y, '322324')       # sombra da chamine, do lado contrario da luz
+    ch = d.area([(126, -171), (132, -157), (150, -157), (150, -210), (126, -210)])                                                              # chamine: face esquerda na sombra, base cortada na inclinacao do telhado
     for x, y in ch:
-        i = (y + 194) // 7; e = (x + i * 5) / 9; j = math.floor(e); q = sorte(i, j, 12); esq = x < 156
+        i = (y + 194) // 7; e = (x + i * 5) / 9; j = math.floor(e); q = sorte(i, j, 12); esq = x < 132
         c = ('33231c', '3b3332')[q > .6] if esq else ('3b3332', '534343', '534343', '636463')[int(q * 3.99)]
         if (y + 194) % 7 == 6 or (x + i * 5) % 9 == 8: c = K if ruido(x / 5, y / 5, 2) > .25 else '322324'
-        d.px(x, y, K if x in (150, 174, 156) else c)
-    d.forma([(147, -210), (177, -210), (177, -215), (147, -215)], lambda x, y: '3b3332' if x < 154 or y > -212 else '534343', 0); d.veado(140, -104)
-    for x, y in d.area([(150, -156), (176, -156), (184, -148), (152, -152)]): d.px(x, y, '322324')                               # sombra da chamine na telha
+        d.px(x, y, K if x in (126, 132, 150) else c)
+    d.forma([(123, -210), (153, -210), (153, -215), (123, -215)], lambda x, y: '3b3332' if x < 130 or y > -212 else '534343', 0); d.veado(140, -104)
     d.forma([(111, 5), (169, 5), (169, -1), (111, -1)], lambda x, y: MAD[max(1, (4 if y < 2 else 2) + veio(x, y, 11))], 0); d.bloco(112, 2, 57, 1, K); return d
 
 def carro():
